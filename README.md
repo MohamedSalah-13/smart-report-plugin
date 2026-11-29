@@ -587,6 +587,11 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // a live 
   instead of a ready set: the header is filled with it, the totals and striped rows take light tints of it, and
   text and lines take it darkened until it reads. Any colour gives a readable page, a pale yellow too. It is
   stored as `colors=#0a4a3b`; `PdfStyle.withBaseColor` does the same for one document.
+- For reports, call `look.applyToReport(document, user)` instead of `applyTo`. It also follows what the shop
+  chose a report shows: `withReportParts(letterhead, title, subtitle)` leaves a part out although the program
+  added it, and `withClosingLine(shown, "Thank you")` switches the closing line off or replaces the program's
+  sentence with the shop's. Invoices, receipts and vouchers keep `applyTo`, so their title and letterhead are
+  never hidden. One document: `showLetterhead(false)`, `showTitle(false)`, `showSubtitle(false)`.
 - `withCompactRows(true)` tightens the table rows (less space between lines and around the text) without
   changing the font: a 300-row list takes 7 pages of A4 instead of 9. For long statements and item lists;
   `PdfDocument.compactRows(true)` does it for one document.

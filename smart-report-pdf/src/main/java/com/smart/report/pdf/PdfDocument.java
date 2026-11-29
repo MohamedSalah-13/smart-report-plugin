@@ -128,6 +128,9 @@ public final class PdfDocument {
     private PdfStyle style;
     private float textScale = 1f;
     private boolean compactRows;
+    private boolean letterheadShown = true;
+    private boolean titleShown = true;
+    private boolean subtitleShown = true;
     private PdfFont font;
     private boolean failOnMissingGlyphs;
     private String letterheadName = "";
@@ -303,6 +306,31 @@ public final class PdfDocument {
 
     boolean compactRows() {
         return compactRows;
+    }
+
+    /**
+     * Whether the letterhead and the logo are drawn. With {@code false} they are left out although the document
+     * has them, and the content starts at the top margin: for a report a shop wants without its letterhead.
+     * (Paper with the letterhead already printed is {@link #prePrinted}, which also leaves its space.)
+     */
+    public PdfDocument showLetterhead(boolean value) {
+        this.letterheadShown = value;
+        return this;
+    }
+
+    /**
+     * Whether the titles ({@link #title}) are drawn. With {@code false} they are left out of the page; the first
+     * title stays the name of the file and of the print job, and the printed line moves to the top.
+     */
+    public PdfDocument showTitle(boolean value) {
+        this.titleShown = value;
+        return this;
+    }
+
+    /** Whether the lines under the title ({@link #subtitle}: the period, the filters) are drawn. */
+    public PdfDocument showSubtitle(boolean value) {
+        this.subtitleShown = value;
+        return this;
     }
 
     static float checkedTextScale(float factor) {
@@ -794,8 +822,15 @@ public final class PdfDocument {
         return textScale == 1f ? base : base.scaled(textScale);
     }
 
+    /** الأجزاء اللي بتترسم: من غير العناوين أو العناوين الفرعية لو المستند مخفيهم. */
     List<Block> blocks() {
-        return blocks;
+        if (titleShown && subtitleShown) {
+            return blocks;
+        }
+        return blocks.stream()
+                .filter(block -> !(block instanceof TitleBlock && !titleShown)
+                        && !(block instanceof SubtitleBlock && !subtitleShown))
+                .toList();
     }
 
     /** The file title (and the print job name): the text of the first non-{@code null} {@link #title(String)}. */
@@ -809,15 +844,15 @@ public final class PdfDocument {
     }
 
     String letterheadName() {
-        return letterheadName;
+        return letterheadShown ? letterheadName : "";
     }
 
     List<String> letterheadLines() {
-        return letterheadLines;
+        return letterheadShown ? letterheadLines : List.of();
     }
 
     byte[] logoBytes() {
-        return logo;
+        return letterheadShown ? logo : null;
     }
 
     String footerText() {
