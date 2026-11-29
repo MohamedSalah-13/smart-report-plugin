@@ -153,6 +153,11 @@ class ReportLookTest {
         assertEquals(0x0A4A3B, look.applyTo(PdfDocument.ltr(Paper.A4), null).resolvedStyle().headerFill());
         assertEquals(0x0A4A3B, look.withTextScale(1.2f).withGrid(false).baseColor().orElseThrow(), "باقي الاختيارات");
 
+        ReportLook afterASet = ReportLook.DEFAULT.withColorSet(ColorSet.NAVY).withBaseColor(0x0A4A3B);
+        assertEquals(afterASet, ReportLook.decode(afterASet.encode()), "المجموعة السابقة ما بتفضلش");
+        assertEquals(ColorSet.GREY, afterASet.colorSet());
+        assertEquals(ReportLook.DEFAULT.withBaseColor(0x0A4A3B), afterASet);
+
         ReportLook set = look.withColorSet(ColorSet.BLUE);
         assertTrue(set.baseColor().isEmpty());
         assertEquals(ColorSet.BLUE.headerFill(), set.applyTo(PdfDocument.ltr(Paper.A4), null).resolvedStyle().headerFill());

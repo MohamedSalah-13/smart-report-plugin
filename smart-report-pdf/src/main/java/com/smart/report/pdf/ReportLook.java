@@ -52,7 +52,9 @@ public final class ReportLook {
     private ReportLook(ColorSet colors, boolean inkSaver, boolean grid, boolean stripes, PageNumberStyle pageNumbers,
                        boolean printedDate, boolean printedUser, float prePrintedTopMm, float totalsFontSize,
                        float textScale, int baseColor) {
-        this.colors = Objects.requireNonNull(colors, "colors");
+        Objects.requireNonNull(colors, "colors");
+        // مع لون البرنامج المجموعة مش مستخدمة ومش بتتحفظ، فبترجع الافتراضية: الشكل يساوي نفسه بعد الحفظ والقراءة.
+        this.colors = baseColor >= 0 ? ColorSet.GREY : colors;
         this.inkSaver = inkSaver;
         this.grid = grid;
         this.stripes = stripes;
@@ -158,6 +160,7 @@ public final class ReportLook {
                 totalsFontSize, factor, baseColor);
     }
 
+    /** The ready colour set; {@link ColorSet#GREY} while a colour of the program's own is used ({@link #baseColor()}). */
     public ColorSet colorSet() {
         return colors;
     }
