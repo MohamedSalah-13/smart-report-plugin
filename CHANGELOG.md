@@ -7,6 +7,8 @@
   its amounts. Before, they were wrapped into the width of the first amount column.
 
 ### Added
+- A quotation from the ready invoice (`Invoice.Builder.validity` and `terms`), and a ready shift report for an
+  80 or 58 mm roll, `ShiftReport`: head fields, sections of lines with totals, notes and signatures. (#93)
 - A ready printers screen, `PrintersPane` (`smart-report-fx`): the printer of each role with a mark when it is
   not installed, whether it lists the role's paper, a test page, and the cash drawer with an "open now" button.
   The drawer is now a setting, `PrintSettings.drawer()` (`DrawerSettings`), and `PdfPrinter.openCashDrawer(

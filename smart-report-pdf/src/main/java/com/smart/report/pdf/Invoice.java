@@ -42,6 +42,8 @@ public final class Invoice {
     private final String qr;
     private final String[] headers;
     private final List<String> signatures;
+    private final String validity;
+    private final String terms;
 
     private Invoice(Builder builder) {
         this.rightToLeft = builder.rightToLeft;
@@ -62,6 +64,8 @@ public final class Invoice {
         this.qr = builder.qr;
         this.headers = builder.headers.clone();
         this.signatures = List.copyOf(builder.signatures);
+        this.validity = builder.validity;
+        this.terms = builder.terms;
     }
 
     /** @param rightToLeft an Arabic invoice (the default column headers in Arabic), or English */
@@ -147,6 +151,14 @@ public final class Invoice {
         return signatures;
     }
 
+    String validity() {
+        return validity;
+    }
+
+    String terms() {
+        return terms;
+    }
+
     public static final class Builder {
         private final boolean rightToLeft;
         private String letterheadName = "";
@@ -166,6 +178,8 @@ public final class Invoice {
         private String qr = "";
         private String[] headers;
         private final List<String> signatures = new ArrayList<>();
+        private String validity = "";
+        private String terms = "";
 
         private Builder(boolean rightToLeft) {
             this.rightToLeft = rightToLeft;
@@ -307,6 +321,23 @@ public final class Invoice {
                     }
                 }
             }
+            return this;
+        }
+
+        /**
+         * For a quotation: the line that says until when the prices hold, «العرض سارٍ حتى 2026-12-06», under the
+         * totals. A quotation is this model with its own {@link #title}, no payment lines, this and
+         * {@link #terms}; give it its own type digit in {@code DocumentCode} so a scanned quotation is not taken
+         * for an invoice.
+         */
+        public Builder validity(String value) {
+            this.validity = value == null ? "" : value;
+            return this;
+        }
+
+        /** For a quotation: the shop's terms (delivery, payment), as wrapped text under the validity line. */
+        public Builder terms(String value) {
+            this.terms = value == null ? "" : value;
             return this;
         }
 
