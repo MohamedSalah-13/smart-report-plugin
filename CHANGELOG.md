@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Added
+- What a report shows as part of the look: `ReportLook.withReportParts(letterhead, title, subtitle)` and
+  `withClosingLine(shown, text)`, followed by the new `applyToReport`; `applyTo` stays for invoices, receipts
+  and vouchers. `PdfDocument.showLetterhead`, `showTitle` and `showSubtitle` do it for one document. (#86)
 - Compact table rows: `ReportLook.withCompactRows(true)` and `PdfDocument.compactRows(true)` fit about a fifth
   more rows on a page without changing the font. (#86)
 - A colour of the program's own for the reports: `ReportLook.withBaseColor(0xRRGGBB)` and

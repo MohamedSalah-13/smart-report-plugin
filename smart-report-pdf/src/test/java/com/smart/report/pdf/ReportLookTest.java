@@ -152,6 +152,98 @@ class ReportLookTest {
         assertEquals(line + 3, glyphs.first("Hammer").y() - last, 0.1f, "الصف التالي تحت آخر سطر");
     }
 
+    private static PdfDocument report() {
+        return PdfDocument.ltr(Paper.A4).letterhead("Shop name", "Address line").title("Sales report")
+                .subtitle("From 2026-11-01").table(table(3)).footer("Made by the program");
+    }
+
+    /** المحل بيختار اللي التقرير بيعرضه: الجزء المقفول ما بيترسمش مع إن البرنامج ضافه، والجدول بيطلع مكانه. */
+    @Test
+    void aReportShowsWhatTheShopChose() throws Exception {
+        String all = text(ReportLook.DEFAULT.applyToReport(report(), null).toBytes());
+        for (String part : new String[]{"Shop name", "Address line", "Sales report", "From 2026-11-01",
+                "Made by the program"}) {
+            assertTrue(all.contains(part), part);
+        }
+
+        ReportLook bare = ReportLook.DEFAULT.withReportParts(false, false, false).withClosingLine(false, "ignored");
+        byte[] pdf = bare.applyToReport(report(), null).toBytes();
+        String none = text(pdf);
+        for (String part : new String[]{"Shop name", "Address line", "Sales report", "From 2026-11-01",
+                "Made by the program", "ignored"}) {
+            assertFalse(none.contains(part), part);
+        }
+        assertTrue(none.contains("row0"));
+        float full = Glyphs.of(ReportLook.DEFAULT.applyToReport(report(), null).toBytes()).first("Item").y();
+        float top = Glyphs.of(pdf).first("Item").y();
+        assertTrue(top < full - 40, "الجدول طلع مكان الترويسة والعنوان: " + top + " / " + full);
+        try (PDDocument document = Loader.loadPDF(pdf)) {
+            assertEquals("Sales report", document.getDocumentInformation().getTitle(), "اسم الملف ومهمة الطباعة");
+        }
+
+        String onlyTitle = text(ReportLook.DEFAULT.withReportParts(false, true, false)
+                .applyToReport(report(), null).toBytes());
+        assertTrue(onlyTitle.contains("Sales report"));
+        assertFalse(onlyTitle.contains("Shop name") || onlyTitle.contains("From 2026-11-01"));
+    }
+
+    /** جملة المحل بتاخد مكان جملة البرنامج، والفاضية بتسيب جملة البرنامج. */
+    @Test
+    void theClosingLineIsTheShopsOwn() throws Exception {
+        String own = text(ReportLook.DEFAULT.withClosingLine(true, "Thank you;\n come   again")
+                .applyToReport(report(), null).toBytes());
+        assertTrue(own.contains("Thank you, come again"), own);
+        assertFalse(own.contains("Made by the program"));
+        assertTrue(text(ReportLook.DEFAULT.withClosingLine(true, "  ").applyToReport(report(), null).toBytes())
+                .contains("Made by the program"));
+        assertEquals(ReportLook.MAX_CLOSING_TEXT, ReportLook.DEFAULT.withClosingLine(true, "x".repeat(400))
+                .closingText().length());
+    }
+
+    /** الفاتورة والسند بياخدوا applyTo: مفاتيح التقرير ما بتلمسهمش. والسطر المطبوع بيفضل لو العنوان مخفي. */
+    @Test
+    void anInvoiceKeepsItsTitleAndLetterhead() throws Exception {
+        ReportLook bare = ReportLook.DEFAULT.withReportParts(false, false, false).withClosingLine(false, "")
+                .withPrintedLine(false, true);
+        String invoice = text(bare.applyTo(report(), "Omar").toBytes());
+        for (String part : new String[]{"Shop name", "Sales report", "From 2026-11-01", "Made by the program"}) {
+            assertTrue(invoice.contains(part), part);
+        }
+        String hidden = text(bare.applyToReport(report(), "Omar").toBytes());
+        assertTrue(hidden.contains("Omar"), "السطر المطبوع في أول التقرير: " + hidden);
+        assertTrue(text(report().showTitle(false).showLetterhead(false).toBytes()).contains("From 2026-11-01"));
+    }
+
+    /** عينة التقرير للمعاينة الحية بتتبع اختيارات التقرير، وعينة الفاتورة لأ. */
+    @Test
+    void theReportSampleFollowsTheReportChoices() throws Exception {
+        String all = text(ReportLook.DEFAULT.sampleReport(Paper.A4, false, null).toBytes());
+        assertTrue(all.contains("Shop name") && all.contains("Sales report") && all.contains("From 2026-11-01")
+                && all.contains("made by the program"), all);
+        ReportLook chosen = ReportLook.DEFAULT.withReportParts(false, false, false).withClosingLine(true, "Thank you");
+        String shown = text(chosen.sampleReport(Paper.A4, false, null).toBytes());
+        assertFalse(shown.contains("Shop name") || shown.contains("Sales report") || shown.contains("From 2026"), shown);
+        assertTrue(shown.contains("Thank you") && shown.contains("Customer 1"), shown);
+        assertTrue(text(chosen.sample(Paper.A4, false, null).toBytes()).contains("Shop name"), "الفاتورة زي ما هي");
+        assertTrue(pages(chosen.sampleReport(Paper.ROLL_80, true, "أحمد").toBytes()) == 1);
+    }
+
+    @Test
+    void theReportPartsAreStoredOnlyWhenChanged() {
+        assertFalse(ReportLook.DEFAULT.encode().matches(".*(rletterhead|rtitle|rsubtitle|closing).*"));
+        ReportLook look = ReportLook.DEFAULT.withReportParts(false, true, false)
+                .withClosingLine(true, "شكرا لتعاملكم = Thank You").withCompactRows(true);
+        assertTrue(look.encode().endsWith(";rletterhead=false;rsubtitle=false;closingtext=شكرا لتعاملكم = Thank You"),
+                look.encode());
+        assertEquals(look, ReportLook.decode(look.encode()));
+        assertEquals("شكرا لتعاملكم = Thank You", ReportLook.decode(look.encode()).closingText(), "بحروفه");
+        ReportLook off = ReportLook.DEFAULT.withClosingLine(false, "");
+        assertEquals(off, ReportLook.decode(off.encode()));
+        assertFalse(off.closingLine());
+        assertFalse(look.withTextScale(1.2f).withBaseColor(0x112233).withGrid(false).reportLetterhead(), "باقي الاختيارات");
+        assertTrue(ReportLook.decode("rtitle=maybe").reportTitle());
+    }
+
     @Test
     void compactRowsAreStoredOnlyWhenSet() {
         assertFalse(ReportLook.DEFAULT.encode().contains("compact"));

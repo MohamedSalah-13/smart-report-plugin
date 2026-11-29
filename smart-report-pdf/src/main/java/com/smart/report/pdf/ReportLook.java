@@ -28,7 +28,22 @@ public final class ReportLook {
 
     /** The library's look with no choices made: grey, grid, «صفحة 1 من 3» ("page 1 of 3"), plain white paper. */
     public static final ReportLook DEFAULT = new ReportLook(ColorSet.GREY, false, true, false,
-            PageNumberStyle.WORDS, false, false, -1, 0, 1, -1, false);
+            PageNumberStyle.WORDS, false, false, -1, 0, 1, -1, false, ReportParts.ALL);
+
+    /** The longest closing text of a report ({@link #withClosingLine}): {@value} characters. */
+    public static final int MAX_CLOSING_TEXT = 150;
+
+    /** اللي التقرير بيعرضه؛ قيمة واحدة عشان المنشئ ما يطولش. */
+    private record ReportParts(boolean letterhead, boolean title, boolean subtitle, boolean closing,
+                               String closingText) {
+        static final ReportParts ALL = new ReportParts(true, true, true, true, "");
+
+        /** سطر واحد من غير «;» (فاصل النص المحفوظ) وبحد أقصى للطول. */
+        static String oneLine(String text) {
+            String line = text == null ? "" : text.replaceAll("\\s+", " ").replace(';', ',').strip();
+            return line.length() > MAX_CLOSING_TEXT ? line.substring(0, MAX_CLOSING_TEXT).strip() : line;
+        }
+    }
 
     /** The smallest text factor: {@value}. */
     public static final float MIN_TEXT_SCALE = 0.7f;
@@ -49,10 +64,11 @@ public final class ReportLook {
     /** The program's own colour as 0xRRGGBB, or negative = the colour set. */
     private final int baseColor;
     private final boolean compactRows;
+    private final ReportParts report;
 
     private ReportLook(ColorSet colors, boolean inkSaver, boolean grid, boolean stripes, PageNumberStyle pageNumbers,
                        boolean printedDate, boolean printedUser, float prePrintedTopMm, float totalsFontSize,
-                       float textScale, int baseColor, boolean compactRows) {
+                       float textScale, int baseColor, boolean compactRows, ReportParts report) {
         Objects.requireNonNull(colors, "colors");
         // مع لون البرنامج المجموعة مش مستخدمة ومش بتتحفظ، فبترجع الافتراضية: الشكل يساوي نفسه بعد الحفظ والقراءة.
         this.colors = baseColor >= 0 ? ColorSet.GREY : colors;
@@ -77,12 +93,13 @@ public final class ReportLook {
         }
         this.baseColor = baseColor < 0 ? -1 : baseColor;
         this.compactRows = compactRows;
+        this.report = report;
     }
 
     /** One of the ready colour sets; it replaces a colour set by {@link #withBaseColor}. */
     public ReportLook withColorSet(ColorSet value) {
         return new ReportLook(value, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, -1, compactRows);
+                totalsFontSize, textScale, -1, compactRows, report);
     }
 
     /**
@@ -98,34 +115,34 @@ public final class ReportLook {
             throw new IllegalArgumentException("A colour is 0x000000 to 0xFFFFFF: " + rgb);
         }
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, rgb, compactRows);
+                totalsFontSize, textScale, rgb, compactRows, report);
     }
 
     /** No fills at all ({@link PdfStyle#inkSaver()}), applied on top of the colour set. */
     public ReportLook withInkSaver(boolean value) {
         return new ReportLook(colors, value, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, baseColor, compactRows);
+                totalsFontSize, textScale, baseColor, compactRows, report);
     }
 
     public ReportLook withGrid(boolean value) {
         return new ReportLook(colors, inkSaver, value, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, baseColor, compactRows);
+                totalsFontSize, textScale, baseColor, compactRows, report);
     }
 
     public ReportLook withStripes(boolean value) {
         return new ReportLook(colors, inkSaver, grid, value, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, baseColor, compactRows);
+                totalsFontSize, textScale, baseColor, compactRows, report);
     }
 
     public ReportLook withPageNumbers(PageNumberStyle value) {
         return new ReportLook(colors, inkSaver, grid, stripes, value, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, baseColor, compactRows);
+                totalsFontSize, textScale, baseColor, compactRows, report);
     }
 
     /** The printed line under the title: the time and the user name, each on or off separately. */
     public ReportLook withPrintedLine(boolean date, boolean user) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, date, user, prePrintedTopMm,
-                totalsFontSize, textScale, baseColor, compactRows);
+                totalsFontSize, textScale, baseColor, compactRows, report);
     }
 
     /** Paper with a pre-printed letterhead: no letterhead is drawn, and the content starts after {@code topMm}. */
@@ -134,19 +151,19 @@ public final class ReportLook {
             throw new IllegalArgumentException("The top space is 0 mm or more: " + topMm);
         }
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, topMm,
-                totalsFontSize, textScale, baseColor, compactRows);
+                totalsFontSize, textScale, baseColor, compactRows, report);
     }
 
     /** Plain white paper with the program's letterhead. */
     public ReportLook withPlainPaper() {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, -1,
-                totalsFontSize, textScale, baseColor, compactRows);
+                totalsFontSize, textScale, baseColor, compactRows, report);
     }
 
     /** The font size of the totals row; zero = the same as the rows. */
     public ReportLook withTotalsFontSize(float points) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                points, textScale, baseColor, compactRows);
+                points, textScale, baseColor, compactRows, report);
     }
 
     /**
@@ -159,13 +176,37 @@ public final class ReportLook {
      */
     public ReportLook withTextScale(float factor) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, factor, baseColor, compactRows);
+                totalsFontSize, factor, baseColor, compactRows, report);
     }
 
     /** Tighter table rows in every document, to fit more on a page ({@link PdfDocument#compactRows}). */
     public ReportLook withCompactRows(boolean value) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, baseColor, value);
+                totalsFontSize, textScale, baseColor, value, report);
+    }
+
+    /**
+     * What a report shows, as the shop wants it ({@link #applyToReport}): the letterhead with the logo, the
+     * title, and the lines under it (the period and the filters). All shown unless set. Invoices, receipts and
+     * vouchers, which take {@link #applyTo}, are not touched: their title is what they are.
+     */
+    public ReportLook withReportParts(boolean letterhead, boolean title, boolean subtitle) {
+        return with(new ReportParts(letterhead, title, subtitle, report.closing(), report.closingText()));
+    }
+
+    /**
+     * The line at the end of a report ({@link PdfDocument#footer}): on or off, and a sentence of the shop's own
+     * in place of the program's. Blank text = the program's sentence. The text is kept as one line of at most
+     * {@value #MAX_CLOSING_TEXT} characters.
+     */
+    public ReportLook withClosingLine(boolean shown, String text) {
+        return with(new ReportParts(report.letterhead(), report.title(), report.subtitle(), shown,
+                ReportParts.oneLine(text)));
+    }
+
+    private ReportLook with(ReportParts parts) {
+        return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
+                totalsFontSize, textScale, baseColor, compactRows, parts);
     }
 
     /** The ready colour set; {@link ColorSet#GREY} while a colour of the program's own is used ({@link #baseColor()}). */
@@ -219,6 +260,31 @@ public final class ReportLook {
         return compactRows;
     }
 
+    /** Whether a report shows the letterhead and the logo. */
+    public boolean reportLetterhead() {
+        return report.letterhead();
+    }
+
+    /** Whether a report shows its title. */
+    public boolean reportTitle() {
+        return report.title();
+    }
+
+    /** Whether a report shows the lines under its title. */
+    public boolean reportSubtitle() {
+        return report.subtitle();
+    }
+
+    /** Whether a report ends with its closing line. */
+    public boolean closingLine() {
+        return report.closing();
+    }
+
+    /** The shop's own closing sentence, or blank for the program's. */
+    public String closingText() {
+        return report.closingText();
+    }
+
     /** The factor for all text; 1 = the library's size. */
     public float textScale() {
         return textScale;
@@ -248,6 +314,27 @@ public final class ReportLook {
     }
 
     /**
+     * {@link #applyTo}, and then what the shop chose for reports ({@link #withReportParts},
+     * {@link #withClosingLine}): a part switched off is not drawn although the program added it, and the shop's
+     * closing sentence replaces the one the program set with {@link PdfDocument#footer}. Call it last, for lists,
+     * statements of figures and other reports; call {@link #applyTo} for invoices, receipts and vouchers.
+     *
+     * @param user the user name for the printed line; {@code null} = without it
+     */
+    public PdfDocument applyToReport(PdfDocument document, String user) {
+        applyTo(document, user)
+                .showLetterhead(report.letterhead())
+                .showTitle(report.title())
+                .showSubtitle(report.subtitle());
+        if (!report.closing()) {
+            document.footer("");
+        } else if (!report.closingText().isEmpty()) {
+            document.footer(report.closingText());
+        }
+        return document;
+    }
+
+    /**
      * A sample document in this look, for a live preview in the settings screen: a letterhead, a title, fields, and
      * a table with a total, over two pages.
      */
@@ -272,6 +359,33 @@ public final class ReportLook {
     }
 
     /**
+     * A sample report in this look, for the live preview of what a report shows ({@link #withReportParts},
+     * {@link #withClosingLine}): a letterhead, a title, the period under it, a table with a total and the program's
+     * closing sentence, through {@link #applyToReport}. {@link #sample} is the same for an invoice, which these
+     * choices do not touch.
+     */
+    public PdfDocument sampleReport(Paper paper, boolean rightToLeft, String user) {
+        PdfDocument document = rightToLeft ? PdfDocument.rtl(paper) : PdfDocument.ltr(paper);
+        PdfTable table = PdfTable.create()
+                .column(rightToLeft ? "العميل" : "Customer", 3)
+                .column(rightToLeft ? "الفواتير" : "Invoices", 1, Align.END)
+                .column(rightToLeft ? "القيمة" : "Amount", 2, Align.END);
+        int rows = paper.roll() ? 4 : 45;
+        for (int i = 1; i <= rows; i++) {
+            table.row((rightToLeft ? "عميل " : "Customer ") + i, String.valueOf(i % 7 + 1),
+                    String.format(Locale.ROOT, "%,.2f", 310.25 * i));
+        }
+        table.totals(rightToLeft ? "الإجمالى" : "Total", "", "12,345.00");
+        document.letterhead(rightToLeft ? "اسم المحل" : "Shop name", rightToLeft ? "العنوان والتليفون" : "Address, phone")
+                .title(rightToLeft ? "تقرير المبيعات" : "Sales report")
+                .subtitle(rightToLeft ? "من 2026-11-01 إلى 2026-11-30" : "From 2026-11-01 to 2026-11-30")
+                .table(table)
+                .footer(rightToLeft ? "تم إنشاء هذا التقرير بواسطة البرنامج" : "This report was made by the program")
+                .pageNumbers(paper.roll() ? PageNumbers.NONE : PageNumbers.ALWAYS);
+        return applyToReport(document, user);
+    }
+
+    /**
      * The look as one line of text:
      * {@code colors=navy;ink=false;grid=true;stripes=false;numbers=slash;date=true;user=true;...}.
      */
@@ -285,7 +399,13 @@ public final class ReportLook {
                 + ";totals=" + format(totalsFontSize)
                 // مش بيتكتب وهو 1: النص المحفوظ قبل كده يفضل زي ما هو.
                 + (textScale == 1f ? "" : ";scale=" + format(textScale))
-                + (compactRows ? ";compact=true" : "");
+                + (compactRows ? ";compact=true" : "")
+                + (report.letterhead() ? "" : ";rletterhead=false")
+                + (report.title() ? "" : ";rtitle=false")
+                + (report.subtitle() ? "" : ";rsubtitle=false")
+                + (report.closing() ? "" : ";closing=false")
+                // آخر جزء: النص بحروفه زي ما اتكتب.
+                + (report.closingText().isEmpty() ? "" : ";closingtext=" + report.closingText());
     }
 
     private static String format(float value) {
@@ -346,7 +466,10 @@ public final class ReportLook {
                 // NumberFormatException أو برّه المدى: زي الصفوف.
             }
         }
-        look = look.withCompactRows(flag(values.get("compact"), false));
+        look = look.withCompactRows(flag(values.get("compact"), false))
+                .withReportParts(flag(values.get("rletterhead"), true), flag(values.get("rtitle"), true),
+                        flag(values.get("rsubtitle"), true))
+                .withClosingLine(flag(values.get("closing"), true), closingText(text));
         String scale = values.get("scale");
         if (scale != null) {
             try {
@@ -356,6 +479,17 @@ public final class ReportLook {
             }
         }
         return look;
+    }
+
+    /** نص الختام بحروفه: باقي الأجزاء بتتقري بحروف صغيرة، وده نص المحل. */
+    private static String closingText(String encoded) {
+        for (String pair : encoded.split(";")) {
+            int equals = pair.indexOf('=');
+            if (equals > 0 && pair.substring(0, equals).strip().equalsIgnoreCase("closingtext")) {
+                return pair.substring(equals + 1);
+            }
+        }
+        return "";
     }
 
     private static boolean flag(String value, boolean fallback) {
@@ -370,7 +504,7 @@ public final class ReportLook {
                 && Float.compare(prePrintedTopMm, that.prePrintedTopMm) == 0
                 && Float.compare(totalsFontSize, that.totalsFontSize) == 0
                 && Float.compare(textScale, that.textScale) == 0 && baseColor == that.baseColor
-                && compactRows == that.compactRows;
+                && compactRows == that.compactRows && report.equals(that.report);
     }
 
     @Override

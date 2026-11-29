@@ -663,6 +663,12 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // معا�
   الجدول بيتملي بيه، والإجمالي والصفوف المظللة درجات فاتحة منه، والنص والخطوط بياخدوه بعد ما يغمق لحد ما يتقري.
   فأي لون بيدّي صفحة تتقري، حتى الأصفر الفاتح. بيتحفظ `colors=#0a4a3b`؛ و`PdfStyle.withBaseColor` نفس الشيء
   لمستند واحد.
+- للتقارير نادي `look.applyToReport(document, user)` بدل `applyTo`: بيتبع كمان اللي المحل اختار التقرير يعرضه.
+  `withReportParts(letterhead, title, subtitle)` بيشيل الجزء حتى لو البرنامج ضافه، و`withClosingLine(shown,
+  "شكرا لتعاملكم")` بيقفل سطر الختام أو بيحط جملة المحل مكان جملة البرنامج. الفواتير والإيصالات والسندات
+  بتفضل على `applyTo`، فعنوانها وترويستها ما بيتخفوش. و`look.sampleReport(paper, rtl, user)` معاينة حية للاختيارات
+  دي، زي `sample` للفاتورة. ولمستند واحد: `showLetterhead(false)` و`showTitle(false)`
+  و`showSubtitle(false)`.
 - `withCompactRows(true)` بيضغط صفوف الجداول (مسافة أقل بين السطور وحوالين النص) من غير ما يغيّر الخط: قائمة
   300 صف بتاخد 7 صفحات A4 بدل 9. للكشوف وقوائم الأصناف الطويلة؛ و`PdfDocument.compactRows(true)` لمستند واحد.
 - `withTextScale` نسبة واحدة لكل النص في كل ورقة، صفحة أو لفة، وفي المستندات الجاهزة (الفاتورة والإيصال والكشف
