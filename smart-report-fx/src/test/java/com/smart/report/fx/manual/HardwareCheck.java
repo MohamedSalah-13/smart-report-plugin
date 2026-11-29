@@ -70,6 +70,8 @@ public final class HardwareCheck {
     private final Output output;
     private final Path folder;
     private final boolean dryRun;
+    /** The printers to choose from: the computer's, or the test's. */
+    private final List<String> printers;
     private final List<Result> results = new ArrayList<>();
     private String office;
     private String thermal;
@@ -78,11 +80,12 @@ public final class HardwareCheck {
     /** Started by check H; shut down when the session ends so the program can exit. */
     private boolean javaFxStarted;
 
-    HardwareCheck(InputStream input, PrintStream out, Path folder, boolean dryRun) {
+    HardwareCheck(InputStream input, PrintStream out, Path folder, boolean dryRun, List<String> printers) {
         this.in = new Scanner(input, StandardCharsets.UTF_8);
         this.out = out;
         this.folder = folder;
         this.dryRun = dryRun;
+        this.printers = List.copyOf(printers);
         this.output = dryRun ? new Output() {
             @Override
             public void print(byte[] pdf, String printer, Paper paper, PrintOptions options, String name)
@@ -111,7 +114,9 @@ public final class HardwareCheck {
 
     public static void main(String[] args) throws Exception {
         boolean dryRun = List.of(args).contains("--dry-run");
-        Path report = new HardwareCheck(System.in, System.out, Path.of("").toAbsolutePath(), dryRun).run();
+        // Its own folder, ignored by git (.gitignore): the prints and the report never land among the sources.
+        Path folder = Files.createDirectories(Path.of("hardware-check").toAbsolutePath());
+        Path report = new HardwareCheck(System.in, System.out, folder, dryRun, PdfPrinter.printerNames()).run();
         System.out.println();
         System.out.println("Report written to " + report);
     }
@@ -157,7 +162,6 @@ public final class HardwareCheck {
     }
 
     private void setup() {
-        List<String> printers = PdfPrinter.printerNames();
         out.println();
         if (printers.isEmpty()) {
             out.println("No printer is set up on this computer.");
@@ -179,20 +183,48 @@ public final class HardwareCheck {
         }
     }
 
+    /**
+     * A printer from the list, by its number or its name; {@code null} for none. Anything else is asked again (a
+     * stray "y" was once taken for a printer name).
+     */
     private String pickPrinter(String question, List<String> printers) {
-        String answer = ask(question + " (empty = none)");
-        if (answer.isBlank()) {
-            return null;
-        }
-        try {
-            int index = Integer.parseInt(answer.strip()) - 1;
-            if (index >= 0 && index < printers.size()) {
-                return printers.get(index);
+        while (true) {
+            String answer = ask(question + " (empty = none)").strip();
+            if (answer.isEmpty()) {
+                return null;
             }
-        } catch (NumberFormatException byName) {
-            // the name itself
+            String chosen = null;
+            try {
+                int index = Integer.parseInt(answer) - 1;
+                if (index >= 0 && index < printers.size()) {
+                    chosen = printers.get(index);
+                }
+            } catch (NumberFormatException byName) {
+                chosen = printers.stream().filter(name -> name.equalsIgnoreCase(answer)).findFirst()
+                        .orElse(null);
+            }
+            if (chosen == null) {
+                out.println("  \"" + answer + "\" is not a printer on this computer. Type its number from the list,"
+                        + " or press Enter for none.");
+                if (!in.hasNextLine()) {
+                    return null;
+                }
+                continue;
+            }
+            if (virtual(chosen)) {
+                out.println("  " + chosen + " does not print on paper: the paper checks only make a file with it.");
+                if (!ask("Use it anyway? (y/n)").strip().toLowerCase(Locale.ROOT).startsWith("y")) {
+                    continue;
+                }
+            }
+            return chosen;
         }
-        return answer.strip();
+    }
+
+    /** Printers that write a file instead of paper. */
+    static boolean virtual(String printer) {
+        String name = printer.toLowerCase(Locale.ROOT);
+        return name.contains("pdf") || name.contains("xps") || name.contains("onenote") || name.contains("fax");
     }
 
     private void runCheck(char letter, String name) {
@@ -257,7 +289,21 @@ public final class HardwareCheck {
         }
         byte[] pdf = invoice(true).toPdf(roll, InvoiceLayout.MODERN).toBytes();
         output.print(pdf, thermal, roll, PrintOptions.copies(2), "receipt-two-copies");
-        verdict(check, "Did two receipts come out, cut apart (not one long strip)?");
+        // Two questions, not one: «no» to "two receipts, cut apart?" did not say which part failed.
+        String count = ask("How many receipts came out? (a number; empty = skip)").strip();
+        if (count.isEmpty()) {
+            results.add(new Result(check, "skipped", ""));
+            return;
+        }
+        boolean cut = ask("Was each one cut off on its own (not one long strip)? (y/n)").strip()
+                .toLowerCase(Locale.ROOT).startsWith("y");
+        boolean ok = count.equals("2") && cut;
+        String note = count + " receipt(s), " + (cut ? "cut apart" : "not cut apart");
+        if (!ok) {
+            String more = ask("Anything else to note? (one line, empty = no)");
+            note = more.isBlank() ? note : note + "; " + more.strip();
+        }
+        results.add(new Result(check, ok ? "pass" : "fail", note));
     }
 
     private void scanner(String check) throws ReportException {
@@ -277,12 +323,12 @@ public final class HardwareCheck {
                 .text("3. QR").qrCode(qr)
                 .text("4. Document code (type 1, number 1751)").barcode(document);
         output.print(sheet.toBytes(), printer, paper, PrintOptions.DEFAULT, "scanner-codes");
-        out.println("  Click in this window, then scan each code; the scanner types it here and presses Enter.");
-        out.println("  (An empty line means the code did not scan.)");
-        scan(check + " - Code 128", "Scan code 1", code128);
-        scan(check + " - EAN-13", "Scan code 2", ean);
-        scan(check + " - QR", "Scan code 3", qr);
-        String read = ask("Scan code 4");
+        out.println("  Do NOT type an answer here: click in this window so it has the keyboard, then SCAN each code.");
+        out.println("  The scanner types what it reads and presses Enter. Press Enter alone if a code does not scan.");
+        scan(check + " - Code 128", "Scan code 1 (Code 128) now", code128);
+        scan(check + " - EAN-13", "Scan code 2 (EAN-13) now", ean);
+        scan(check + " - QR", "Scan code 3 (QR) now", qr);
+        String read = readScan("Scan code 4 (document code) now");
         boolean ok = DocumentCode.DEFAULT.parse(read).map(found -> found.type() == 1 && found.number() == 1751)
                 .orElse(false);
         results.add(new Result(check + " - document code", ok ? "pass" : "fail",
@@ -290,8 +336,22 @@ public final class HardwareCheck {
         out.println(ok ? "  OK" : "  Not the code: read \"" + read + "\"");
     }
 
-    private void scan(String check, String question, String expected) {
+    /** What the scanner typed. A y/n/s is an answer typed by hand, not a scan: it is asked again. */
+    private String readScan(String question) {
         String read = ask(question);
+        while (read.strip().toLowerCase(Locale.ROOT).matches("y|n|s|yes|no|skip")) {
+            out.println("  That is an answer, not a scan. Click in this window and scan the code"
+                    + " (press Enter alone if it does not scan).");
+            if (!in.hasNextLine()) {
+                return "";
+            }
+            read = ask(question);
+        }
+        return read;
+    }
+
+    private void scan(String check, String question, String expected) {
+        String read = readScan(question);
         boolean ok = read.strip().equals(expected);
         results.add(new Result(check, ok ? "pass" : "fail", "read \"" + read + "\", expected \"" + expected + "\""));
         out.println(ok ? "  OK" : "  Not the same: expected " + expected);
@@ -321,8 +381,7 @@ public final class HardwareCheck {
     }
 
     private void rollLabels(String check) throws ReportException {
-        String printer = pickPrinter("The label printer (number or name; empty = the receipt printer)",
-                PdfPrinter.printerNames());
+        String printer = pickPrinter("The label printer (number or name; empty = the receipt printer)", printers);
         printer = printer != null ? printer : thermal;
         if (printer == null) {
             skip(check, "no label printer");

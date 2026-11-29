@@ -3,3 +3,7 @@ target/
 .claude/
 *.iml
 *.class
+
+# Output of the hardware check (docs/HARDWARE-CHECK.md): the results stay on the machine that ran it.
+/hardware-check/
+/hardware-check-*
