@@ -1,6 +1,7 @@
 package com.smart.report.pdf;
 
 import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentCatalog;
@@ -21,9 +22,12 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.GregorianCalendar;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.TimeZone;
 import java.util.TreeMap;
@@ -41,8 +45,55 @@ final class PdfArchive {
     }
 
     static void apply(PDDocument pdf, PdfDocument document) throws IOException {
-        List<PdfDocument.Attachment> files = document.attachments();
-        if (files.isEmpty() && !document.pdfA3()) {
+        write(pdf, document.attachments(), document.pdfA3(), document.rightToLeft());
+    }
+
+    /**
+     * بعد دمج الدفعة ({@link PdfBatch}): الدمج بينسخ المرفقات وملف الألوان والـ XMP من كل مستند، بس بيضيّع ربط
+     * المرفقات بالمستند ({@code /AF})، فالملف ما يبقاش PDF/A، والمرفقين بنفس الاسم من مستندين بيتداخلوا. فبنشيل
+     * اللي اتنسخ ونكتبه من جديد مرة واحدة للملف كله: مرفقات كل المستندات، والاسم المكرر بياخد رقم مستنده
+     * ({@code invoice-2.xml}). الدفعة كلها PDF/A-3 أو لأ: {@link PdfBatch} بيتأكد إن المستندات متفقة.
+     */
+    static void applyBatch(PDDocument merged, List<PdfDocument> documents) throws IOException {
+        PDDocumentCatalog catalog = merged.getDocumentCatalog();
+        COSDictionary root = catalog.getCOSObject();
+        root.removeItem(COSName.getPDFName("AF"));
+        root.removeItem(COSName.OUTPUT_INTENTS);
+        root.removeItem(COSName.METADATA);
+        PDDocumentNameDictionary names = catalog.getNames();
+        if (names != null) {
+            names.setEmbeddedFiles(null);
+            if (names.getCOSObject().size() == 0) {
+                root.removeItem(COSName.NAMES);
+            }
+        }
+        List<PdfDocument.Attachment> files = new ArrayList<>();
+        Set<String> used = new HashSet<>();
+        for (int i = 0; i < documents.size(); i++) {
+            for (PdfDocument.Attachment file : documents.get(i).attachments()) {
+                String name = used.add(file.name()) ? file.name() : numbered(file.name(), i + 1, used);
+                files.add(new PdfDocument.Attachment(name, file.data(), file.mimeType(), file.relationship()));
+            }
+        }
+        PdfDocument first = documents.getFirst();
+        write(merged, files, first.pdfA3(), first.rightToLeft());
+    }
+
+    /** {@code invoice.xml} من المستند 2 ← {@code invoice-2.xml}؛ ولو الاسم ده كمان مستخدم، {@code invoice-2-2.xml}. */
+    static String numbered(String name, int document, Set<String> used) {
+        int dot = name.lastIndexOf('.');
+        String base = dot > 0 ? name.substring(0, dot) : name;
+        String extension = dot > 0 ? name.substring(dot) : "";
+        String candidate = base + "-" + document + extension;
+        for (int n = 2; !used.add(candidate); n++) {
+            candidate = base + "-" + document + "-" + n + extension;
+        }
+        return candidate;
+    }
+
+    private static void write(PDDocument pdf, List<PdfDocument.Attachment> files, boolean pdfA3,
+                              boolean rightToLeft) throws IOException {
+        if (files.isEmpty() && !pdfA3) {
             return;
         }
         PDDocumentCatalog catalog = pdf.getDocumentCatalog();
@@ -83,7 +134,7 @@ final class PdfArchive {
             catalog.getCOSObject().setItem(COSName.getPDFName("AF"), associated);
         }
 
-        if (document.pdfA3()) {
+        if (pdfA3) {
             PDOutputIntent intent = new PDOutputIntent(pdf,
                     new ByteArrayInputStream(ICC_Profile.getInstance(ColorSpace.CS_sRGB).getData()));
             intent.setInfo(SRGB);
@@ -95,7 +146,7 @@ final class PdfArchive {
             PDMetadata metadata = new PDMetadata(pdf);
             metadata.importXMPMetadata(xmp(info.getTitle(), info.getCreator(), now).getBytes(StandardCharsets.UTF_8));
             catalog.setMetadata(metadata);
-            catalog.setLanguage(document.rightToLeft() ? "ar" : "en");
+            catalog.setLanguage(rightToLeft ? "ar" : "en");
         }
     }
 

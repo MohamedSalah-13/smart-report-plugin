@@ -388,6 +388,9 @@ PdfDocument invoice = PdfDocument.rtl(Paper.A4)
 - `attach(name, bytes, mimeType)` embeds a file. The reader shows it in its attachments list, and with PDF/A-3 it is
   associated with the document. `attach(name, bytes, mimeType, Relationship.ALTERNATIVE)` sets another relationship
   (`SOURCE`, `DATA`, `ALTERNATIVE`, `SUPPLEMENT`, `UNSPECIFIED`).
+- A `PdfBatch` of PDF/A-3 invoices (the day's invoices in one file) is itself PDF/A-3B, with every document's XML
+  associated with it. Two documents that attach the same name keep both files: the later one gets its document
+  number (`invoice-2.xml`). The documents in a batch must be all `pdfA3` or none.
 
 ### Barcode (Code 128)
 

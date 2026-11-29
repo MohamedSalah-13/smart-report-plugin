@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- A `PdfBatch` of `pdfA3` documents is now a valid PDF/A-3B file. Before, the merge kept the attached files but
+  lost their association with the document (veraPDF rule 6.8), and two documents attaching the same name kept only
+  one of them. Now every attachment is in the batch, a repeated name gets its document number (`invoice-2.xml`),
+  and a batch that mixes `pdfA3` and plain documents fails with a `ReportException`.
+
 ## [2.11.1] - 2026-11-28
 
 ### Fixed

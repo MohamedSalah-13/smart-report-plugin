@@ -41,6 +41,12 @@ import java.util.Objects;
  * receipt, one page as long as its content, so a printer that cuts at the end of every page cuts between the
  * receipts.</p>
  *
+ * <p><b>Attachments and PDF/A-3:</b> the files attached to each document ({@link PdfDocument#attach}) are all in
+ * the batch file. When two documents attach the same name, the later one gets its document number:
+ * {@code invoice.xml} of document 2 becomes {@code invoice-2.xml}. A batch of {@link PdfDocument#pdfA3} documents is
+ * itself a valid PDF/A-3B file, with every attachment associated with it; the documents must all be PDF/A-3 or all
+ * not, or writing the batch fails.</p>
+ *
  * <p>The batch holds the documents themselves, not copies: a change to a document after {@link #of} shows up in
  * anything written after it. Like {@link PdfDocument}, it is not thread-safe.</p>
  */
@@ -95,12 +101,14 @@ public final class PdfBatch {
     /**
      * Writes the batch to {@code out} and does not close it.
      *
-     * @throws ReportException if the documents are not on the same paper, or one of them could not be built (the
+     * @throws ReportException if the documents are not on the same paper, if some are {@link PdfDocument#pdfA3}
+     *                         and others are not, or one of them could not be built (the
      *                         message gives its number in the batch, and the original error is the cause)
      */
     public void writeTo(OutputStream out) throws ReportException {
         Objects.requireNonNull(out, "out");
         checkOneSheet();
+        checkOneArchive();
         // كل مستند بيتبني لوحده، فترقيمه وترويسته وطول إيصاله زي ما هم؛ وبعدين صفحاته بتتنسخ ورا بعض.
         // المستندات بتفضل مفتوحة لحد ما الملف يتكتب: الصفحات المنسوخة ممكن تقرا منها.
         List<PDDocument> parts = new ArrayList<>(documents.size());
@@ -117,6 +125,7 @@ public final class PdfBatch {
                     .map(part -> part.getDocumentInformation().getTitle())
                     .filter(title -> title != null && !title.isBlank())
                     .findFirst().orElse(null));
+            PdfArchive.applyBatch(merged, documents);
             merged.save(out);
         } catch (IOException e) {
             throw new ReportException("Failed to write the PDF batch: " + e.getMessage(), e);
@@ -159,6 +168,18 @@ public final class PdfBatch {
             Files.write(file, bytes);
         } catch (IOException e) {
             throw new ReportException("Failed to write the PDF batch to " + file, e);
+        }
+    }
+
+    /** One file is PDF/A-3 or not: a batch that mixes the two would keep the archive promise for only some of it. */
+    private void checkOneArchive() throws ReportException {
+        boolean first = documents.getFirst().pdfA3();
+        for (int i = 1; i < documents.size(); i++) {
+            if (documents.get(i).pdfA3() != first) {
+                throw new ReportException("Every document in a batch must be PDF/A-3, or none of them: document "
+                        + (i + 1) + (first ? " is not" : " is") + " and the first " + (first ? "is" : "is not")
+                        + ". The batch is one file, and it is PDF/A-3 only as a whole.");
+            }
         }
     }
 
