@@ -121,9 +121,11 @@ final class Typesetter {
                 lines.add(whole);
                 continue;
             }
+            // سطر بيبدأ بمسافات (صنف تحت مجموعته في تقرير): كل سطر من سطوره بيبدأ بنفس الإزاحة.
+            String indent = indent(hard);
             StringBuilder current = new StringBuilder();
             for (String word : hard.strip().split(" +")) {
-                String candidate = current.isEmpty() ? word : current + " " + word;
+                String candidate = current.isEmpty() ? indent + word : current + " " + word;
                 if (measure(candidate, logical, bold, size) <= maxWidth) {
                     current.setLength(0);
                     current.append(candidate);
@@ -139,7 +141,9 @@ final class Typesetter {
                     lines.add(line(rest.substring(0, cut), logical, bold, size));
                     rest = rest.substring(cut);
                 }
-                current.append(rest);
+                // الكلمة بتبدأ سطر جديد: بالإزاحة لو تكفيها.
+                current.append(!indent.isEmpty() && measure(indent + rest, logical, bold, size) <= maxWidth
+                        ? indent + rest : rest);
             }
             if (!current.isEmpty()) {
                 lines.add(line(current.toString(), logical, bold, size));
@@ -173,25 +177,44 @@ final class Typesetter {
         return offset;
     }
 
-    /** عرض أطول كلمة في النص بالخط والحجم اللي هيترسم بيهم؛ صفر للنص الفاضي. */
+    /**
+     * عرض أطول كلمة في النص بالخط والحجم اللي هيترسم بيهم؛ صفر للنص الفاضي. أول كلمة في كل سطر بتتقاس بالمسافات اللي
+     * قبلها: الإزاحة جزء من السطر ({@link #wrap} بيحطها في أوله)، ولو ما اتحسبتش العمود بيبقى أضيق منها والكلمة
+     * بتتكسر في نصها («owala-525» وتحتها «0»).
+     */
     float widestWord(String text, boolean bold, float size) throws IOException, ReportException {
         if (text == null || text.isBlank()) {
             return 0;
         }
         float widest = 0;
         String cell = clean(text);
-        for (String word : cell.strip().split("[ \n]+")) {
-            if (word.isEmpty()) {
-                continue;
+        for (String hard : cell.split("\n")) {
+            String indent = indent(hard);
+            boolean first = true;
+            for (String word : hard.strip().split(" +")) {
+                if (word.isEmpty()) {
+                    continue;
+                }
+                String measured = first ? indent + word : word;
+                first = false;
+                String key = (bold ? "b" : "r") + size + '|' + measured;
+                Float known = wordWidths.get(key);
+                if (known == null) {
+                    known = line(measured, measured, cell, bold, size).width();
+                    wordWidths.put(key, known);
+                }
+                widest = Math.max(widest, known);
             }
-            String key = (bold ? "b" : "r") + size + '|' + word;
-            Float known = wordWidths.get(key);
-            if (known == null) {
-                known = line(word, word, cell, bold, size).width();
-                wordWidths.put(key, known);
-            }
-            widest = Math.max(widest, known);
         }
         return widest;
+    }
+
+    /** المسافات في أول السطر. */
+    private static String indent(String line) {
+        int start = 0;
+        while (start < line.length() && line.charAt(start) == ' ') {
+            start++;
+        }
+        return start == line.length() ? "" : line.substring(0, start);
     }
 }
