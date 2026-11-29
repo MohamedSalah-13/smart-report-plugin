@@ -37,7 +37,7 @@ final class TablePart implements Part {
 
     /** صف جدول اتقاس: سطور كل خلية وارتفاع الصف. */
     /** @param colors لون كل خلية، أو -1 = لون الصف */
-    private record RowLayout(List<List<Typesetter.Line>> cells, float height, float size, boolean split, int[] colors) {
+    private record RowLayout(List<List<Typesetter.Line>> cells, float height, float size, boolean split, int[] colors, boolean across) {
     }
 
     /** الصفوف المضغوطة ({@link PdfDocument#compactRows}): سطر أقصر وحشوة نص الحشوة العادية. */
@@ -308,7 +308,10 @@ final class TablePart implements Part {
             widen(narrowest, headers(table), true, frame.style().headerSize(), frame);
         }
         for (PdfTable.Row row : table.rows()) {
-            widen(narrowest, row.cells(), bolds(table, row), row.total() ? totalSize : bodySize, frame);
+            // صف بعرض الجدول كله ما بيوسّعش عمود: نصه مش في خانة.
+            if (!row.across()) {
+                widen(narrowest, row.cells(), bolds(table, row), row.total() ? totalSize : bodySize, frame);
+            }
         }
         return ColumnFit.fit(weights, narrowest, frame.width());
     }
@@ -356,15 +359,20 @@ final class TablePart implements Part {
         List<List<Typesetter.Line>> lines = new ArrayList<>(cells.length);
         int[] colors = new int[cells.length];
         int tallest = 1;
+        boolean across = source != null && source.across();
+        float whole = 0;
+        for (float width : widths) {
+            whole += width;
+        }
         for (int i = 0; i < cells.length; i++) {
             CellStyle style = source == null ? CellStyle.PLAIN : table.styleOf(source, i);
             colors[i] = style.colorOr(-1);
             List<Typesetter.Line> cell = frame.text().wrap(cells[i], style.boldOr(bold), size,
-                    widths[i] - 2 * PAD_X - SLACK);
+                    (across && i == 0 ? whole : widths[i]) - 2 * PAD_X - SLACK);
             tallest = Math.max(tallest, cell.size());
             lines.add(cell);
         }
-        return new RowLayout(lines, tallest * size * leading + 2 * padY, size, false, colors);
+        return new RowLayout(lines, tallest * size * leading + 2 * padY, size, false, colors, across);
     }
 
     /** صف واحد: بيترسم كله في مكانه، أو بيتقسم على سطوره لو أطول من صفحة كاملة. */
@@ -419,7 +427,7 @@ final class TablePart implements Part {
                 cells.add(part);
             }
             return new Row(new RowLayout(cells, tallest * row.size() * leading + 2 * padY, row.size(), true,
-                    row.colors()), kind,
+                    row.colors(), row.across()), kind,
                     striped, ruleBelow);
         }
 
@@ -453,13 +461,19 @@ final class TablePart implements Part {
             };
             for (int i = 0; i < row.cells().size(); i++) {
                 List<Typesetter.Line> lines = row.cells().get(i);
-                Canvas.Side side = kind == RowKind.HEADER ? Canvas.Side.CENTER : frame.side(columns.get(i).align());
+                if (row.across() && i > 0) {
+                    break;
+                }
+                Canvas.Side side = kind == RowKind.HEADER ? Canvas.Side.CENTER
+                        : frame.side(row.across() ? Align.START : columns.get(i).align());
                 // الخلية الأقصر من صفها بتتوسّط رأسيًا — إلا في صف اتقسّم على صفحتين، سطوره بتكمل من أعلاه.
                 float firstTop = row.split() ? top - padY
                         : top - padY - (height - 2 * padY - lines.size() * leading) / 2;
                 int cellColor = row.colors()[i] >= 0 ? row.colors()[i] : color;
                 for (int k = 0; k < lines.size(); k++) {
-                    canvas.text(lines.get(k), row.size(), cellColor, x[i] + PAD_X, widths[i] - 2 * PAD_X, side,
+                    canvas.text(lines.get(k), row.size(), cellColor,
+                            (row.across() ? tableLeft : x[i]) + PAD_X,
+                            (row.across() ? tableWidth : widths[i]) - 2 * PAD_X, side,
                             firstTop - k * leading - row.size() * BASELINE);
                 }
             }
@@ -467,7 +481,10 @@ final class TablePart implements Part {
             if (style.grid()) {
                 canvas.strokeColor(style.ruleColor());
                 canvas.lineWidth(GRID_WIDTH);
-                for (int i = 0; i < widths.length; i++) {
+                if (row.across()) {
+                    canvas.rect(tableLeft, top - height, tableWidth, height);
+                }
+                for (int i = 0; i < widths.length && !row.across(); i++) {
                     canvas.rect(x[i], top - height, widths[i], height);
                 }
                 canvas.stroke();

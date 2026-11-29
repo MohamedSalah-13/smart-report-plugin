@@ -29,9 +29,15 @@ public final class AccountStatement {
     private final String title;
     private final List<String[]> fields;
     private final List<String[]> figures;
-    private final List<String[]> lines;
+    private final List<Line> lines;
     private final String[] closing;
     private final String[] headers;
+    private final String[] opening;
+    private final List<String> extraHeaders;
+
+    /** حركة: خاناتها الخمسة، وقيم الأعمدة الإضافية، وأصناف مستندها لو الكشف بالأصناف. */
+    private record Line(String[] cells, List<String> extras, List<String> details) {
+    }
 
     private AccountStatement(Builder builder) {
         this.rightToLeft = builder.rightToLeft;
@@ -40,9 +46,24 @@ public final class AccountStatement {
         this.title = builder.title;
         this.fields = List.copyOf(builder.fields);
         this.figures = List.copyOf(builder.figures);
-        this.lines = List.copyOf(builder.lines);
+        List<Line> kept = new ArrayList<>(builder.lines.size());
+        for (Line line : builder.lines) {
+            kept.add(new Line(line.cells(), List.copyOf(line.extras()), List.copyOf(line.details())));
+        }
+        this.lines = List.copyOf(kept);
+        this.opening = builder.opening;
+        this.extraHeaders = List.copyOf(builder.extraHeaders);
         this.closing = builder.closing;
         this.headers = builder.headers.clone();
+    }
+
+    /** لون أصناف المستند تحت حركته: أهدى من الحركات، وبيتقري على الأبيض. */
+    private static final int DETAIL_COLOR = 0x5F6B76;
+
+    private static String[] blanks(int count) {
+        String[] cells = new String[count];
+        java.util.Arrays.fill(cells, "");
+        return cells;
     }
 
     public static Builder builder(boolean rightToLeft) {
@@ -55,8 +76,9 @@ public final class AccountStatement {
     }
 
     /**
-     * The statement on the paper. On A4 / A5 it is a five-column table. On a thermal roll each transaction takes two
-     * lines (the date and description, with debit, credit and balance under them) so it fits the width.
+     * The statement on the paper. On A4 / A5 it is a table of five columns, and the extra ones if named. On a
+     * thermal roll each transaction takes two lines (the date and description, with debit, credit and balance
+     * under them) so it fits the width.
      */
     public PdfDocument toPdf(Paper paper) {
         Objects.requireNonNull(paper, "paper");
@@ -75,20 +97,81 @@ public final class AccountStatement {
             document.field(figure[0], figure[1]);
         }
         PdfTable table = PdfTable.create();
+        // صفوف لها شكلها: رصيد أول المدة عريض، وأصناف المستند بلون أهدى.
+        java.util.Set<Integer> bold = new java.util.HashSet<>();
+        java.util.Set<Integer> muted = new java.util.HashSet<>();
+        int balanceColumn;
+        int rows = 0;
         if (paper.roll()) {
+            balanceColumn = 2;
             table.column(headers[2], 1f, Align.END).column(headers[3], 1f, Align.END)
-                    .column(headers[4], 1.2f, Align.END).negativeInRed(2);
-            for (String[] line : lines) {
-                table.rowJoinedToNext((line[0] + "  " + line[1]).strip(), "", "");
-                table.row(line[2], line[3], line[4]);
+                    .column(headers[4], 1.2f, Align.END);
+            if (opening != null) {
+                table.rowAcross(opening[0], true);
+                table.row("", "", opening[1]);
+                bold.add(rows);
+                bold.add(rows + 1);
+                rows += 2;
+            }
+            for (Line line : lines) {
+                String[] cells = line.cells();
+                StringBuilder head = new StringBuilder((cells[0] + "  " + cells[1]).strip());
+                for (int i = 0; i < extraHeaders.size(); i++) {
+                    if (!line.extras().get(i).isBlank()) {
+                        head.append("  ").append(extraHeaders.get(i)).append(": ").append(line.extras().get(i));
+                    }
+                }
+                table.rowAcross(head.toString(), true);
+                table.row(cells[2], cells[3], cells[4]);
+                rows += 2;
+                for (String detail : line.details()) {
+                    table.rowAcross(detail, false);
+                    muted.add(rows++);
+                }
             }
         } else {
+            balanceColumn = 4;
             table.column(headers[0], 1.4f).column(headers[1], 3f).column(headers[2], 1.3f, Align.END)
-                    .column(headers[3], 1.3f, Align.END).column(headers[4], 1.4f, Align.END).negativeInRed(4);
-            for (String[] line : lines) {
-                table.row(line);
+                    .column(headers[3], 1.3f, Align.END).column(headers[4], 1.4f, Align.END);
+            for (String extra : extraHeaders) {
+                table.column(extra, 1.3f, Align.END);
+            }
+            int width = 5 + extraHeaders.size();
+            if (opening != null) {
+                String[] cells = blanks(width);
+                cells[1] = opening[0];
+                cells[4] = opening[1];
+                table.row(cells);
+                bold.add(rows++);
+            }
+            for (Line line : lines) {
+                String[] cells = blanks(width);
+                System.arraycopy(line.cells(), 0, cells, 0, 5);
+                for (int i = 0; i < extraHeaders.size(); i++) {
+                    cells[5 + i] = line.extras().get(i);
+                }
+                // الحركة ما تفضلش لوحدها في آخر الصفحة وأصنافها في اللي بعدها.
+                if (line.details().isEmpty()) {
+                    table.row(cells);
+                } else {
+                    table.rowJoinedToNext(cells);
+                }
+                rows++;
+                for (String detail : line.details()) {
+                    // بعرض الجدول كله: في خانة البيان الضيقة السطر بيلتف والإجمالي بينزل لوحده.
+                    table.rowAcross(detail, false);
+                    muted.add(rows++);
+                }
             }
         }
+        int balance = balanceColumn;
+        table.cellStyle((row, column, text) -> {
+            if (muted.contains(row)) {
+                return CellStyle.color(DETAIL_COLOR);
+            }
+            CellStyle style = bold.contains(row) ? CellStyle.bold() : CellStyle.PLAIN;
+            return column == balance && PdfTable.negative(text) ? style.andColor(CellStyle.RED) : style;
+        });
         document.table(table);
         if (closing != null) {
             // الرصيد الختامي السالب بالأحمر زي الأرصدة اللي في الجدول.
@@ -104,8 +187,10 @@ public final class AccountStatement {
         private String title = "";
         private final List<String[]> fields = new ArrayList<>();
         private final List<String[]> figures = new ArrayList<>();
-        private final List<String[]> lines = new ArrayList<>();
+        private final List<Line> lines = new ArrayList<>();
         private String[] closing;
+        private String[] opening;
+        private final List<String> extraHeaders = new ArrayList<>();
         private final String[] headers;
 
         private Builder(boolean rightToLeft) {
@@ -150,8 +235,95 @@ public final class AccountStatement {
          * balance after it.
          */
         public Builder line(String date, String description, String debit, String credit, String balance) {
-            lines.add(new String[]{blank(date), blank(description), blank(debit), blank(credit), blank(balance)});
+            List<String> extras = new ArrayList<>();
+            for (int i = 0; i < extraHeaders.size(); i++) {
+                extras.add("");
+            }
+            lines.add(new Line(new String[]{blank(date), blank(description), blank(debit), blank(credit),
+                    blank(balance)}, extras, new ArrayList<>()));
             return this;
+        }
+
+        /**
+         * The balance brought forward, as the first row of the table, in bold: «رصيد أول المدة» and its amount in
+         * the balance column. (A {@link #figure} shows it above the table instead.)
+         */
+        public Builder opening(String label, String balance) {
+            this.opening = new String[]{Objects.requireNonNull(label, "label"), blank(balance)};
+            return this;
+        }
+
+        /**
+         * Up to two more amount columns after the balance, with their headings: the value in the books' currency
+         * for a party in a foreign currency, or a discount. Name them before the first {@link #line}; each line
+         * takes its values with {@link #extras}. On a roll they are written beside the description.
+         *
+         * @throws IllegalArgumentException for more than two columns or a blank heading
+         * @throws IllegalStateException    if a line was already added
+         */
+        public Builder extraColumns(String... headings) {
+            Objects.requireNonNull(headings, "headings");
+            if (!lines.isEmpty()) {
+                throw new IllegalStateException("Name the extra columns before the first line.");
+            }
+            if (headings.length > 2) {
+                throw new IllegalArgumentException("A statement takes at most two extra columns: " + headings.length);
+            }
+            extraHeaders.clear();
+            for (String heading : headings) {
+                if (heading == null || heading.isBlank()) {
+                    throw new IllegalArgumentException("An extra column needs a heading.");
+                }
+                extraHeaders.add(heading);
+            }
+            return this;
+        }
+
+        /**
+         * The values of the {@link #extraColumns} for the line just added, in the order of the columns.
+         *
+         * @throws IllegalStateException    if there is no line yet
+         * @throws IllegalArgumentException if the number of values is not the number of extra columns
+         */
+        public Builder extras(String... values) {
+            Line last = last("extras");
+            if (values == null || values.length != extraHeaders.size()) {
+                throw new IllegalArgumentException("This statement has " + extraHeaders.size()
+                        + " extra column(s), not " + (values == null ? 0 : values.length) + ".");
+            }
+            for (int i = 0; i < values.length; i++) {
+                last.extras().set(i, blank(values[i]));
+            }
+            return this;
+        }
+
+        /**
+         * A statement "with items": one item of the document of the line just added, written under it in a softer
+         * colour as {@code item  quantity × price = total}. Call it once per item. A line never stays at the foot
+         * of a page with its items on the next. Blank parts are left out.
+         *
+         * @throws IllegalStateException if there is no line yet
+         */
+        public Builder detail(String item, String quantity, String price, String total) {
+            StringBuilder text = new StringBuilder("- ").append(blank(item).strip());
+            String amount = blank(quantity).isBlank() || blank(price).isBlank()
+                    ? (blank(quantity) + blank(price)).strip()
+                    : quantity.strip() + " × " + price.strip();
+            if (!amount.isEmpty()) {
+                text.append("  ").append(amount);
+            }
+            if (!blank(total).isBlank()) {
+                text.append(" = ").append(total.strip());
+            }
+            last("detail").details().add(text.toString());
+            return this;
+        }
+
+        private Line last(String call) {
+            if (lines.isEmpty()) {
+                throw new IllegalStateException(call + "(...) belongs to a line: add the line first.");
+            }
+            return lines.getLast();
         }
 
         public Builder closing(String label, String value) {
