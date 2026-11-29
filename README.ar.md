@@ -638,7 +638,8 @@ document.style(PdfStyle.forPaper(Paper.A4).withColorSet(ColorSet.NAVY));   // م
 
 ```java
 ReportLook look = ReportLook.decode(settings.get("report.look"))   // اللي اتحفظ، أو الافتراضي
-        .withColorSet(ColorSet.NAVY)                // GREY (الافتراضي)، NAVY، GREEN، MAROON، TEAL
+        .withColorSet(ColorSet.NAVY)                // GREY (الافتراضي)، NAVY، GREEN، MAROON، TEAL، BLUE، PURPLE، CHARCOAL
+        // أو ‎.withBaseColor(0x0A4A3B)‎: لون المحل نفسه، والباقي بيتحسب منه
         .withInkSaver(false).withGrid(true).withStripes(false)
         .withPageNumbers(PageNumberStyle.SLASH)     // «1 / 3» بدل «صفحة 1 من 3»
         .withPrintedLine(true, true)                // «طُبع في 2026-11-28 10:30 بواسطة أحمد» تحت العنوان
@@ -657,6 +658,10 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // معا�
 - كل جزء خيار في المستند كمان: `PdfStyle.withColorSet`، و`PdfDocument.pageNumberStyle`، و`printedOn(time)`
   و`printedBy(user)`، و`prePrinted(topMm)` (من غير ترويسة ولا شعار، والمسافة في كل صفحة) أو `plainPaper()`،
   و`totalsFontSize(points)` و`textScale(factor)`. و`PdfStyle` مكوّناته زي ما هي، زي ما RELEASING.md بيطلب.
+- `withBaseColor(0xRRGGBB)` بياخد لون واحد للبرنامج نفسه، زي لون العلامة من منتقي ألوان، بدل مجموعة جاهزة: رأس
+  الجدول بيتملي بيه، والإجمالي والصفوف المظللة درجات فاتحة منه، والنص والخطوط بياخدوه بعد ما يغمق لحد ما يتقري.
+  فأي لون بيدّي صفحة تتقري، حتى الأصفر الفاتح. بيتحفظ `colors=#0a4a3b`؛ و`PdfStyle.withBaseColor` نفس الشيء
+  لمستند واحد.
 - `withTextScale` نسبة واحدة لكل النص في كل ورقة، صفحة أو لفة، وفي المستندات الجاهزة (الفاتورة والإيصال والكشف
   والسند): المحل بيطلب «أكبر» أو «أصغر»، مش ست أحجام. بتضرب أحجام شكل المستند، وما بتنزلش عن 6 نقط؛ وحجم
   الإجمالي بالنقطة وما بيتضربش. والشكل المحفوظ قبل كده مفيهوش نسبة وبيتطبع زي ما كان.

@@ -3,7 +3,8 @@ package com.smart.report.pdf;
 /**
  * A ready set of matching colours for the table header, the totals row, the line under the letterhead, the
  * alternating rows and the table lines ({@link PdfStyle#withColorSet}). A dark colour with white text has
- * readable contrast, and a light colour prints as light grey on a black-and-white printer.
+ * readable contrast, and a light colour prints as light grey on a black-and-white printer. For a colour of the
+ * program's own, such as a brand colour, see {@link PdfStyle#withBaseColor}.
  */
 public enum ColorSet {
 
@@ -16,7 +17,13 @@ public enum ColorSet {
     /** Maroon. */
     MAROON(0x6D1F2C, 0xFFFFFF, 0xEEDADD, 0x6D1F2C, 0x6D1F2C, 0xF9F3F4, 0xB59AA0),
     /** Dark teal. */
-    TEAL(0x0F5E63, 0xFFFFFF, 0xD5E9EA, 0x0F5E63, 0x0F5E63, 0xF1F7F7, 0x93B3B5);
+    TEAL(0x0F5E63, 0xFFFFFF, 0xD5E9EA, 0x0F5E63, 0x0F5E63, 0xF1F7F7, 0x93B3B5),
+    /** Medium blue. */
+    BLUE(0x1F6FB5, 0xFFFFFF, 0xD6E6F5, 0x17548A, 0x1F6FB5, 0xF2F7FC, 0x9BB9D6),
+    /** Purple. */
+    PURPLE(0x5B2C83, 0xFFFFFF, 0xE6DAF0, 0x5B2C83, 0x5B2C83, 0xF7F3FA, 0xB3A0C4),
+    /** Charcoal: dark grey, for a sober page that is not the light default. */
+    CHARCOAL(0x34404B, 0xFFFFFF, 0xDADDE1, 0x34404B, 0x34404B, 0xF4F5F6, 0x9CA3AA);
 
     private final int headerFill;
     private final int headerText;

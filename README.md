@@ -562,7 +562,8 @@ and every document follows it:
 
 ```java
 ReportLook look = ReportLook.decode(settings.get("report.look"))   // what was saved, or the default
-        .withColorSet(ColorSet.NAVY)                // GREY (default), NAVY, GREEN, MAROON, TEAL
+        .withColorSet(ColorSet.NAVY)                // GREY (default), NAVY, GREEN, MAROON, TEAL, BLUE, PURPLE, CHARCOAL
+        // or .withBaseColor(0x0A4A3B): the shop's own colour, and the rest is worked out from it
         .withInkSaver(false).withGrid(true).withStripes(false)
         .withPageNumbers(PageNumberStyle.SLASH)     // "1 / 3" instead of "Page 1 of 3"
         .withPrintedLine(true, true)                // "Printed on 2026-11-28 10:30 by Ahmed" under the title
@@ -581,6 +582,10 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // a live 
   `printedOn(time)` and `printedBy(user)`, `prePrinted(topMm)` (no letterhead or logo, and the space on every page)
   or `plainPaper()`, `totalsFontSize(points)` and `textScale(factor)`. `PdfStyle` keeps its components, as
   RELEASING.md asks.
+- `withBaseColor(0xRRGGBB)` takes one colour of the program's own, such as a brand colour from a colour picker,
+  instead of a ready set: the header is filled with it, the totals and striped rows take light tints of it, and
+  text and lines take it darkened until it reads. Any colour gives a readable page, a pale yellow too. It is
+  stored as `colors=#0a4a3b`; `PdfStyle.withBaseColor` does the same for one document.
 - `withTextScale` is one factor for all the text of every paper, a page and a roll, and of the ready documents
   (invoice, receipt, statement, voucher): a shop asks for "larger" or "smaller", not for six sizes. It multiplies
   the sizes of the document's style, never below 6 points; the totals size is in points and is not multiplied.
