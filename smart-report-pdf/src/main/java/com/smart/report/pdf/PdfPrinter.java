@@ -203,6 +203,28 @@ public final class PdfPrinter {
         sendRaw(find(printerName), drawerPulse(pin, pulseMs));
     }
 
+    /**
+     * Opens the cash drawer as the print settings say ({@link com.smart.report.print.PrintSettings#drawer()}): on
+     * the printer of its role (or the computer's default printer), with its pin and pulse. Does nothing when no
+     * drawer is fitted, so a till can call it after every cash sale.
+     *
+     * @return {@code true} if the pulse was sent, {@code false} if this computer has no drawer
+     * @throws ReportException if there is no printer to send through, or as {@link #openCashDrawer(String,
+     *                         DrawerPin, int)}
+     */
+    public static boolean openCashDrawer(com.smart.report.print.PrintSettings settings) throws ReportException {
+        com.smart.report.print.DrawerSettings drawer = Objects.requireNonNull(settings, "settings").drawer();
+        if (!drawer.fitted()) {
+            return false;
+        }
+        Optional<String> printer = drawer.role().isEmpty() ? Optional.empty() : settings.rolePrinter(drawer.role());
+        String name = printer.or(PdfPrinter::defaultPrinter).orElseThrow(() -> new ReportException(
+                "The cash drawer has no printer to open through: its role has no printer set, and this computer"
+                        + " has no default printer."));
+        openCashDrawer(name, drawer.pin() == 5 ? DrawerPin.PIN_5 : DrawerPin.PIN_2, drawer.pulseMs());
+        return true;
+    }
+
     /** {@code ESC p m t1 t2}: the pin, then the pulse time and the rest time in units of 2 ms. */
     static byte[] drawerPulse(DrawerPin pin, int pulseMs) {
         Objects.requireNonNull(pin, "pin");

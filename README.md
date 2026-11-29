@@ -789,6 +789,20 @@ settingsTab.setContent(PrintSettingsPane.of(settings)     // in smart-report-fx
         .build());
 ```
 
+- The printers themselves have a ready screen too (v2.12.0). `PrintersPane` shows the printer of each role, marks
+  in red one that is no longer installed (and keeps it selected: nothing is switched silently), says whether an
+  office printer lists the role's paper, and prints a test page with Arabic text, a barcode and a QR code. Its
+  cash drawer block stores `DrawerSettings` (fitted, the role it is wired to, pin 2 or 5, the pulse) in the same
+  `PrintSettings` and has an "open now" button.
+
+  ```java
+  printersTab.setContent(PrintersPane.of(settings)          // in smart-report-fx
+          .rightToLeft(true)
+          .roleLabel("thermal", "طابعة الإيصالات").paper("thermal", Paper.ROLL_80)
+          .build());
+
+  PdfPrinter.openCashDrawer(settings);     // at the till: opens as the pane was set; false if no drawer is fitted
+  ```
 - A profile is the paper (by name, as `Paper.parse` reads it), the output mode (`PRINT`, `PREVIEW`, `SAVE_PDF` or
   `ASK`), the printer and the copies. The printer is a role, an installed printer by name, or the system default.
   A role is turned into a printer name at print time, so changing the thermal printer once moves every paper on it.

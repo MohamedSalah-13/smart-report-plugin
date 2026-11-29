@@ -195,6 +195,19 @@ class ThermalPrinterTest {
         assertTrue(office.received.isEmpty());
     }
 
+    /** الكاشير بينادي بعد كل بيع نقدي: جهاز بلا درج ما بيبعتش حاجة، وجهاز بدرج طابعته مش موجودة بيقول اسمها. */
+    @Test
+    void theDrawerOpensAsThePrintSettingsSay() throws Exception {
+        com.smart.report.print.PrintSettings settings = com.smart.report.print.PrintSettings.of(
+                com.smart.report.print.PrintSettingsStore.inMemory(), List.of("thermal"));
+        assertFalse(PdfPrinter.openCashDrawer(settings), "مفيش درج: ولا نبضة ولا خطأ");
+
+        settings.rolePrinter("thermal", "No such printer 7f3a");
+        settings.drawer(com.smart.report.print.DrawerSettings.NONE.withFitted(true).withRole("thermal"));
+        ReportException missing = assertThrows(ReportException.class, () -> PdfPrinter.openCashDrawer(settings));
+        assertTrue(missing.getMessage().contains("No such printer 7f3a"), missing.getMessage());
+    }
+
     @Test
     void aMissingPrinterIsNamed() {
         ReportException missing = assertThrows(ReportException.class,

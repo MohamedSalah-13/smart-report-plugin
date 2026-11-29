@@ -218,6 +218,10 @@ What each part is:
   100 ms; or `(printer, DrawerPin.PIN_5, ms)`). Do not write `javax.print` raw-byte code for it. Copies on a roll
   already go out one job each, so each is cut. `PdfPrinter.declaresPaper(printer, Paper.A5)` lets a settings
   screen warn before the first print.
+  From `v2.12.0` the drawer is a setting: keep `settings.drawer()` (`DrawerSettings`: fitted, role, pin, pulse),
+  call `PdfPrinter.openCashDrawer(settings)` at the till (it does nothing when no drawer is fitted), and use the
+  ready `PrintersPane.of(settings).paper("thermal", Paper.ROLL_80).build()` for the printers screen: role
+  printers, a missing-printer mark, a test page and the drawer with its test button. Do not write that screen.
 - **On a thermal printer, give the document its resolution** (from `v2.11.0`): `.printerDpi(203)` (or 300...).
   Every bar and QR module then is a whole number of printer dots on the dot grid; without it a 0.33 mm bar is
   2.64 dots and the driver makes bars uneven. A symbol that cannot fit with at least 2 dots (and 0.25 mm for bars)

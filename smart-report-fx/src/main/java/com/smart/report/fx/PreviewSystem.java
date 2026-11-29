@@ -63,6 +63,16 @@ interface PreviewSystem {
     /** Called from the UI thread; {@code null} = the user cancelled. */
     File chooseSaveFile(FileChooser chooser, Window owner);
 
+    /** Whether the printer says it takes this paper ({@link PdfPrinter#declaresPaper}). Called off the UI thread. */
+    default boolean declaresPaper(String printer, Paper paper) throws ReportException {
+        return PdfPrinter.declaresPaper(printer, paper);
+    }
+
+    /** Sends the cash drawer pulse through the printer ({@link PdfPrinter#openCashDrawer}). Called off the UI thread. */
+    default void openCashDrawer(String printer, int pin, int pulseMs) throws ReportException {
+        PdfPrinter.openCashDrawer(printer, pin == 5 ? PdfPrinter.DrawerPin.PIN_5 : PdfPrinter.DrawerPin.PIN_2, pulseMs);
+    }
+
     /**
      * The {@link com.smart.report.print.OutputMode#ASK} question: print, preview or save; {@code null} = the user
      * cancelled. Called from the UI thread, and waits for the answer.

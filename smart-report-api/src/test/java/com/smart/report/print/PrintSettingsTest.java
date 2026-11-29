@@ -30,6 +30,30 @@ class PrintSettingsTest {
         return PrintSettings.of(store, List.of("normal", "thermal"), RECEIPTS, STATEMENTS);
     }
 
+    /** درج النقدية بيتحفظ مع إعدادات الطباعة، وبيتقري بتسامح، ودور اتشال من البرنامج بيرجع للطابعة الافتراضية. */
+    @Test
+    void theCashDrawerIsStoredWithThePrintSettings() {
+        PrintSettingsStore store = PrintSettingsStore.inMemory();
+        PrintSettings settings = settings(store);
+        assertEquals(DrawerSettings.NONE, settings.drawer());
+        assertEquals("fitted=false;role=;pin=2;pulse=100", DrawerSettings.NONE.encode());
+
+        DrawerSettings drawer = DrawerSettings.NONE.withFitted(true).withRole("thermal").withPin(5).withPulseMs(200);
+        settings.drawer(drawer);
+        assertEquals(drawer, settings(store).drawer(), "إعدادات جديدة على نفس المخزن بتقراه");
+        assertEquals(drawer, DrawerSettings.decode(drawer.encode()));
+        assertEquals(DrawerSettings.NONE, DrawerSettings.decode(null));
+        assertEquals(DrawerSettings.NONE.withFitted(true), DrawerSettings.decode("FITTED = true ; pin = 9 ; pulse = x"));
+
+        assertThrows(IllegalArgumentException.class, () -> settings.drawer(drawer.withRole("kitchen")));
+        assertThrows(IllegalArgumentException.class, () -> drawer.withPin(3));
+        assertThrows(IllegalArgumentException.class, () -> drawer.withPulseMs(1));
+        assertThrows(IllegalArgumentException.class, () -> drawer.withPulseMs(600));
+
+        PrintSettings fewerRoles = PrintSettings.of(store, List.of("normal"), STATEMENTS);
+        assertEquals(drawer.withRole(""), fewerRoles.drawer(), "الدور اتشال: الطابعة الافتراضية");
+    }
+
     @Test
     void defaultsUntilSomethingIsSaved() {
         PrintSettings settings = settings(PrintSettingsStore.inMemory());
