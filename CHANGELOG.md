@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2.11.2] - 2026-11-29
 
 ### Fixed
 - A `PdfBatch` of `pdfA3` documents is now a valid PDF/A-3B file. Before, the merge kept the attached files but

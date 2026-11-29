@@ -17,6 +17,10 @@
 
 ## ما الجديد
 
+### 2.11.2
+
+- **إصلاح:** دفعة `PdfBatch` من فواتير PDF/A-3 صارت ملف PDF/A-3B صحيحًا، وفيها XML كل فاتورة. التفاصيل في [فاتورة للأرشفة](#فاتورة-للأرشفة-pdfa-3-ومعاها-xml-الفاتورة-الإلكترونية-pdfa3-وattach).
+
 ### 2.11.1
 
 - **إصلاح:** باركود EAN-13 صار يتسع لملصق عرضه 40 مم مع `printerDpi(203)`. التفاصيل في [EAN-13 وملصقات الأصناف](#ean-13-وملصقات-الأصناف-ean13-وpdflabels).
@@ -81,7 +85,7 @@
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v2.11.1</version>
+    <version>v2.11.2</version>
 </dependency>
 ```
 
