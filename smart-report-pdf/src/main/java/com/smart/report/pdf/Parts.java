@@ -55,7 +55,7 @@ final class Parts {
                     .withGaps(BLOCK_GAP, 2)
                     // عنوان القسم ما يفضلش لوحده في آخر صفحة: بيتأكد إن بعده مكان لرأس جدول وصف.
                     .withKeep(Keep.room(style.headingSize() * LEADING
-                            + 3 * (style.bodySize() * LEADING + 2 * TablePart.PAD_Y))));
+                            + 3 * TablePart.rowHeight(frame, style.bodySize()))));
             case PdfDocument.TextBlock text -> List.of(Flow.of(
                     lines(frame, text.text(), false, style.bodySize(), style.textColor(), frame.side(text.align())))
                     .withJoin(Join.THROUGH));

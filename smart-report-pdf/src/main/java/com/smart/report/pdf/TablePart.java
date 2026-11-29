@@ -44,6 +44,11 @@ final class TablePart implements Part {
     static final float COMPACT_LEADING = 1.3f;
     static final float COMPACT_PAD_Y = 1.5f;
 
+    /** ارتفاع صف من سطر واحد بحجم الخط ده، مضغوط أو عادي: اللي حجز المكان بيتحسب بيه. */
+    static float rowHeight(Frame frame, float size) {
+        return frame.compact() ? size * COMPACT_LEADING + 2 * COMPACT_PAD_Y : size * LEADING + 2 * PAD_Y;
+    }
+
     private final PdfTable table;
     private final float leading;
     private final float padY;
@@ -120,8 +125,9 @@ final class TablePart implements Part {
             table.cellStyle((row, column, text) -> column == 1 && lines.get(row).negativeInRed()
                     && PdfTable.negative(text) ? CellStyle.color(CellStyle.RED) : CellStyle.PLAIN);
         }
-        float estimate = lines.size() * (style.bodySize() * LEADING + 2 * PAD_Y) + 4;
         TablePart rows = new TablePart(table, frame);
+        // بمقاسات الصف الفعلية: الحجز بالمقاس العادي لصفوف مضغوطة بيودّي الملخص صفحة جديدة من غير داعي.
+        float estimate = lines.size() * rowHeight(frame, style.bodySize()) + 4;
         return new Part() {
             @Override
             public float gapBefore() {
