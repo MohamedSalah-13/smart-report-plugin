@@ -159,6 +159,11 @@ Voucher.builder(true) /* .title("سند قبض"), .party, .amount, .amountInWord
 - `DETAILED` adds a line number and, when lines have one, the item code; a unit column appears in any layout when a
   line has a unit. A long invoice breaks across pages with its table header repeated, and the shop's note sits at the
   foot of every page.
+- A discount on one line: `InvoiceLine.of(...).withDiscount("45.00")` (v2.12.0). On a page it is a column between
+  the price and the total, drawn only when some line has a discount; on a receipt it is a short line under the
+  item. `discountHeader(...)` renames it.
+- `signatures("المستلم", "البائع")` on the invoice builder adds signature boxes under the totals, on the same page
+  as them (v2.12.0).
 - The statement draws negative balances in red; on a roll each movement takes two lines.
 - Each returns a `PdfDocument`, so a watermark, a `ReportLook` or `pdfA3` can still be added before `toBytes()`.
   Column headings follow the language and can be changed (`headers(...)`).

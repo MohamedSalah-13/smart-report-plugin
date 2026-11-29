@@ -41,6 +41,7 @@ public final class Invoice {
     private final String code;
     private final String qr;
     private final String[] headers;
+    private final List<String> signatures;
 
     private Invoice(Builder builder) {
         this.rightToLeft = builder.rightToLeft;
@@ -60,6 +61,7 @@ public final class Invoice {
         this.code = builder.code;
         this.qr = builder.qr;
         this.headers = builder.headers.clone();
+        this.signatures = List.copyOf(builder.signatures);
     }
 
     /** @param rightToLeft an Arabic invoice (the default column headers in Arabic), or English */
@@ -136,9 +138,13 @@ public final class Invoice {
         return qr;
     }
 
-    /** The column headers: item, quantity, price, total, code, unit, line number. */
+    /** The column headers: item, quantity, price, total, code, unit, line number, discount. */
     String[] headers() {
         return headers;
+    }
+
+    List<String> signatures() {
+        return signatures;
     }
 
     public static final class Builder {
@@ -159,12 +165,13 @@ public final class Invoice {
         private String code = "";
         private String qr = "";
         private String[] headers;
+        private final List<String> signatures = new ArrayList<>();
 
         private Builder(boolean rightToLeft) {
             this.rightToLeft = rightToLeft;
             this.headers = rightToLeft
-                    ? new String[]{"الصنف", "الكمية", "السعر", "الإجمالى", "الكود", "الوحدة", "م"}
-                    : new String[]{"Item", "Qty", "Price", "Total", "Code", "Unit", "#"};
+                    ? new String[]{"الصنف", "الكمية", "السعر", "الإجمالى", "الكود", "الوحدة", "م", "الخصم"}
+                    : new String[]{"Item", "Qty", "Price", "Total", "Code", "Unit", "#", "Discount"};
         }
 
         /** The shop letterhead: the name and lines under it. */
@@ -278,6 +285,28 @@ public final class Invoice {
             headers[4] = Objects.requireNonNull(code);
             headers[5] = Objects.requireNonNull(unit);
             headers[6] = Objects.requireNonNull(lineNumber);
+            return this;
+        }
+
+        /** The header of the discount column ({@link InvoiceLine#withDiscount}); «الخصم» or "Discount" unless set. */
+        public Builder discountHeader(String discount) {
+            headers[7] = Objects.requireNonNull(discount);
+            return this;
+        }
+
+        /**
+         * Signature boxes under the totals and the notes, for an invoice the customer signs on receipt: «المستلم»,
+         * «البائع». They stay on one page with the totals. Blank labels are left out.
+         */
+        public Builder signatures(String... labels) {
+            signatures.clear();
+            if (labels != null) {
+                for (String label : labels) {
+                    if (label != null && !label.isBlank()) {
+                        signatures.add(label);
+                    }
+                }
+            }
             return this;
         }
 
