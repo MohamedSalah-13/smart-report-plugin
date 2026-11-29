@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- Compact table rows: `ReportLook.withCompactRows(true)` and `PdfDocument.compactRows(true)` fit about a fifth
+  more rows on a page without changing the font. (#86)
 - A colour of the program's own for the reports: `ReportLook.withBaseColor(0xRRGGBB)` and
   `PdfStyle.withBaseColor` work out the header, totals, stripes and lines from one colour and keep the text
   readable. Three more ready colour sets: `BLUE`, `PURPLE` and `CHARCOAL`. (#85)

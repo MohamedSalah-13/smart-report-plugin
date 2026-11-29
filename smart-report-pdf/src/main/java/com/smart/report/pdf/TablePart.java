@@ -40,7 +40,18 @@ final class TablePart implements Part {
     private record RowLayout(List<List<Typesetter.Line>> cells, float height, float size, boolean split, int[] colors) {
     }
 
+    /** الصفوف المضغوطة ({@link PdfDocument#compactRows}): سطر أقصر وحشوة نص الحشوة العادية. */
+    static final float COMPACT_LEADING = 1.3f;
+    static final float COMPACT_PAD_Y = 1.5f;
+
+    /** ارتفاع صف من سطر واحد بحجم الخط ده، مضغوط أو عادي: اللي حجز المكان بيتحسب بيه. */
+    static float rowHeight(Frame frame, float size) {
+        return frame.compact() ? size * COMPACT_LEADING + 2 * COMPACT_PAD_Y : size * LEADING + 2 * PAD_Y;
+    }
+
     private final PdfTable table;
+    private final float leading;
+    private final float padY;
     private final Frame frame;
     private final float[] widths;
     /** مكان كل عمود منطقي على الورقة: الأول عند بداية السطر. */
@@ -53,6 +64,8 @@ final class TablePart implements Part {
     private TablePart(PdfTable table, Frame frame) throws IOException, ReportException {
         this.table = table;
         this.frame = frame;
+        this.leading = frame.compact() ? COMPACT_LEADING : LEADING;
+        this.padY = frame.compact() ? COMPACT_PAD_Y : PAD_Y;
         this.widths = columnWidths(table, frame);
         int count = widths.length;
         this.x = new float[count];
@@ -112,8 +125,9 @@ final class TablePart implements Part {
             table.cellStyle((row, column, text) -> column == 1 && lines.get(row).negativeInRed()
                     && PdfTable.negative(text) ? CellStyle.color(CellStyle.RED) : CellStyle.PLAIN);
         }
-        float estimate = lines.size() * (style.bodySize() * LEADING + 2 * PAD_Y) + 4;
         TablePart rows = new TablePart(table, frame);
+        // بمقاسات الصف الفعلية: الحجز بالمقاس العادي لصفوف مضغوطة بيودّي الملخص صفحة جديدة من غير داعي.
+        float estimate = lines.size() * rowHeight(frame, style.bodySize()) + 4;
         return new Part() {
             @Override
             public float gapBefore() {
@@ -350,7 +364,7 @@ final class TablePart implements Part {
             tallest = Math.max(tallest, cell.size());
             lines.add(cell);
         }
-        return new RowLayout(lines, tallest * size * LEADING + 2 * PAD_Y, size, false, colors);
+        return new RowLayout(lines, tallest * size * leading + 2 * padY, size, false, colors);
     }
 
     /** صف واحد: بيترسم كله في مكانه، أو بيتقسم على سطوره لو أطول من صفحة كاملة. */
@@ -390,7 +404,7 @@ final class TablePart implements Part {
 
         @Override
         public int fitting(float room) {
-            return (int) ((room - 2 * PAD_Y) / (row.size() * LEADING));
+            return (int) ((room - 2 * padY) / (row.size() * leading));
         }
 
         /** السطور من {@code from} لحد {@code to} من كل خلية: جزء من صف اتقسّم على صفحتين، سطوره من أعلاه. */
@@ -404,7 +418,7 @@ final class TablePart implements Part {
                 tallest = Math.max(tallest, part.size());
                 cells.add(part);
             }
-            return new Row(new RowLayout(cells, tallest * row.size() * LEADING + 2 * PAD_Y, row.size(), true,
+            return new Row(new RowLayout(cells, tallest * row.size() * leading + 2 * padY, row.size(), true,
                     row.colors()), kind,
                     striped, ruleBelow);
         }
@@ -419,7 +433,7 @@ final class TablePart implements Part {
                 tableWidth += w;
             }
             float height = row.height();
-            float leading = row.size() * LEADING;
+            float leading = row.size() * TablePart.this.leading;
 
             int fill = switch (kind) {
                 case HEADER -> style.headerFill();
@@ -441,8 +455,8 @@ final class TablePart implements Part {
                 List<Typesetter.Line> lines = row.cells().get(i);
                 Canvas.Side side = kind == RowKind.HEADER ? Canvas.Side.CENTER : frame.side(columns.get(i).align());
                 // الخلية الأقصر من صفها بتتوسّط رأسيًا — إلا في صف اتقسّم على صفحتين، سطوره بتكمل من أعلاه.
-                float firstTop = row.split() ? top - PAD_Y
-                        : top - PAD_Y - (height - 2 * PAD_Y - lines.size() * leading) / 2;
+                float firstTop = row.split() ? top - padY
+                        : top - padY - (height - 2 * padY - lines.size() * leading) / 2;
                 int cellColor = row.colors()[i] >= 0 ? row.colors()[i] : color;
                 for (int k = 0; k < lines.size(); k++) {
                     canvas.text(lines.get(k), row.size(), cellColor, x[i] + PAD_X, widths[i] - 2 * PAD_X, side,

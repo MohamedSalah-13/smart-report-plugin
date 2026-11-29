@@ -127,6 +127,7 @@ public final class PdfDocument {
     private final List<Block> blocks = new ArrayList<>();
     private PdfStyle style;
     private float textScale = 1f;
+    private boolean compactRows;
     private PdfFont font;
     private boolean failOnMissingGlyphs;
     private String letterheadName = "";
@@ -288,6 +289,20 @@ public final class PdfDocument {
     public PdfDocument textScale(float factor) {
         this.textScale = checkedTextScale(factor);
         return this;
+    }
+
+    /**
+     * Tighter rows in the tables: less space between the lines and above and below the text, so about a fifth
+     * more rows fit on a page. For a long statement or item list where pages matter more than air. The summary
+     * under a table follows it too. Off unless set.
+     */
+    public PdfDocument compactRows(boolean value) {
+        this.compactRows = value;
+        return this;
+    }
+
+    boolean compactRows() {
+        return compactRows;
     }
 
     static float checkedTextScale(float factor) {

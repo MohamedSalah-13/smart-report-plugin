@@ -162,7 +162,7 @@ final class PageWriter {
         newPage();
         try {
             Frame frame = new Frame(text, style, rtl, left, right, width, freshRoom(), paper.height(),
-                    document.printerDpi(), document.totalsFontSize());
+                    document.printerDpi(), document.totalsFontSize(), document.compactRows());
             List<Part> parts = new ArrayList<>();
             // سطر «طُبع في ... بواسطة ...» تحت أول عنوان، أو في أول المستند لو مفيش عنوان.
             String printed = document.printedLine();
