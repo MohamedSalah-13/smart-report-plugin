@@ -2,11 +2,19 @@
 
 ## [Unreleased]
 
+### Fixed
+- The generic PDF and Excel reports no longer need the `java.sql` module. They named the JDBC date types in
+  code, so in a program on the module path that does not require `java.sql`, the first formatted cell failed
+  with `NoClassDefFoundError: java/sql/Date`. JDBC dates are now recognised by name (`SqlTemporal`). (#94)
+
 ### Changed
 - The account statement on a roll writes the date and description of a movement across the whole roll, above
   its amounts. Before, they were wrapped into the width of the first amount column.
 
 ### Added
+- The library is checked on the module path: what a program with a `module-info` must require is in the README
+  (Installation), and CI runs a small modular program against the jars. CI also runs the JavaFX tests on JavaFX
+  25, and a test measures the time a receipt takes to reach the print service. (#94)
 - A quotation from the ready invoice (`Invoice.Builder.validity` and `terms`), and a ready shift report for an
   80 or 58 mm roll, `ShiftReport`: head fields, sections of lines with totals, notes and signatures. (#93)
 - A ready printers screen, `PrintersPane` (`smart-report-fx`): the printer of each role with a mark when it is

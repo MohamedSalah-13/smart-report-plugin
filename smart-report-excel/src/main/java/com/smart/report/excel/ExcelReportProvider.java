@@ -398,18 +398,23 @@ public final class ExcelReportProvider implements ReportProvider {
                 cell.setCellValue(bool);
                 yield styles.text();
             }
-            // أنواع java.sql بترث java.util.Date، فلازم تتفحص قبلها
-            case java.sql.Date date -> {
-                cell.setCellValue(date.toLocalDate());
-                yield styles.date(DATE_FORMAT);
-            }
-            case java.sql.Time time -> {
-                cell.setCellValue(fractionOfDay(time.toLocalTime()));
-                yield styles.date(TIME_FORMAT);
-            }
-            case java.sql.Timestamp timestamp -> {
-                cell.setCellValue(timestamp.toLocalDateTime());
-                yield styles.date(DATE_TIME_FORMAT);
+            // أنواع java.sql بترث java.util.Date، فلازم تتفحص قبلها. وبالاسم، عشان برنامج على module path من
+            // غير java.sql ما يقعش (SqlTemporal).
+            case Date sql when com.smart.report.util.SqlTemporal.of(sql) != null -> {
+                yield switch (com.smart.report.util.SqlTemporal.of(sql)) {
+                    case java.time.LocalDate date -> {
+                        cell.setCellValue(date);
+                        yield styles.date(DATE_FORMAT);
+                    }
+                    case java.time.LocalTime time -> {
+                        cell.setCellValue(fractionOfDay(time));
+                        yield styles.date(TIME_FORMAT);
+                    }
+                    case java.time.temporal.Temporal dateTime -> {
+                        cell.setCellValue((java.time.LocalDateTime) dateTime);
+                        yield styles.date(DATE_TIME_FORMAT);
+                    }
+                };
             }
             case Date date -> {
                 cell.setCellValue(date);

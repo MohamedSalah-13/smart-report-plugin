@@ -97,6 +97,30 @@
 > المكتبة بتستخدم `slf4j-api` فقط (بدون implementation)، فلو عايز تشوف الـ logs ضيف backend من اختيارك
 > (logback, slf4j-simple, ...) في مشروعك.
 
+### على الـ module path
+
+برنامج له `module-info` يقدر يستخدم المكتبة (v2.12.0 أول إصدار اتفحص بالطريقة دي). الـ jars وحدات تلقائية أسماؤها
+`com.smart.report.api` و`.pdf` و`.fx` و`.excel` و`.jasper`:
+
+<div dir="ltr">
+
+```java
+module my.program {
+    requires com.smart.report.api;
+    requires com.smart.report.pdf;
+    requires com.smart.report.fx;            // with javafx.controls, if you use the preview and the panes
+    requires java.desktop;                   // a page as an image, printing
+    requires org.apache.commons.logging;     // PDFBox logs through it
+    requires org.slf4j;                      // the library logs through it
+}
+```
+
+</div>
+
+آخر سطرين لازمين لأن الوحدة التلقائية ما تقدرش تقول هي محتاجة إيه: Commons Logging وSLF4J لهم واصف وحدة حقيقي،
+وJava بتحمّل وحدة زي دي بس لما `module-info` يسمّيها. من غيرهم أول مستند بيقع بـ
+`NoClassDefFoundError: org/apache/commons/logging/LogFactory`. و`java.sql` مش لازم إلا لو كودك بيستخدمه.
+
 ## مستند PDF (`PdfDocument`)
 
 المستند بيتبني جزءًا بعد جزء بالترتيب اللي هيظهر بيه:
@@ -1287,6 +1311,13 @@ report parameters (`$P{...}`). القوالب المصرَّفة بتتخزّن 
 المكتبة. خطوات الإصدار، واللي يتعمل لو JitPack ما قدرش يبني إصدار: [RELEASING.md](RELEASING.md).
 وكل وحدة بتبني كمان jar للكود وjar للتوثيق (javadoc) من v2.11.0، فالـ IDE بيعرض التوثيق؛ و`{@link}` بايظ في تعليق
 بيوقّف البناء.
+
+والـ CI بيشغّل المكتبة كمان بالطريقة اللي برنامج بنظام الوحدات بيحمّلها بيها
+([module-path-check.sh](.github/scripts/module-path-check.sh): برنامج صغير له `module-info` وكل الـ jars على الـ
+module path)، وبيشغّل اختبارات JavaFX مرة تانية على JavaFX 25. و`ReceiptPrintTimeTest` بيقيس الإيصال بياخد قد إيه
+لحد ما يوصل خدمة الطباعة، وبيكتب الأرقام في `smart-report-pdf/target/receipt-print-time.txt`: على لابتوب مطوّر،
+إيصال 10 سطور على لفة 80 مم بيتبني ويتسلّم في حوالي 65 ملّي ثانية، و60 سطر في حوالي 180، بعد حوالي 130 و250
+لأول واحد. واللي الطابعة ودرايفرها بيزوّدوه بيتقاس في فحص الأجهزة على جهازك.
 
 اختبارات الـ PDF بتقرا **مواضع** الحروف المرسومة مش النص المستخرج بس: عيوب الاتجاه (عمود في الناحية
 الغلط، إجمالي تحت عمود تاني، آخر الجملة في السطر الأول) ما بتظهرش في النص.
