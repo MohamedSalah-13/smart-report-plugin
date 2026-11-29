@@ -126,6 +126,7 @@ public final class PdfDocument {
     private final boolean rightToLeft;
     private final List<Block> blocks = new ArrayList<>();
     private PdfStyle style;
+    private float textScale = 1f;
     private PdfFont font;
     private boolean failOnMissingGlyphs;
     private String letterheadName = "";
@@ -273,6 +274,28 @@ public final class PdfDocument {
         }
         this.totalsFontSize = points;
         return this;
+    }
+
+    /**
+     * All the text of the document larger or smaller by one factor, on top of its style ({@link #style}, or the
+     * style of its paper): 1 = as it is. No size goes below {@link PdfStyle#MIN_FONT_SIZE}, and
+     * {@link #totalsFontSize} is in points and is not multiplied. {@link ReportLook#withTextScale} sets it for
+     * every document of a shop.
+     *
+     * @throws IllegalArgumentException if outside {@link ReportLook#MIN_TEXT_SCALE} to
+     *                                  {@link ReportLook#MAX_TEXT_SCALE}
+     */
+    public PdfDocument textScale(float factor) {
+        this.textScale = checkedTextScale(factor);
+        return this;
+    }
+
+    static float checkedTextScale(float factor) {
+        if (!(factor >= ReportLook.MIN_TEXT_SCALE && factor <= ReportLook.MAX_TEXT_SCALE)) {
+            throw new IllegalArgumentException("The text factor is " + ReportLook.MIN_TEXT_SCALE + " to "
+                    + ReportLook.MAX_TEXT_SCALE + ": " + factor);
+        }
+        return factor;
     }
 
     /**
@@ -752,7 +775,8 @@ public final class PdfDocument {
     }
 
     PdfStyle resolvedStyle() {
-        return style != null ? style : PdfStyle.forPaper(paper);
+        PdfStyle base = style != null ? style : PdfStyle.forPaper(paper);
+        return textScale == 1f ? base : base.scaled(textScale);
     }
 
     List<Block> blocks() {

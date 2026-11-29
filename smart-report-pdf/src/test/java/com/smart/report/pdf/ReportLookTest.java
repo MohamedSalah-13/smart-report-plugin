@@ -117,6 +117,62 @@ class ReportLookTest {
         assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).totalsFontSize(3));
     }
 
+    /** كل النص بيكبر بنفس النسبة: العنوان والصفوف ورأس الجدول، وحجم الإجمالي بالنقطة زي ما هو. */
+    @Test
+    void theTextScaleEnlargesEveryPart() throws Exception {
+        Glyphs normal = Glyphs.of(PdfDocument.ltr(Paper.A4).title("Bill").totalsFontSize(12).table(table(2)).toBytes());
+        Glyphs larger = Glyphs.of(PdfDocument.ltr(Paper.A4).title("Bill").totalsFontSize(12).table(table(2))
+                .textScale(1.3f).toBytes());
+        for (String word : new String[]{"Bill", "row0", "Item"}) {
+            assertEquals(1.3f, larger.first(word).width() / normal.first(word).width(), 0.02f, word);
+        }
+        assertEquals(normal.first("Total").width(), larger.first("Total").width(), 0.01f, "بالنقطة");
+
+        Glyphs smaller = Glyphs.of(PdfDocument.ltr(Paper.A4).title("Bill").table(table(2)).textScale(0.8f).toBytes());
+        assertEquals(0.8f, smaller.first("row0").width() / normal.first("row0").width(), 0.02f);
+        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).textScale(0.5f));
+        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).textScale(2f));
+        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).textScale(Float.NaN));
+    }
+
+    /** النسبة فوق شكل المستند نفسه، فالفاتورة الجاهزة والإيصال على اللفة بيتبعوها حتى لو كل واحد له style. */
+    @Test
+    void theTextScaleReachesTheReadyDocumentsAndTheRoll() throws Exception {
+        ReportLook look = ReportLook.DEFAULT.withTextScale(1.25f);
+        for (Paper paper : new Paper[]{Paper.A4, Paper.ROLL_80, Paper.ROLL_58}) {
+            Invoice invoice = Invoice.builder(false).letterhead("Shop").title("Invoice").number("7")
+                    .line(InvoiceLine.of("Hammer", "1", "85.00", "85.00")).grandTotal("Net", "85.00").build();
+            Glyphs normal = Glyphs.of(invoice.toPdf(paper, InvoiceLayout.DETAILED).toBytes());
+            Glyphs larger = Glyphs.of(invoice.toPdf(paper, InvoiceLayout.DETAILED).textScale(look.textScale()).toBytes());
+            assertEquals(1.25f, larger.first("Hammer").width() / normal.first("Hammer").width(), 0.02f, paper.name());
+        }
+        Glyphs plain = Glyphs.of(ReportLook.DEFAULT.applyTo(PdfDocument.ltr(Paper.ROLL_80).table(table(2)), null)
+                .toBytes());
+        Glyphs scaled = Glyphs.of(look.applyTo(PdfDocument.ltr(Paper.ROLL_80).table(table(2)), null).toBytes());
+        assertEquals(1.25f, scaled.first("row0").width() / plain.first("row0").width(), 0.02f);
+    }
+
+    /** أصغر نسبة على أصغر ورق ما بتنزلش عن أصغر خط يتقري. */
+    @Test
+    void theTextScaleNeverGoesBelowTheSmallestSize() {
+        PdfStyle style = PdfDocument.ltr(Paper.ROLL_58).textScale(ReportLook.MIN_TEXT_SCALE).resolvedStyle();
+        assertEquals(PdfStyle.MIN_FONT_SIZE, style.smallSize(), 0.001f);
+        assertTrue(style.bodySize() >= PdfStyle.MIN_FONT_SIZE);
+    }
+
+    @Test
+    void theTextScaleIsStoredOnlyWhenSet() {
+        assertFalse(ReportLook.DEFAULT.encode().contains("scale"), "النص المحفوظ قبل كده ما بيتغيرش");
+        ReportLook look = ReportLook.DEFAULT.withColorSet(ColorSet.NAVY).withTextScale(1.15f);
+        assertTrue(look.encode().endsWith(";scale=1.15"), look.encode());
+        assertEquals(look, ReportLook.decode(look.encode()));
+        assertEquals(1f, ReportLook.decode("scale=9").textScale());
+        assertEquals(1f, ReportLook.decode("scale=big").textScale());
+        assertEquals(0.9f, ReportLook.decode("SCALE = 0.9").textScale());
+        assertEquals(1.2f, look.withTextScale(1.2f).withGrid(false).withPrePrinted(10).textScale(), "باقي الاختيارات");
+        assertThrows(IllegalArgumentException.class, () -> ReportLook.DEFAULT.withTextScale(1.7f));
+    }
+
     @Test
     void theCodecRoundTrips() {
         ReportLook look = ReportLook.DEFAULT.withColorSet(ColorSet.MAROON).withInkSaver(true).withGrid(false)

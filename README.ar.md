@@ -643,7 +643,8 @@ ReportLook look = ReportLook.decode(settings.get("report.look"))   // اللي �
         .withPageNumbers(PageNumberStyle.SLASH)     // «1 / 3» بدل «صفحة 1 من 3»
         .withPrintedLine(true, true)                // «طُبع في 2026-11-28 10:30 بواسطة أحمد» تحت العنوان
         .withPrePrinted(40)                         // ورق مطبوع عليه الترويسة: 40 مم فاضية فوق
-        .withTotalsFontSize(11);                    // صف الإجمالي بحجمه
+        .withTotalsFontSize(11)                     // صف الإجمالي بحجمه
+        .withTextScale(1.15f);                      // كل النص أكبر 15%؛ من 0.7 لحد 1.6
 settings.put("report.look", look.encode());         // سطر نص واحد
 
 look.applyTo(document, currentUser.name());         // قبل toBytes()
@@ -655,7 +656,10 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // معا�
 - `decode` بيقرا بتسامح: قيمة كتبتها نسخة تانية ما توقفش الطباعة، والجزء اللي ما يتقريش بياخد الافتراضي.
 - كل جزء خيار في المستند كمان: `PdfStyle.withColorSet`، و`PdfDocument.pageNumberStyle`، و`printedOn(time)`
   و`printedBy(user)`، و`prePrinted(topMm)` (من غير ترويسة ولا شعار، والمسافة في كل صفحة) أو `plainPaper()`،
-  و`totalsFontSize(points)`. و`PdfStyle` مكوّناته زي ما هي، زي ما RELEASING.md بيطلب.
+  و`totalsFontSize(points)` و`textScale(factor)`. و`PdfStyle` مكوّناته زي ما هي، زي ما RELEASING.md بيطلب.
+- `withTextScale` نسبة واحدة لكل النص في كل ورقة، صفحة أو لفة، وفي المستندات الجاهزة (الفاتورة والإيصال والكشف
+  والسند): المحل بيطلب «أكبر» أو «أصغر»، مش ست أحجام. بتضرب أحجام شكل المستند، وما بتنزلش عن 6 نقط؛ وحجم
+  الإجمالي بالنقطة وما بيتضربش. والشكل المحفوظ قبل كده مفيهوش نسبة وبيتطبع زي ما كان.
 
 ### الطباعة (`PdfPrinter`)
 

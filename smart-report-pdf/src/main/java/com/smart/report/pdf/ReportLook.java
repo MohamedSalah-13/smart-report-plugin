@@ -9,7 +9,7 @@ import java.util.Objects;
 /**
  * The look of the reports, chosen once by the shop and followed by every document: the colour set, ink saving, the
  * grid and striped rows, the page number style, the «طُبع في ... بواسطة ...» line ("printed on ... by ..."),
- * paper with a pre-printed letterhead, and the font size of the totals.
+ * paper with a pre-printed letterhead, the font size of the totals, and one size factor for all the text.
  *
  * <pre>{@code
  * ReportLook look = ReportLook.decode(settings.get("report.look"));   // the saved look, or the default
@@ -27,7 +27,12 @@ public final class ReportLook {
 
     /** The library's look with no choices made: grey, grid, «صفحة 1 من 3» ("page 1 of 3"), plain white paper. */
     public static final ReportLook DEFAULT = new ReportLook(ColorSet.GREY, false, true, false,
-            PageNumberStyle.WORDS, false, false, -1, 0);
+            PageNumberStyle.WORDS, false, false, -1, 0, 1);
+
+    /** The smallest text factor: {@value}. */
+    public static final float MIN_TEXT_SCALE = 0.7f;
+    /** The largest text factor: {@value}. */
+    public static final float MAX_TEXT_SCALE = 1.6f;
 
     private final ColorSet colors;
     private final boolean inkSaver;
@@ -39,9 +44,11 @@ public final class ReportLook {
     /** The top space for pre-printed paper in mm, or negative = plain white paper. */
     private final float prePrintedTopMm;
     private final float totalsFontSize;
+    private final float textScale;
 
     private ReportLook(ColorSet colors, boolean inkSaver, boolean grid, boolean stripes, PageNumberStyle pageNumbers,
-                       boolean printedDate, boolean printedUser, float prePrintedTopMm, float totalsFontSize) {
+                       boolean printedDate, boolean printedUser, float prePrintedTopMm, float totalsFontSize,
+                       float textScale) {
         this.colors = Objects.requireNonNull(colors, "colors");
         this.inkSaver = inkSaver;
         this.grid = grid;
@@ -58,38 +65,39 @@ public final class ReportLook {
                     + totalsFontSize);
         }
         this.totalsFontSize = totalsFontSize;
+        this.textScale = PdfDocument.checkedTextScale(textScale);
     }
 
     public ReportLook withColorSet(ColorSet value) {
         return new ReportLook(value, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize);
+                totalsFontSize, textScale);
     }
 
     /** No fills at all ({@link PdfStyle#inkSaver()}), applied on top of the colour set. */
     public ReportLook withInkSaver(boolean value) {
         return new ReportLook(colors, value, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize);
+                totalsFontSize, textScale);
     }
 
     public ReportLook withGrid(boolean value) {
         return new ReportLook(colors, inkSaver, value, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize);
+                totalsFontSize, textScale);
     }
 
     public ReportLook withStripes(boolean value) {
         return new ReportLook(colors, inkSaver, grid, value, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize);
+                totalsFontSize, textScale);
     }
 
     public ReportLook withPageNumbers(PageNumberStyle value) {
         return new ReportLook(colors, inkSaver, grid, stripes, value, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize);
+                totalsFontSize, textScale);
     }
 
     /** The printed line under the title: the time and the user name, each on or off separately. */
     public ReportLook withPrintedLine(boolean date, boolean user) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, date, user, prePrintedTopMm,
-                totalsFontSize);
+                totalsFontSize, textScale);
     }
 
     /** Paper with a pre-printed letterhead: no letterhead is drawn, and the content starts after {@code topMm}. */
@@ -98,19 +106,32 @@ public final class ReportLook {
             throw new IllegalArgumentException("The top space is 0 mm or more: " + topMm);
         }
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, topMm,
-                totalsFontSize);
+                totalsFontSize, textScale);
     }
 
     /** Plain white paper with the program's letterhead. */
     public ReportLook withPlainPaper() {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, -1,
-                totalsFontSize);
+                totalsFontSize, textScale);
     }
 
     /** The font size of the totals row; zero = the same as the rows. */
     public ReportLook withTotalsFontSize(float points) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                points);
+                points, textScale);
+    }
+
+    /**
+     * All the text larger or smaller by one factor: 1 is the library's size, 1.2 is a fifth larger, 0.85 fits more
+     * on a page. It applies to every paper, a page and a roll, and to the ready documents (invoice, receipt,
+     * statement, voucher); no size goes below {@link PdfStyle#MIN_FONT_SIZE}. The totals size of
+     * {@link #withTotalsFontSize} is in points and is not multiplied.
+     *
+     * @throws IllegalArgumentException if outside {@link #MIN_TEXT_SCALE} to {@link #MAX_TEXT_SCALE}
+     */
+    public ReportLook withTextScale(float factor) {
+        return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
+                totalsFontSize, factor);
     }
 
     public ColorSet colorSet() {
@@ -154,9 +175,15 @@ public final class ReportLook {
         return totalsFontSize;
     }
 
+    /** The factor for all text; 1 = the library's size. */
+    public float textScale() {
+        return textScale;
+    }
+
     /**
      * Applies the look to the document: a {@link PdfDocument#style} that suits its paper, with the colours; the page
-     * number style; the printed line with the current time; the pre-printed paper; and the totals size. Returns the
+     * number style; the printed line with the current time; the pre-printed paper; the totals size; and the
+     * text factor. Returns the
      * same document.
      *
      * @param user the user name for the printed line; {@code null} = without it
@@ -168,7 +195,8 @@ public final class ReportLook {
                 .pageNumberStyle(pageNumbers)
                 .printedOn(printedDate ? LocalDateTime.now() : null)
                 .printedBy(printedUser ? user : null)
-                .totalsFontSize(totalsFontSize);
+                .totalsFontSize(totalsFontSize)
+                .textScale(textScale);
         return prePrinted() ? document.prePrinted(prePrintedTopMm) : document.plainPaper();
     }
 
@@ -205,7 +233,9 @@ public final class ReportLook {
                 + ";stripes=" + stripes + ";numbers=" + pageNumbers.name().toLowerCase(Locale.ROOT)
                 + ";date=" + printedDate + ";user=" + printedUser
                 + ";preprinted=" + (prePrinted() ? format(prePrintedTopMm) : "off")
-                + ";totals=" + format(totalsFontSize);
+                + ";totals=" + format(totalsFontSize)
+                // مش بيتكتب وهو 1: النص المحفوظ قبل كده يفضل زي ما هو.
+                + (textScale == 1f ? "" : ";scale=" + format(textScale));
     }
 
     private static String format(float value) {
@@ -263,6 +293,14 @@ public final class ReportLook {
                 // NumberFormatException أو برّه المدى: زي الصفوف.
             }
         }
+        String scale = values.get("scale");
+        if (scale != null) {
+            try {
+                look = look.withTextScale(Float.parseFloat(scale));
+            } catch (IllegalArgumentException unreadable) {
+                // NumberFormatException أو برّه المدى: الحجم العادي.
+            }
+        }
         return look;
     }
 
@@ -276,7 +314,8 @@ public final class ReportLook {
                 && grid == that.grid && stripes == that.stripes && pageNumbers == that.pageNumbers
                 && printedDate == that.printedDate && printedUser == that.printedUser
                 && Float.compare(prePrintedTopMm, that.prePrintedTopMm) == 0
-                && Float.compare(totalsFontSize, that.totalsFontSize) == 0;
+                && Float.compare(totalsFontSize, that.totalsFontSize) == 0
+                && Float.compare(textScale, that.textScale) == 0;
     }
 
     @Override

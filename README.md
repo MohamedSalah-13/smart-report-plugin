@@ -567,7 +567,8 @@ ReportLook look = ReportLook.decode(settings.get("report.look"))   // what was s
         .withPageNumbers(PageNumberStyle.SLASH)     // "1 / 3" instead of "Page 1 of 3"
         .withPrintedLine(true, true)                // "Printed on 2026-11-28 10:30 by Ahmed" under the title
         .withPrePrinted(40)                         // paper with the letterhead already printed: 40 mm left free
-        .withTotalsFontSize(11);                    // the totals row in its own size
+        .withTotalsFontSize(11)                     // the totals row in its own size
+        .withTextScale(1.15f);                      // all the text 15% larger; 0.7 to 1.6
 settings.put("report.look", look.encode());         // one line of text
 
 look.applyTo(document, currentUser.name());         // before toBytes()
@@ -578,7 +579,12 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // a live 
   read takes the default.
 - Each part is a document option of its own too: `PdfStyle.withColorSet`, `PdfDocument.pageNumberStyle`,
   `printedOn(time)` and `printedBy(user)`, `prePrinted(topMm)` (no letterhead or logo, and the space on every page)
-  or `plainPaper()`, and `totalsFontSize(points)`. `PdfStyle` keeps its components, as RELEASING.md asks.
+  or `plainPaper()`, `totalsFontSize(points)` and `textScale(factor)`. `PdfStyle` keeps its components, as
+  RELEASING.md asks.
+- `withTextScale` is one factor for all the text of every paper, a page and a roll, and of the ready documents
+  (invoice, receipt, statement, voucher): a shop asks for "larger" or "smaller", not for six sizes. It multiplies
+  the sizes of the document's style, never below 6 points; the totals size is in points and is not multiplied.
+  A look saved before has no factor and prints as it did.
 
 ### Printing (`PdfPrinter`)
 
