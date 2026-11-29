@@ -876,6 +876,23 @@ settingsTab.setContent(PrintSettingsPane.of(settings)     // في smart-report-f
 
 </div>
 
+- الطابعات نفسها لها شاشة جاهزة كمان (v2.12.0). `PrintersPane` بتعرض طابعة كل دور، وبتعلّم بالأحمر اللي ما بقتش
+  مثبتة (وبتسيبها مختارة: مفيش تبديل بصمت)، وبتقول هل طابعة المكتب بتعلن ورق الدور، وبتطبع صفحة تجربة فيها نص
+  عربي وباركود وQR. وفيها جزء درج النقدية: بيحفظ `DrawerSettings` (موجود ولا لأ، والدور المتوصل بيه، والسن 2 أو
+  5، والنبضة) في نفس `PrintSettings`، ومعاه زر «افتح الدرج الآن».
+
+  <div dir="ltr">
+
+  ```java
+  printersTab.setContent(PrintersPane.of(settings)          // in smart-report-fx
+          .rightToLeft(true)
+          .roleLabel("thermal", "طابعة الإيصالات").paper("thermal", Paper.ROLL_80)
+          .build());
+
+  PdfPrinter.openCashDrawer(settings);     // at the till: opens as the pane was set; false if no drawer is fitted
+  ```
+
+  </div>
 - الإعداد هو الورقة (باسمها زي ما `Paper.parse` بيقراه)، وطريقة الإخراج (`PRINT` أو `PREVIEW` أو `SAVE_PDF` أو
   `ASK`)، والطابعة، والنسخ. الطابعة دور، أو طابعة متعرّفة باسمها، أو الافتراضية. الدور بيتحول لاسم طابعة وقت
   الطباعة، فتغيير الطابعة الحرارية مرة بينقل كل الأوراق اللي عليها.

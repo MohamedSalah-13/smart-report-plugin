@@ -7,6 +7,10 @@
   its amounts. Before, they were wrapped into the width of the first amount column.
 
 ### Added
+- A ready printers screen, `PrintersPane` (`smart-report-fx`): the printer of each role with a mark when it is
+  not installed, whether it lists the role's paper, a test page, and the cash drawer with an "open now" button.
+  The drawer is now a setting, `PrintSettings.drawer()` (`DrawerSettings`), and `PdfPrinter.openCashDrawer(
+  settings)` opens it as set. (#92)
 - A ready statement of figures in lines, `FinancialStatement`: section headings, rows, subtotals and a result,
   with one to three amount columns, for a profit and loss statement or a cash summary. (#91)
 - A wider account statement: the opening balance as the first row (`opening`), up to two extra amount columns

@@ -35,6 +35,7 @@ public final class PrintSettings {
 
     private static final String PROFILE = "profile.";
     private static final String ROLE = "role.";
+    private static final String DRAWER = "drawer";
 
     private final PrintSettingsStore store;
     private final List<String> roles;
@@ -142,6 +143,26 @@ public final class PrintSettings {
         } else {
             store.put(ROLE + role, printer);
         }
+    }
+
+    /** The cash drawer of this computer; {@link DrawerSettings#NONE} until it is set. */
+    public DrawerSettings drawer() {
+        DrawerSettings read = DrawerSettings.decode(store.get(DRAWER).orElse(null));
+        // دور اتشال من البرنامج بعد ما اتحفظ: الطابعة الافتراضية، والدرج ما يقفش.
+        return read.role().isEmpty() || roles.contains(read.role()) ? read : read.withRole("");
+    }
+
+    /**
+     * Saves the cash drawer settings.
+     *
+     * @throws IllegalArgumentException if its role is not blank and not one of {@link #roles()}
+     */
+    public void drawer(DrawerSettings drawer) {
+        Objects.requireNonNull(drawer, "drawer");
+        if (!drawer.role().isEmpty()) {
+            checkKnownRole(drawer.role());
+        }
+        store.put(DRAWER, drawer.encode());
     }
 
     private void checkKnownRole(String role) {
