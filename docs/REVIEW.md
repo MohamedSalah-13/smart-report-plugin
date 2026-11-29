@@ -1,25 +1,41 @@
 # تقييم المشروع: smart-report-plugin
 
-- **تاريخ المراجعة:** 2026-11-28 (تحديث لحالة البنود بعد 2.9.1 و 2.10.0، لا مراجعة جديدة من الصفر؛ المراجعة الكاملة السابقة كُتبت على 2.8.0 في 2026-11-27)
-- **الإصدار:** 2.10.0 (الوسم `v2.10.0` على commit `47acf39`)، وفيه ما بعد 2.9.0: إصلاح اسم ورقة Excel ([#29](https://github.com/MohamedSalah-13/smart-report-plugin/pull/29))، وعقد الأجزاء في `PageWriter` ([#30](https://github.com/MohamedSalah-13/smart-report-plugin/pull/30))، والعلامة المائية ([#31](https://github.com/MohamedSalah-13/smart-report-plugin/pull/31))، والإجمالي الفرعي لكل مجموعة ([#32](https://github.com/MohamedSalah-13/smart-report-plugin/pull/32)).
-- **ما شُغّل:** `./mvnw verify` محليًا على Windows و JDK 25 على الوسم: 577 اختبارًا بلا فشل ولا تخطٍّ (api 192، pdf 243، fx 22، excel 80، jasper 40)، ولم يجد japicmp أي تغيير غير متوافق مع v2.9.1. ورُسمت صفحات العلامة المائية فوق مربع الملخص وعلى الورق الحراري، والكشف المجمّع بإجماليه الكلي. CI أخضر على #31 و #32 (Ubuntu و Windows مع Java 21 و 25)، وفحص JitPack أخضر للوسم v2.10.0 مع تنزيل jar كل وحدة.
-- **أفكار مضافة (2026-11-28):** 12 فكرة من قراءة كود الطباعة في البرامج التي تستخدم المكتبة أو يمكن أن تستخدمها، من [#43](https://github.com/MohamedSalah-13/smart-report-plugin/issues/43) إلى [#54](https://github.com/MohamedSalah-13/smart-report-plugin/issues/54). هذه قراءة لكود تلك البرامج، لا مراجعة جديدة للمكتبة، ولم يُشغَّل لها بناء ولا اختبار.
+- **تاريخ المراجعة:** 2026-11-29، على 2.11.1. هي مراجعة جديدة لأن 2.11 أضاف قرابة نصف حجم المكتبة؛ المراجعة السابقة كانت تحديثًا على 2.10.0 في 2026-11-28.
+- **الإصدار:** 2.11.1 (الوسم `v2.11.1`)، وما بعده على `master` أداة فحص الأجهزة فقط ([#80](https://github.com/MohamedSalah-13/smart-report-plugin/pull/80)). 2.11.0 أغلق 18 issue من [#33](https://github.com/MohamedSalah-13/smart-report-plugin/issues/33) إلى [#54](https://github.com/MohamedSalah-13/smart-report-plugin/issues/54) (PRs من [#56](https://github.com/MohamedSalah-13/smart-report-plugin/pull/56) إلى [#75](https://github.com/MohamedSalah-13/smart-report-plugin/pull/75))، و 2.11.1 أصلح باركود EAN-13 على الملصق ([#77](https://github.com/MohamedSalah-13/smart-report-plugin/pull/77)).
+- **ما شُغّل:** `./mvnw verify` على Windows و JDK 21: **852 اختبارًا** بلا فشل ولا تخطٍّ (api 329، pdf 346، excel 82، fx 54، jasper 41)، و japicmp بلا تغيير غير متوافق مع v2.11.1، و javadoc jar لكل وحدة مع doclint. وجُرّبت دفعة PDF/A-3 بـ veraPDF لهذه المراجعة (البند 🟠 1). وقُرئت نتيجة أول تشغيل لفحص الأجهزة على جهاز صاحب المشروع (XP-80C و XP-330B).
 
 ## الخلاصة
 
-- **ما هو:** مكتبة Java 21 للتقارير والطباعة، أساسها محرك PDF عربي مبني على PDFBox مع نافذة معاينة JavaFX وطباعة مباشرة ودفعات مستندات، وبجانبه تقرير Excel عام وتقارير Jasper. الحجم نحو 9,400 سطر في 56 صنفًا و5 وحدات Maven.
-- **الحكم:** البنود الثلاثة التي تصدّرت المراجعة السابقة أُغلقت: قواعد الصفحات صارت في مكان واحد على عقد موحد للأجزاء (2.9.1)، وقاعدة تطوير الواجهة مكتوبة في `RELEASING.md`، واسم ورقة Excel أُصلح (2.9.1). ثم صدرت عليها ميزتان من أفكار المراجعة (2.10.0). لم يبقَ بند حرج ولا مهم؛ ما بقي تحسينات في Jasper والحروف الناقصة والتوثيق والتوزيع.
-- **أهم شيء الآن:** ميزات المنتج التي كانت تنتظر عقد الأجزاء، وأولها ملصقات الباركود.
+- **ما هو:** مكتبة Java 21 للتقارير والطباعة للبرامج العربية، أساسها محرك PDF مبني على PDFBox، ومعه نافذة معاينة JavaFX، وإعدادات طباعة لكل نوع مستند، ومستندات جاهزة (فاتورة وإيصال وكشف حساب وسند)، وملصقات، وطباعة حرارية، وتقرير Excel عام، وتقارير Jasper. الحجم نحو 15,000 سطر كود في 82 ملفًا و5 وحدات Maven، ونحو 13,600 سطر اختبار.
+- **الحكم:** المكتبة صارت تغطي ما تكتبه برامج المحلات حول الطباعة بنفسها، والاختبارات تحمي ما تقدر عليه (مواضع الحروف، ولقطات التخطيط، و veraPDF، والطابعة الوهمية). لكن جزءًا متزايدًا من الميزات لا يُختبر إلا على جهاز حقيقي، وأول تشغيل لأداة الفحص لم يكتمل. ووُجد خلل حقيقي واحد: دفعة PDF/A-3 لا تخرج PDF/A.
+- **أهم شيء الآن:** إصلاح دفعة PDF/A-3، ثم فحص الأجهزة كاملًا على طابعة الإيصالات وطابعة A4 حقيقية قبل أي ميزة جديدة.
 
 ## نقاط القوة
 
-1. **صحة العربي مختبَرة بمواضع الحروف لا بالنص فقط.** أخطاء الاتجاه لا تظهر في النص المستخرج، فاختبارات PDF تقرأ إحداثيات كل حرف وعرضه ([Glyphs.java:16](../smart-report-pdf/src/test/java/com/smart/report/pdf/Glyphs.java#L16)). واختبارات Jasper عربية أيضًا، وتقارن الصندوق الضيق بصندوق يتسع لسطر كامل في PDF و HTML و XLSX.
-2. **شبكات أمان للإصدار والتخطيط.** كل بناء يقارن الواجهة الثنائية لكل وحدة بآخر إصدار عبر japicmp ويفشل عند حذف عنصر عام أو تغييره ([pom.xml:187](../pom.xml#L187)). مسار الطباعة يُختبر بطابعة وهمية تستقبل المهمة وتفحص المقاس وعدد الصفحات والنسخ وترتيبها ([PrintToStreamTest.java:52](../smart-report-pdf/src/test/java/com/smart/report/pdf/PrintToStreamTest.java#L52)). ومواضع العناصر في 20 مستندًا مرجعيًا محفوظة كلقطات تُقارن بدقة 0.01 نقطة ([LayoutSnapshotTest.java:28](../smart-report-pdf/src/test/java/com/smart/report/pdf/LayoutSnapshotTest.java#L28))، سُجّلت على الكود القديم قبل إعادة كتابة `PageWriter` ومرّت بعدها كما هي. CI يعمل على Ubuntu و Windows مع Java 21 و 25 ([ci.yml:29](../.github/workflows/ci.yml#L29)) ويشغّل أمر بناء JitPack نفسه، وبعد كل وسم يتحقق workflow منفصل أن JitPack يقدّم كل الوحدات ([jitpack.yml](../.github/workflows/jitpack.yml))، وخطوات الإصدار وقاعدة تطوير الواجهة مكتوبة في [RELEASING.md](../RELEASING.md#L10).
-3. **قواعد الصفحات مكتوبة مرة واحدة.** كل جزء يصف قطعه فقط (طولها وهل تنقسم) ([Part.java:12](../smart-report-pdf/src/main/java/com/smart/report/pdf/Part.java#L12))، و `PageWriter` يضعها كلها بحلقة واحدة: صفحة جديدة حين لا تكفي القطعة، وتقسيم الأطول من صفحة، ورأس الجدول في كل صفحة ([PageWriter.java:231](../smart-report-pdf/src/main/java/com/smart/report/pdf/PageWriter.java#L231)). الملف نزل من 1,179 سطرًا إلى 474 بعد أن انتقل رسم كل جزء إلى صنفه (`TablePart` و `Parts` و `SymbolParts`)، ودخل بعده الإجمالي الفرعي (قطعة تبقى مع الصف الذي فوقها) والعلامة المائية دون قاعدة صفحات جديدة. والإيصال الحراري يُقاس ثم يُرسم بطوله الفعلي ([PageWriter.java:109](../smart-report-pdf/src/main/java/com/smart/report/pdf/PageWriter.java#L109)).
-4. **الناتج واحد على كل جهاز بلا إعداد.** في PDF الخط مضمَّن برخصته ولا يحتاج ICU، والخط العادي يغطي كل ASCII والأرقام الهندية وصور الحروف التي يستخدمها `ArabicTextShaper`. وما لا يحتويه من رموز (`²` و `³` و `½` و `±`) يُرسم بـ Liberation Sans الموجود أصلًا داخل PDFBox ([PdfFontResolver.java:82](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfFontResolver.java#L82)) لا بخط النظام. وفي Jasper تسجّل الوحدة الخط العربي كـ font extension ([ArabicFonts.java:42](../smart-report-jasper/src/main/java/com/smart/report/jasper/ArabicFonts.java#L42))، فيُرسم العربي دون أن يحدد القالب خطًا.
-5. **الأخطاء تفشل بصوت عالٍ وبرسالة تقول ماذا تفعل.** أمثلة: باركود أعرض من السطر ([SymbolParts.java:97](../smart-report-pdf/src/main/java/com/smart/report/pdf/SymbolParts.java#L97))، طابعة غير موجودة مع قائمة المتاح ([PdfPrinter.java:138](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfPrinter.java#L138))، وحدة ناقصة من الـ classpath ([ReportService.java:75](../smart-report-api/src/main/java/com/smart/report/ReportService.java#L75))، وحرف لا يرسمه أي خط في الوضع الصارم ([FontSet.java:335](../smart-report-pdf/src/main/java/com/smart/report/pdf/FontSet.java#L335))، وتقرير مجمّع بلا عمود إجمالي. ونص في قالب Jasper لا يُطبع منه شيء يُسجَّل تحذيرًا باسم التقرير والحقل ([ArabicTextMeasurerFactory.java:138](../smart-report-jasper/src/main/java/com/smart/report/jasper/ArabicTextMeasurerFactory.java#L138)).
-6. **التقسيم لوحدات حقيقي.** البرنامج الذي يطبع PDF لا يحمل POI ولا Jasper، والربط عبر `ServiceLoader`. ووحدة المعاينة تصل إلى الطابعة من منفذ واحد ([PreviewSystem.java:18](../smart-report-fx/src/main/java/com/smart/report/fx/PreviewSystem.java#L18))، فتستبدله اختباراتها ولا تصل إلى طابعة حقيقية.
-7. **الأداء كافٍ والواجهة لا تتجمد.** إعادة كتابة `PageWriter` لم تغيّر الأداء تقريبًا: تقرير عام بخمسة أعمدة و20,000 صف خرج في 3.8 إلى 3.9 ثانية قبلها وفي نحو 4.0 بعدها، بحجم الملف نفسه. و Excel يُخرج 20,000 صف في أقل من ثانية. وفي نافذة المعاينة يجري البناء والرسم خارج thread الواجهة، ولحجم الصورة سقف ([PreviewWindow.java:441](../smart-report-fx/src/main/java/com/smart/report/fx/PreviewWindow.java#L441)).
+1. **صحة العربي مختبرة بمواضع الحروف لا بالنص فقط.** اختبارات PDF تقرأ إحداثيات كل حرف وعرضه ([Glyphs.java:16](../smart-report-pdf/src/test/java/com/smart/report/pdf/Glyphs.java#L16))، لأن أخطاء الاتجاه لا تظهر في النص المستخرج. والأرقام العربية (`١٢٣`) تُبدَّل بعد ترتيب الاتجاه ([Typesetter.java:51](../smart-report-pdf/src/main/java/com/smart/report/pdf/Typesetter.java#L51))، فيبقى كل رقم في مكانه، والاختبار يقارن موضعه بموضع الرقم اللاتيني. وقد تبيّن أن مستخرج نص PDFBox يعيد ترتيب الأرقام العربية، فلم يكن الاعتماد على النص المستخرج ليصلح.
+2. **شبكات أمان أوسع من قبل.**
+   - japicmp يقارن الواجهة بآخر إصدار في كل بناء.
+   - لقطات المواضع صارت 36: العشرون القديمة، و16 للمستندات الجاهزة بالعربي والإنجليزي ([ReadyDocumentsTest.java:90](../smart-report-pdf/src/test/java/com/smart/report/pdf/ReadyDocumentsTest.java#L90)).
+   - ناتج PDF/A-3 يُفحص بـ veraPDF، المدقق المرجعي، مع اختبار ضابط يتأكد أن المستند نفسه بلا `pdfA3` يفشل ([PdfA3Test.java:98](../smart-report-pdf/src/test/java/com/smart/report/pdf/PdfA3Test.java#L98)).
+   - الباركود يُرسم بدقة الطابعة نفسها، ويُعدّ كل خط بالبكسل، ثم يقرؤه ZXing ([PrinterDotsTest.java:106](../smart-report-pdf/src/test/java/com/smart/report/pdf/PrinterDotsTest.java#L106)).
+   - أداة فحص الأجهزة تعمل كاملة بلا طابعات في كل بناء ([HardwareCheckTest.java:20](../smart-report-fx/src/test/java/com/smart/report/fx/manual/HardwareCheckTest.java#L20))، وتشغيلها التجريبي وجد خلل EAN-13 قبل أن يصل إلى طابعة ([#77](https://github.com/MohamedSalah-13/smart-report-plugin/pull/77)).
+3. **قواعد الصفحات ما زالت في مكان واحد.** دخلت الصورة في المستند وباركود EAN-13 ومحتوى المستندات الجاهزة كلها على عقد الأجزاء ([Part.java:12](../smart-report-pdf/src/main/java/com/smart/report/pdf/Part.java#L12)) دون قاعدة صفحات جديدة في `PageWriter`. أما الملصقات فصفحات ثابتة المقاس لها رسّامها، لا مستند ينقسم.
+4. **عمق في الطباعة الحرارية والمحلات.**
+   - كل خط في الباركود عدد صحيح من نقاط الطابعة ([SymbolParts.java:215](../smart-report-pdf/src/main/java/com/smart/report/pdf/SymbolParts.java#L215)).
+   - نسخ الإيصال على اللفة كل واحدة في مهمة مستقلة لتُقص ([PdfPrinter.java:133](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfPrinter.java#L133)).
+   - درج النقدية بأمر ESC/POS، مع رسالة واضحة حين لا يقبل الدرايفر بايتات خام ([PdfPrinter.java:202](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfPrinter.java#L202)).
+   - كود المستند يُقرأ حتى لو كتبه الماسح بأرقام عربية ([DocumentCode.java:108](../smart-report-api/src/main/java/com/smart/report/util/DocumentCode.java#L108)).
+
+   هذه أشياء كان كل برنامج يكتبها بنفسه.
+5. **مسار الطباعة في البرنامج صار نداءً واحدًا.** إعداد نوع المستند يُقرأ وقت الطباعة لا مرة لعمر الشاشة ([PrintSettings.java:104](../smart-report-api/src/main/java/com/smart/report/print/PrintSettings.java#L104))، و `PdfPreview.print` يطبع أو يعاين أو يحفظ أو يسأل ([PdfPreview.java:457](../smart-report-fx/src/main/java/com/smart/report/fx/PdfPreview.java#L457)). والطابعة الغائبة تفتح المعاينة بسطر تنبيه، ولا يذهب المستند إلى طابعة أخرى بصمت ([PdfPreview.java:545](../smart-report-fx/src/main/java/com/smart/report/fx/PdfPreview.java#L545)).
+6. **التوثيق يُقرأ لغير العرب، ولا يكسر البناء بصمت.**
+   - توثيق الواجهة العامة كله بالإنجليزية (58 ملفًا)، ويُبنى منه javadoc jar، و doclint يوقف البناء عند رابط مكسور ([pom.xml:184](../pom.xml#L184)).
+   - README بلغتين، و `RELEASING.md` لخطوات الإصدار، و [HARDWARE-CHECK.md](HARDWARE-CHECK.md) للفحص اليدوي.
+7. **الأخطاء ما زالت تفشل بصوت عالٍ.** أمثلة من 2.11:
+   - ملصق أصغر من باركوده (باسم الصنف).
+   - رمز لا يتسع بعدد صحيح من النقاط (بالدقة وعدد النقاط).
+   - إعداد طباعة على ورقة لا يأخذها نوعه.
+   - مرفق باسم مكرر.
 
 ## نقاط الضعف
 
@@ -35,131 +51,124 @@
 
 ### 🟠 مهمة
 
-لا شيء. البند المهم الوحيد في المراجعة السابقة (قواعد الصفحات لكل عنصر على حدة) أُغلق في 2.9.1، والتفاصيل في [ما تغير منذ المراجعة السابقة](#ما-تغير-منذ-المراجعة-السابقة).
+**1. دفعة من مستندات PDF/A-3 لا تخرج PDF/A، ولا يقال ذلك.**
+
+- `PdfBatch` يبني كل مستند وحده ثم يدمج الصفحات بـ `PDFMergerUtility` ([PdfBatch.java:108](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfBatch.java#L108)). الملفات المرفقة تبقى، لكن ربطها بالمستند (`/AF` في الكتالوج، [PdfArchive.java:43](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfArchive.java#L43)) يضيع في الدمج.
+- جُرّب لهذه المراجعة: دفعة من مستندين بـ `pdfA3(true)` ومرفق لكل منهما يرفضها veraPDF بالبند 6.8 (علاقة الملف المرفق بالمستند)، والمرفقان موجودان في الملف.
+- الأثر: برنامج يؤرشف فواتير اليوم كدفعة واحدة يظن أنها PDF/A-3 وليست كذلك. والاختبارات تغطي المستند الواحد فقط.
+- **اتجاه الحل:** أن تبني الدفعة `/AF` والبيانات الوصفية بعد الدمج، أو ترفض `pdfA3` داخل دفعة برسالة واضحة، مع اختبار veraPDF للدفعة.
+
+**2. ميزات تصل إلى المستخدمين قبل أن تُجرَّب على جهاز.**
+
+- 2.11.0 أضاف درج النقدية، والقص بين النسخ، والطباعة على الوجهين، وخطوط الباركود بنقاط الطابعة، والملصقات. هذه كلها لا تثبتها إلا طابعة حقيقية.
+- الدليل: خلل EAN-13 على ملصق 40 مم صدر في 2.11.0 ووجده التشغيل التجريبي لأداة الفحص بعد الإصدار ([#77](https://github.com/MohamedSalah-13/smart-report-plugin/pull/77)). وأول تشغيل على الأجهزة لم يُثبت الماسح ولا الدرج ولا القص، بسبب مشكلات في إدخال الأداة نفسها أُصلحت بعده في [#80](https://github.com/MohamedSalah-13/smart-report-plugin/pull/80)، وطُبعت فحوص A4 على «Microsoft Print to PDF» لا على ورق.
+- **اتجاه الحل:** تشغيل [HARDWARE-CHECK.md](HARDWARE-CHECK.md) كاملًا قبل كل إصدار يمس الطباعة، وإضافته خطوةً في `RELEASING.md`.
 
 ### 🟡 تحسين
 
-**1. وحدة Jasper مثبتة على 6.x، والعربي فيها يحتاج صندوقًا أعلى من المعتاد.**
+**1. Jasper مثبَّت على 6.x** ([dependabot.yml:18](../.github/dependabot.yml#L18)). القرار ما زال صحيحًا، لكنه يجرّ مكتبات قديمة. والحل في إصدار رئيسي ([#37](https://github.com/MohamedSalah-13/smart-report-plugin/issues/37)).
 
-- قرار التثبيت موثَّق وسببه وجيه ([dependabot.yml:18](../.github/dependabot.yml#L18))، لكنه يجرّ مكتبات قديمة: commons-collections 3.2.2، commons-digester 2.1، jfreechart 1.0.19، ecj 3.21.0.
-- سطر Noto Naskh نحو 1.7 من حجم الخط ([README.md:677](../README.md#L677)). الصندوق الأقصر من ذلك يُرسم سطره الأول ما دام السطر لا يتجاوز 1.5 من ارتفاع الصندوق ([ArabicTextMeasurerFactory.java:55](../smart-report-jasper/src/main/java/com/smart/report/jasper/ArabicTextMeasurerFactory.java#L55))، وما دون ذلك لا يُطبع النص، مع تحذير في الـ log. فالقوالب المصممة لخط لاتيني تحتاج مراجعة ارتفاع حقولها العربية.
-- **اتجاه الحل:** خطة ترحيل إلى Jasper 7 كإصدار رئيسي، والـ font extension جاهز لها ([#37](https://github.com/MohamedSalah-13/smart-report-plugin/issues/37)).
+**2. الحرف الناقص ما زال `?` افتراضيًا** ([PdfDocument.java:130](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfDocument.java#L130)). التوصية بالوضع الصارم موجودة في README، وجعله الافتراضي ينتظر الإصدار الرئيسي ([#38](https://github.com/MohamedSalah-13/smart-report-plugin/issues/38)).
 
-**2. الحرف الذي لا يرسمه أي خط ما زال يُطبع `?` افتراضيًا.**
+**3. تكرار صغير في الكود الجديد.**
 
-- الوضع الصارم مقفول ما لم يُفتح ([PdfDocument.java:145](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfDocument.java#L145))، فالحرف الغائب عن كل الخطوط (وجه تعبيري، حرف صيني) يصير `?` ([FontSet.java:262](../smart-report-pdf/src/main/java/com/smart/report/pdf/FontSet.java#L262)) مع تحذير في الـ log فقط ([FontSet.java:344](../smart-report-pdf/src/main/java/com/smart/report/pdf/FontSet.java#L344)). والمكتبة تعتمد على `slf4j-api` وحده، فالبرنامج الذي لم يضع backend لا يرى التحذير.
-- **اتجاه الحل:** توصية صريحة في README بالوضع الصارم للفواتير، وجعله الافتراضي في الإصدار الرئيسي التالي ([#38](https://github.com/MohamedSalah-13/smart-report-plugin/issues/38)).
+- `letterhead(...)` مكتوبة ثلاث مرات بالنص نفسه في بُناة الفاتورة والكشف والسند ([Invoice.java:171](../smart-report-pdf/src/main/java/com/smart/report/pdf/Invoice.java#L171)، [AccountStatement.java:118](../smart-report-pdf/src/main/java/com/smart/report/pdf/AccountStatement.java#L118)، [Voucher.java:110](../smart-report-pdf/src/main/java/com/smart/report/pdf/Voucher.java#L110)).
+- حلقة رسم خطوط Code 128 موجودة في المستند وفي الملصق ([SymbolParts.java:179](../smart-report-pdf/src/main/java/com/smart/report/pdf/SymbolParts.java#L179)، [PdfLabels.java:475](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfLabels.java#L475)).
 
-**3. التوثيق للغرباء والتوزيع.**
+إصلاح يُطبَّق على نسخة وينسى الأخرى هو الخطر هنا. اختيار عرض الخط وحده صار مشتركًا (`fitModule`).
 
-- Javadoc الواجهة العامة بالعامية المصرية فقط (مثلًا [PdfDocument.java:296](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfDocument.java#L296))، ولا يُبنى javadoc jar، بل sources jar فقط ([pom.xml:166](../pom.xml#L166)).
-- التوزيع على JitPack وحده. صار بناؤه يُفحص بعد كل وسم، لكن 2.7.0 خرج غير قابل للتنزيل واحتاج 2.7.1 ([CHANGELOG.md:60](../CHANGELOG.md#L60))، فالمصدر الواحد نقطة فشل واحدة.
-- **اتجاه الحل:** javadoc بالإنجليزية و javadoc jar، ثم Maven Central ([#36](https://github.com/MohamedSalah-13/smart-report-plugin/issues/36)).
+**4. `PdfDocument` يجمع المحتوى والإعدادات معًا.**
 
-وكل ما بقي من هذا الملف صار issue على GitHub، فيُتابع هناك.
+- 882 سطرًا. بجانب دوال المحتوى (العنوان والجدول والصورة) صار فيه إعدادات تخص طريقة الكتابة لا المحتوى: `printerDpi` ([PdfDocument.java:350](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfDocument.java#L350))، و `pdfA3` ([PdfDocument.java:318](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfDocument.java#L318))، و `totalsFontSize` ([PdfDocument.java:269](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfDocument.java#L269))، والأرقام العربية، وسطر الطباعة، والورق المطبوع.
+- لا ضرر الآن، لكن كل خيار جديد يمر من هنا. وقاعدة الإضافة في `RELEASING.md` تمنع حمل هذه الخيارات إلى `PdfStyle`.
 
-**4. الـ records العامة ما زالت موضعية.**
+**5. الواجهة العامة كبرت، وكل ما فيها مجمّد بـ japicmp.**
 
-- `PdfStyle` له 18 مكوّنًا موضعيًا ([PdfStyle.java:29](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfStyle.java#L29)). القاعدة المكتوبة الآن تمنع إضافة مكوّن جديد إليه أو إلى غيره، و 2.9.0 و 2.10.0 اتبعاها، فلا ضرر ما دامت القاعدة متَّبعة. لكن japicmp لا يفحصها ([pom.xml:182](../pom.xml#L182))، فهي مسؤولية المراجع.
+- في حزمة `com.smart.report.pdf` وحدها 25 نوعًا عامًا، المحرك والمستندات الجاهزة والملصقات معًا.
+- كل دالة عامة الآن لا تُحذف ولا تتغير إلا في إصدار رئيسي. والمستندات الجاهزة جديدة ولم تستعملها برامج حقيقية بعد.
 
-**الأمان:** لا شيء يستحق بندًا. لا أسرار في المستودع، ونصوص Excel تُكتب كنص لا كصيغ (والصيغ الوحيدة، `SUM` و `SUBTOTAL`، يبنيها الكود من أرقام الصفوف). الملاحظة الوحيدة أن قوالب Jasper كود يُنفَّذ (وملف `.jasper` يُحمَّل بـ deserialization)، فتُعامل كمصدر موثوق فقط.
+**6. كل ميزة موثّقة ثلاث مرات.**
+
+- README بالإنجليزية (1,081 سطرًا)، و README.ar.md (1,189)، و `SKILL.md` (591).
+- تغيير قاعدة واحدة يمسّ ثلاثة ملفات، كما حدث في حد خطوط EAN-13 في 2.11.1. لا فحص آليًا يتأكد أنها متفقة.
+
+**7. الـ records العامة ما زالت موضعية.** `PdfStyle` له 18 مكوّنًا ([PdfStyle.java:29](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfStyle.java#L29)). القاعدة المكتوبة اتُّبعت في 2.11 كله: الخيارات الجديدة دوال `with…` و `ReportLook` وصنفًا جديدًا، لا مكوّنات.
+
+**الأمان:** لا جديد يستحق بندًا. الملفات المرفقة تُضمَّن كما هي ولا تُنفَّذ، و `PrintSettingsStore` يحفظ نصًا في Preferences المستخدم، وقوالب Jasper ما زالت كودًا يُعامَل كمصدر موثوق.
 
 ## أفكار التطوير
-
-الافتراض: الجمهور برامج سطح مكتب محاسبية وتجارية عربية (مثل naqlat)، في مصر ثم الخليج. إن كان الهدف مختلفًا فترتيب الميزات يتغير. المنجز من أفكار المراجعات السابقة منقول إلى [ما تغير منذ المراجعة السابقة](#ما-تغير-منذ-المراجعة-السابقة).
 
 ### تحسينات تقنية
 
 | الفكرة | من يستفيد ولماذا | الأثر | الجهد | تعتمد على |
 |---|---|---|---|---|
-| النشر على Maven Central مع javadoc jar ([#36](https://github.com/MohamedSalah-13/smart-report-plugin/issues/36)) | شركات تمنع JitPack، ومن يقرأ التوثيق بالإنجليزية | متوسط | متوسط | groupId جديد |
-| الترحيل إلى Jasper 7 ([#37](https://github.com/MohamedSalah-13/smart-report-plugin/issues/37)) | أمان واستمرارية الوحدة | متوسط | كبير | font extension (موجود منذ 2.7.0) |
-| الوضع الصارم للحروف افتراضيًا ([#38](https://github.com/MohamedSalah-13/smart-report-plugin/issues/38)) | الفواتير: لا `?` مطبوعة دون أن يعرف أحد | متوسط | صغير | إصدار رئيسي |
+| إصلاح دفعة PDF/A-3، مع اختبار veraPDF للدفعة | من يؤرشف فواتير اليوم ملفًا واحدًا (🟠 1) | عالٍ | صغير | — |
+| فحص الأجهزة خطوة في `RELEASING.md` قبل كل إصدار يمس الطباعة | كل مستخدمي الطباعة الحرارية والملصقات (🟠 2) | عالٍ | صغير | أداة الفحص ✅ |
+| دالة واحدة لرسم خطوط Code 128، وبيانات الترويسة مشتركة بين المستندات الجاهزة | من يصلح خللًا في أحدهما (🟡 3) | منخفض | صغير | — |
+| فحص المكتبات (`deps-check`): PDFBox 3.0.8 و POI 6.0.0 و ZXing 3.5.4 و JavaFX | الأمان والصيانة؛ لم يُفحص في هذه المراجعة | متوسط | صغير | — |
+| إصدار 3.0: Jasper 7 ([#37](https://github.com/MohamedSalah-13/smart-report-plugin/issues/37))، والوضع الصارم افتراضيًا ([#38](https://github.com/MohamedSalah-13/smart-report-plugin/issues/38))، وفرصة لترتيب الحزم وفصل إعدادات الكتابة عن `PdfDocument` | المكتبة على المدى الطويل (🟡 1، 2، 4، 5) | متوسط | كبير | استعمال 2.11 في برنامج حقيقي أولًا |
+| النشر على Maven Central (الباقي من [#36](https://github.com/MohamedSalah-13/smart-report-plugin/issues/36)) | من لا يريد JitPack؛ نقطة فشل أقل | متوسط | متوسط | حساب Central ومفتاح توقيع عند صاحب المشروع |
 
 ### ميزات للمنتج
 
 | الفكرة | من يستفيد ولماذا | الأثر | الجهد | تعتمد على |
 |---|---|---|---|---|
-| ملصقات باركود للأصناف: EAN-13 وورق ملصقات صغير ([#33](https://github.com/MohamedSalah-13/smart-report-plugin/issues/33)) | المحلات والمخازن. الباركود الحالي Code 128 فقط، والهوامش على الورق الصغير جدًا لا تترك مكانًا ([PageWriter.java:98](../smart-report-pdf/src/main/java/com/smart/report/pdf/PageWriter.java#L98)) | عالٍ | متوسط | عقد الأجزاء ✅ |
-| تنسيق الخلية (سالب بالأحمر، خط عريض) ([#34](https://github.com/MohamedSalah-13/smart-report-plugin/issues/34)) وصورة في الجسم (ختم أو توقيع) ([#35](https://github.com/MohamedSalah-13/smart-report-plugin/issues/35)) | فواتير وكشوف أوضح | متوسط | متوسط | عقد الأجزاء ✅ |
-| خيار الأرقام الهندية (١٢٣) للمستند كله ([#39](https://github.com/MohamedSalah-13/smart-report-plugin/issues/39)) | مستندات رسمية مصرية. الخط يحتويها | متوسط | متوسط | مراجعة عزل الأرقام في الـ bidi |
-| رأس لكل مجموعة في الكشف المجمّع، أو بداية كل مجموعة في صفحة ([#40](https://github.com/MohamedSalah-13/smart-report-plugin/issues/40)) | كشف لعميل واحد في كل صفحة يُرسل له | منخفض | صغير | الإجمالي الفرعي ✅ |
-| نطاق صفحات والطباعة على الوجهين ([#41](https://github.com/MohamedSalah-13/smart-report-plugin/issues/41)) | كشوف طويلة ودفعات كبيرة. لا `PageRanges` ولا `Sides` في مسار الطباعة | منخفض | صغير | — |
-
-### أفكار من كود الطباعة في البرامج المستخدِمة
-
-أُضيفت في 2026-11-28. مصدرها ما كتبته برامج سطح المكتب حول الطباعة بنفسها: ما تكرر في أكثر من برنامج، أو ما اضطر برنامج إلى كتابته فوق المكتبة.
-
-| الفكرة | من يستفيد ولماذا | الأثر | الجهد | تعتمد على |
-|---|---|---|---|---|
-| إعداد طباعة لكل نوع مستند: المقاس والإخراج والطابعة والنسخ، ولوحة إعدادات جاهزة ([#43](https://github.com/MohamedSalah-13/smart-report-plugin/issues/43)) | كل برنامج يطبع أكثر من ورقة. اليوم `remember(key)` يحفظ آخر طابعة ومقاس فقط، وبرنامجان كتبا الباقي كلٌّ بطريقته | عالٍ | متوسط | — |
-| طريق طباعة واحد يطبّق الإعداد: مباشر، معاينة، حفظ، اسأل، و«لمرة واحدة»، وتنبيه عند غياب الطابعة ([#44](https://github.com/MohamedSalah-13/smart-report-plugin/issues/44)) | الكاشير والمكتب. `printOrShow` يغطي المباشر والمعاينة فقط | عالٍ | متوسط | #43 |
-| مستندات جاهزة: فاتورة بأكثر من شكل، إيصال اسم الصنف فيه سطر مستقل، كشف حساب، سند ([#46](https://github.com/MohamedSalah-13/smart-report-plugin/issues/46)) | كل برنامج محاسبي. اليوم يركّب كل برنامج مستنده من `PdfDocument` بيده | عالٍ | كبير | عقد الأجزاء ✅ |
-| شكل التقرير كإعداد يختاره المحل مرة: مجموعات ألوان، سطر «طُبع في / بواسطة»، ترقيم `1 / 3`، مسافة علوية للورق المطبوع مسبقًا ([#45](https://github.com/MohamedSalah-13/smart-report-plugin/issues/45)) | محلات لها ورق بترويسة مطبوعة، وبرامج تعرض شاشة «شكل التقارير» | متوسط | متوسط | دوال `with…`، لا مكوّن جديد في `PdfStyle` |
-| الطابعات الحرارية: مهمة لكل نسخة على اللفة، فتح درج النقدية، وسؤال الطابعة عن المقاس الذي تدعمه ([#47](https://github.com/MohamedSalah-13/smart-report-plugin/issues/47)) | نقاط البيع. النسخ اليوم بسمة `Copies` لكل الورق ([PdfPrinter.java:109](../smart-report-pdf/src/main/java/com/smart/report/pdf/PdfPrinter.java#L109)) | متوسط | متوسط | تجربة على طابعة حقيقية ([#42](https://github.com/MohamedSalah-13/smart-report-plugin/issues/42)) |
-| وحدات الباركود و QR بعدد صحيح من نقاط الطابعة ([#48](https://github.com/MohamedSalah-13/smart-report-plugin/issues/48)) | الإيصالات والملصقات. الوحدة اليوم 0.33 مم، أي 2.64 نقطة على رأس 203 dpi ([SymbolParts.java:22](../smart-report-pdf/src/main/java/com/smart/report/pdf/SymbolParts.java#L22)). خطر محتمل لا عيب مؤكَّد | متوسط | صغير | مرتبطة بـ #33 |
-| المعاينة لأي مصدر (PDF جاهز أو `JasperPrint`)، وسطر تنبيه، وأيقونة النافذة الأم ([#51](https://github.com/MohamedSalah-13/smart-report-plugin/issues/51)) | برامج تطبع بـ Jasper وتريد النافذة نفسها | متوسط | متوسط | — |
-| التفقيط: 12 عملة إضافية، وخيار للمبلغ السالب ([#50](https://github.com/MohamedSalah-13/smart-report-plugin/issues/50)) | برامج خارج العملات التسع الحالية، وكشوف برصيد دائن | متوسط | صغير | — |
-| PDF/A-3 مع ملف مرفق: XML الفاتورة الإلكترونية داخل الـ PDF ([#52](https://github.com/MohamedSalah-13/smart-report-plugin/issues/52)) | الفوترة الإلكترونية وأرشفتها | متوسط | متوسط | veraPDF في الاختبار |
-| كود مستند يُقرأ بالماسح: أرقام فقط، طول ثابت، خانة تحقق ([#49](https://github.com/MohamedSalah-13/smart-report-plugin/issues/49)) | المرتجعات والبحث عن فاتورة بمسح ورقتها | منخفض | صغير | — |
-| QR والباركود كصورة PNG ([#53](https://github.com/MohamedSalah-13/smart-report-plugin/issues/53)) | برامج تعرض QR على الشاشة أو من خادم ويب | منخفض | صغير | — |
-| اسم ملف آمن من المعاينة، وصفحة بالعرض للتقرير العام كثير الأعمدة ([#54](https://github.com/MohamedSalah-13/smart-report-plugin/issues/54)) | كل من يحفظ من المعاينة بعنوان فيه `/` أو `:` | منخفض | صغير | — |
-
-وما يحتاجه ملصق الصنف عمليًّا (ملصق مزدوج، سياسة الاسم الطويل، سعر قديم مشطوب، معايرة لكل طابعة) أُضيف تعليقًا على [#33](https://github.com/MohamedSalah-13/smart-report-plugin/issues/33).
+| استعمال 2.11 في أحد برامج سطح المكتب: إعداد الطباعة، والفاتورة والإيصال الجاهزان، والملصقات بدل كودها الحالي | البرنامج يخسر كودًا، والمكتبة تُختبر في استخدام حقيقي قبل أن تُجمَّد في 3.0 | عالٍ | متوسط | — |
+| مستندات جاهزة أخرى على نموذج الفاتورة: عرض سعر، وإذن صرف أو استلام مخزن بلا أسعار، وأمر شراء | كل برنامج محاسبي ومخزني؛ الفرق عنوان وأعمدة | متوسط | صغير | المستندات الجاهزة ✅ |
+| فاتورة بلغتين في الصفحة نفسها: عناوين الأعمدة والحقول بالعربي والإنجليزي | محلات الخليج والفاتورة الضريبية السعودية | متوسط | متوسط | المستندات الجاهزة ✅ |
+| رمز الإيصال الإلكتروني المصري | البرامج في مصر؛ المكتبة تبني رمز الفاتورة السعودية فقط ([ZatcaQr](../smart-report-api/src/main/java/com/smart/report/util/ZatcaQr.java)) | متوسط | يحتاج دراسة المواصفة أولًا | — |
 
 ## التوصية
 
-1. **ملصقات الباركود (EAN-13 وورق الملصقات)، [#33](https://github.com/MohamedSalah-13/smart-report-plugin/issues/33).** أعلى أثر بين ما بقي، وكانت تنتظر عقد الأجزاء، وهو جاهز الآن: الملصق جزء جديد يكتب قطعه ولا يلمس قاعدة صفحات.
-2. **تنسيق الخلية وصورة في الجسم، [#34](https://github.com/MohamedSalah-13/smart-report-plugin/issues/34) و [#35](https://github.com/MohamedSalah-13/smart-report-plugin/issues/35).** للسبب نفسه صارت أرخص من قبل، وتطلبها الفواتير والكشوف مباشرة.
-3. **javadoc jar بالإنجليزية ثم Maven Central، [#36](https://github.com/MohamedSalah-13/smart-report-plugin/issues/36).** يُزيل نقطة الفشل الواحدة في التوزيع، ويفتح المكتبة لمن لا يقرأ العامية.
-
-ويُترك Jasper 7 والوضع الصارم الافتراضي لإصدار رئيسي واحد يجمعهما.
-
-ومن الأفكار المضافة في 2026-11-28، الأولى بالبدء **إعداد الطباعة لكل نوع مستند ثم الطريق الذي يطبّقه، [#43](https://github.com/MohamedSalah-13/smart-report-plugin/issues/43) و [#44](https://github.com/MohamedSalah-13/smart-report-plugin/issues/44)**: هي الأكثر تكرارًا بين البرامج، ولا تعتمد على شيء. وترتيبها مع البنود الثلاثة أعلاه لم يُحسم.
+1. **إصلاح دفعة PDF/A-3 (🟠 1) في 2.11.2.** هو الخلل الوحيد المؤكَّد في صحة الناتج، وإصلاحه صغير، ومن يعتمد على الأرشفة لا يعرف بوجوده.
+2. **فحص الأجهزة كاملًا على XP-80C وطابعة A4 حقيقية (🟠 2).** نصف ميزات 2.11 لا يثبتها غير ذلك، وآخر مرة وجد الفحص خللًا قبل أن يراه أحد.
+3. **ثم استعمال 2.11 في برنامج حقيقي قبل التخطيط لـ 3.0.** الإصدار الرئيسي هو الفرصة الوحيدة لتغيير الواجهة، والأفضل أن يُبنى على ما ظهر في الاستعمال لا على التوقع.
 
 ## ما تغير منذ المراجعة السابقة
 
-المراجعة السابقة (على 2.8.0، حتى commit `77c7d12`) وجدت بندًا مهمًا وخمسة تحسينات. الحالة الآن:
+المراجعة السابقة (على 2.10.0) لم تجد بندًا حرجًا ولا مهمًا، ووجدت أربعة تحسينات، ثم أضافت 12 فكرة من كود الطباعة في البرامج المستخدِمة. الحالة الآن:
 
 | البند في المراجعة السابقة | الحالة | الإصدار | PR |
 |---|---|---|---|
-| 🟠 قواعد تقسيم الصفحات لكل عنصر على حدة داخل `PageWriter` | ✅ عقد موحد للأجزاء (`Part` وقطعها)، وقواعد الصفحات كلها في `PageWriter`. المستندات تخرج كما كانت بالضبط: لقطات المواضع المسجلة على الكود القديم مرت كلها | 2.9.1 | [#30](https://github.com/MohamedSalah-13/smart-report-plugin/pull/30) |
-| 🟡 الـ records موضعية والقاعدة غير مكتوبة | ✅ القاعدة مكتوبة في `RELEASING.md`؛ الـ records نفسها باقية (البند 4) | 2.9.1 | — |
-| 🟡 عنوان Excel يبدأ أو ينتهي بفاصلة عليا يُسقط التقرير | ✅ اسم الورقة يُسقط الفواصل العليا من طرفيه، والعنوان في الخلية يبقى كما هو | 2.9.1 | [#29](https://github.com/MohamedSalah-13/smart-report-plugin/pull/29) |
-| 🟡 Jasper مثبَّت على 6.x | ⏳ باقٍ (البند 1) | — | — |
-| 🟡 الحرف الناقص `?` افتراضيًا | ⏳ باقٍ (البند 2) | — | — |
-| 🟡 التوثيق والتوزيع | ⏳ باقٍ (البند 3) | — | — |
+| 🟡 Jasper مثبَّت على 6.x | ⏳ باقٍ (🟡 1) | — | — |
+| 🟡 الحرف الناقص `?` افتراضيًا | ⏳ باقٍ (🟡 2)؛ التوصية في README كانت موجودة | — | — |
+| 🟡 التوثيق للغرباء والتوزيع | ✅ في أغلبه: javadoc jar، والتوثيق العام بالإنجليزية. Maven Central باقٍ | 2.11.0 | [#73](https://github.com/MohamedSalah-13/smart-report-plugin/pull/73)، [#75](https://github.com/MohamedSalah-13/smart-report-plugin/pull/75) |
+| 🟡 الـ records موضعية | ⏳ باقٍ (🟡 7)، والقاعدة اتُّبعت | — | — |
 
-ومن أفكار التطوير:
+ومن أفكار التطوير، كلها صدرت في 2.11.0 عدا ما ذُكر:
 
-| الفكرة | الحالة | الإصدار | PR |
-|---|---|---|---|
-| علامة مائية أو ختم («مسودة»، «صورة»، «ملغاة»، «مدفوع») | ✅ `PdfDocument.watermark`: فوق المحتوى كله بشفافية 15%، مائلة على الورق ومتكررة على الإيصال الحراري، ولا تعدّ محتوى فلا تفتح صفحة | 2.10.0 | [#31](https://github.com/MohamedSalah-13/smart-report-plugin/pull/31) |
-| إجماليات فرعية في التقرير العام بالتجميع حسب عمود | ✅ `groupBy` و `subtotalLabel`: في PDF لا يبدأ الإجمالي الفرعي صفحة وحده، وللإجمالي الكلي خط سميك فوقه ومزدوج تحته؛ وفي Excel صيغ `SUBTOTAL` تتبع الفلتر | 2.10.0 | [#32](https://github.com/MohamedSalah-13/smart-report-plugin/pull/32) |
+| الفكرة | PR |
+|---|---|
+| ملصقات الباركود و EAN-13 ([#33](https://github.com/MohamedSalah-13/smart-report-plugin/issues/33))، وأصلح 2.11.1 عرضها على ملصق 40 مم | [#63](https://github.com/MohamedSalah-13/smart-report-plugin/pull/63)، [#77](https://github.com/MohamedSalah-13/smart-report-plugin/pull/77) |
+| تنسيق الخلية وصورة في المستند ([#34](https://github.com/MohamedSalah-13/smart-report-plugin/issues/34)، [#35](https://github.com/MohamedSalah-13/smart-report-plugin/issues/35)) | [#64](https://github.com/MohamedSalah-13/smart-report-plugin/pull/64) |
+| الأرقام العربية ([#39](https://github.com/MohamedSalah-13/smart-report-plugin/issues/39)) | [#69](https://github.com/MohamedSalah-13/smart-report-plugin/pull/69) |
+| عنوان أو صفحة لكل مجموعة ([#40](https://github.com/MohamedSalah-13/smart-report-plugin/issues/40)) | [#67](https://github.com/MohamedSalah-13/smart-report-plugin/pull/67) |
+| مدى الصفحات والوجهين ([#41](https://github.com/MohamedSalah-13/smart-report-plugin/issues/41)) | [#65](https://github.com/MohamedSalah-13/smart-report-plugin/pull/65) |
+| إعداد الطباعة لكل نوع مستند والطريق الذي يطبّقه ([#43](https://github.com/MohamedSalah-13/smart-report-plugin/issues/43)، [#44](https://github.com/MohamedSalah-13/smart-report-plugin/issues/44)) | [#61](https://github.com/MohamedSalah-13/smart-report-plugin/pull/61)، [#62](https://github.com/MohamedSalah-13/smart-report-plugin/pull/62) |
+| شكل التقرير يختاره المحل مرة ([#45](https://github.com/MohamedSalah-13/smart-report-plugin/issues/45)) | [#71](https://github.com/MohamedSalah-13/smart-report-plugin/pull/71) |
+| مستندات جاهزة ([#46](https://github.com/MohamedSalah-13/smart-report-plugin/issues/46)) | [#72](https://github.com/MohamedSalah-13/smart-report-plugin/pull/72) |
+| الطابعات الحرارية: مهمة لكل نسخة، ودرج النقدية، والمقاسات المعلنة ([#47](https://github.com/MohamedSalah-13/smart-report-plugin/issues/47)) | [#66](https://github.com/MohamedSalah-13/smart-report-plugin/pull/66) |
+| خطوط الباركود بنقاط الطابعة ([#48](https://github.com/MohamedSalah-13/smart-report-plugin/issues/48)) | [#60](https://github.com/MohamedSalah-13/smart-report-plugin/pull/60) |
+| كود مستند يُقرأ بالماسح ([#49](https://github.com/MohamedSalah-13/smart-report-plugin/issues/49)) | [#59](https://github.com/MohamedSalah-13/smart-report-plugin/pull/59) |
+| التفقيط: 12 عملة والمبلغ السالب ([#50](https://github.com/MohamedSalah-13/smart-report-plugin/issues/50)) | [#57](https://github.com/MohamedSalah-13/smart-report-plugin/pull/57) |
+| المعاينة لأي PDF، وسطر التنبيه، وأيقونة النافذة ([#51](https://github.com/MohamedSalah-13/smart-report-plugin/issues/51)) | [#62](https://github.com/MohamedSalah-13/smart-report-plugin/pull/62)، [#68](https://github.com/MohamedSalah-13/smart-report-plugin/pull/68) |
+| PDF/A-3 مع XML الفاتورة الإلكترونية ([#52](https://github.com/MohamedSalah-13/smart-report-plugin/issues/52))، والدفعة باقية (🟠 1) | [#70](https://github.com/MohamedSalah-13/smart-report-plugin/pull/70) |
+| QR والباركود كصورة PNG ([#53](https://github.com/MohamedSalah-13/smart-report-plugin/issues/53)) | [#58](https://github.com/MohamedSalah-13/smart-report-plugin/pull/58) |
+| اسم ملف آمن وصفحة بالعرض للتقرير العريض ([#54](https://github.com/MohamedSalah-13/smart-report-plugin/issues/54)) | [#56](https://github.com/MohamedSalah-13/smart-report-plugin/pull/56) |
+| الفحوص اليدوية ([#42](https://github.com/MohamedSalah-13/smart-report-plugin/issues/42)) | أداة الفحص [#78](https://github.com/MohamedSalah-13/smart-report-plugin/pull/78)، [#80](https://github.com/MohamedSalah-13/smart-report-plugin/pull/80)؛ التشغيل الكامل باقٍ (🟠 2) |
 
-### من مراجعة 2.6.0
-
-مراجعة 2.6.0 (commit `e997c69`) وجدت بندًا حرجًا وأربعة مهمة وأربعة تحسينات، وأُغلق أغلبها في 2.7.0 إلى 2.9.0:
-
-| البند في مراجعة 2.6.0 | الحالة | الإصدار | PR |
-|---|---|---|---|
-| 🔴 العربي يختفي بصمت من PDF الخارج من Jasper | ✅ Noto Naskh كـ font extension افتراضي مع اختبارات عربية، ثم السطر الأول في الصندوق الأقصر قليلًا من سطره مع تحذير حين لا يُطبع نص | 2.7.0، 2.8.0 | [#20](https://github.com/MohamedSalah-13/smart-report-plugin/pull/20)، [#24](https://github.com/MohamedSalah-13/smart-report-plugin/pull/24) |
-| 🟠 عنوان Excel يمطّ العمود الأول | ✅ العنوان خارج حساب العروض | 2.7.0 | [#18](https://github.com/MohamedSalah-13/smart-report-plugin/pull/18) |
-| 🟠 تتبّع عرض الأعمدة يبطّئ Excel | ✅ العرض من عينة أول 500 صف | 2.7.0 | [#18](https://github.com/MohamedSalah-13/smart-report-plugin/pull/18) |
-| 🟠 مسار الطباعة بلا اختبار و CI على Linux فقط | ✅ اختبار يطبع إلى طابعة وهمية، و Windows في مصفوفة CI | 2.7.0 | [#17](https://github.com/MohamedSalah-13/smart-report-plugin/pull/17) |
-| 🟠 قواعد الصفحات داخل `PageWriter` | ✅ عقد الأجزاء | 2.9.1 | [#30](https://github.com/MohamedSalah-13/smart-report-plugin/pull/30) |
-| 🟡 الخط إعداد عام والحرف الناقص `?` | ✅ في أغلبه: خط لكل مستند، و Liberation Sans للرموز، ووضع صارم. الباقي أن الوضع الصارم ليس الافتراضي (البند 2) | 2.9.0 | [#26](https://github.com/MohamedSalah-13/smart-report-plugin/pull/26) |
-| 🟡 records موضعية ولا فحص توافق | ✅ فحص japicmp (2.7.0) والقاعدة المكتوبة (2.9.1)؛ الـ records باقية (البند 4) | 2.7.0، 2.9.1 | [#17](https://github.com/MohamedSalah-13/smart-report-plugin/pull/17) |
-| 🟡 Jasper مثبَّت على 6.x | ⏳ باقٍ (البند 1) | — | — |
-| 🟡 التوثيق والتوزيع | جزئي: Maven wrapper، و CI بأمر بناء JitPack، وفحص JitPack بعد كل وسم، و `RELEASING.md`. javadoc jar و Maven Central باقيان (البند 3) | 2.7.1، 2.8.0 | [#21](https://github.com/MohamedSalah-13/smart-report-plugin/pull/21)، [#22](https://github.com/MohamedSalah-13/smart-report-plugin/pull/22) |
-
-وصدر من أفكار تلك المراجعة: صف الإجمالي في التقرير العام (2.8.0، [#23](https://github.com/MohamedSalah-13/smart-report-plugin/pull/23))، وتثبيت صف الرأس و autofilter في Excel، والطباعة المباشرة `printOrShow`، و QR المرحلة الثانية من ZATCA، والتفقيط الإنجليزي والعملات الخليجية (2.7.0)، و `pageBreak()` و `PdfBatch` والخط لكل مستند (2.9.0، [#26](https://github.com/MohamedSalah-13/smart-report-plugin/pull/26) و [#27](https://github.com/MohamedSalah-13/smart-report-plugin/pull/27)).
+ووجدت مراجعة Codex الآلية للـ PRs خمسة أخطاء أصلحها [#74](https://github.com/MohamedSalah-13/smart-report-plugin/pull/74) و [#78](https://github.com/MohamedSalah-13/smart-report-plugin/pull/78):
+- طابعة تعلن أدراجًا بلا مقاسات.
+- «1 / 3» مقلوبة في المستند العربي.
+- الرصيد الختامي السالب بلا لون أحمر.
+- JavaFX لا يُغلق بعد أداة الفحص.
+- معالج إغلاق نافذة المعاينة يُستبدل.
 
 ## ما لم يُفحص
 
-الفحوص اليدوية الباقية مجموعة في [#42](https://github.com/MohamedSalah-13/smart-report-plugin/issues/42).
-
-- لم تُجرَّب الطباعة على طابعة حقيقية (A4 أو حرارية)، ولا المكتبة على module path ولا على Linux بلا خطوط نظام، ولم يُجرَّب Jasper بقوالب برامج حقيقية.
-- الكشف المجمّع في Excel قُرئ بـ POI ولم يُفتح في Excel نفسه في هذه المراجعة: سلوك الفلتر مع الإجماليات الفرعية مأخوذ من جلسة #32 ومن التوثيق ([README.md:640](../README.md#L640)). والفرز في ورقة مجمّعة يخلط الإجماليات الفرعية بالبيانات، وهذا قيد موثَّق لا عيب.
-- أن قارئ PDF يستبعد العلامة المائية من النسخ والبحث يعتمد على القارئ (هي معلَّمة artifact)؛ لم يُجرَّب في Acrobat ولا في المتصفحات.
-- هذا التحديث لم يُعِد قراءة الكود كله: نقاط القوة وبنود 🟡 الباقية منقولة من المراجعة السابقة بعد التحقق من أن أرقام أسطرها ما زالت تشير إلى الكود الصحيح. ولم تُراجع `README.ar.md` و `SKILL.md` سطرًا سطرًا.
+- **على الأجهزة:**
+  - الدرج والماسح والقص بين النسخ والطباعة على الوجهين لم تُثبَت على جهاز حقيقي بعد. أول تشغيل لأداة الفحص لم يكتمل (🟠 2)، والذي ثبت منه: ملصقات 40×25 على XP-330B، والعلامة المائية عند النسخ، وفلتر Excel.
+  - لم تُجرَّب المكتبة على module path، ولا على Linux بلا خطوط نظام، ولا Jasper بقوالب برامج حقيقية.
+- **الأداء:** لم يُقس من جديد. أرقام التقرير العام (20,000 صف في نحو 4 ثوانٍ) من المراجعة السابقة، ولم تُقس المستندات الجاهزة ولا الملصقات بأعداد كبيرة.
+- **المكتبات:** لم يُشغَّل `deps-check`، فإصدارات PDFBox و POI و ZXing و JavaFX لم تُقارن بآخر المتاح ولا بقوائم الثغرات.
+- **التوثيق:** لم يُقرأ `README.ar.md` ولا `SKILL.md` سطرًا سطرًا. وترجمة التوثيق إلى الإنجليزية فُحصت بعينات، والكود تحتها فُحص آليًا أنه لم يتغير.
