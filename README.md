@@ -577,6 +577,16 @@ look.applyTo(document, currentUser.name());         // before toBytes()
 PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // a live preview in the settings screen
 ```
 
+- The settings screen is ready too (`smart-report-fx`): `ReportLookPane` has a control for every part of the look
+  and a live preview of a real page beside them, as a report, an invoice or a receipt. It neither loads nor saves:
+  it starts from the look it is given and reports each change.
+
+  ```java
+  ReportLookPane pane = ReportLookPane.of(ReportLook.decode(settings.get("report.look")))
+          .rightToLeft(true).user(currentUser.name())
+          .onChange(look -> settings.put("report.look", look.encode()));
+  settingsTab.setContent(pane.build());
+  ```
 - `decode` reads tolerantly: a value written by another version never stops a print, and a part that cannot be
   read takes the default.
 - Each part is a document option of its own too: `PdfStyle.withColorSet`, `PdfDocument.pageNumberStyle`,

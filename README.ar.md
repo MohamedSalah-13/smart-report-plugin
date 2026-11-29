@@ -655,6 +655,19 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // معا�
 
 </div>
 
+- شاشة الإعدادات جاهزة كمان (`smart-report-fx`): `ReportLookPane` فيها تحكم لكل جزء في الشكل، وجنبها معاينة حية
+  لصفحة حقيقية: تقرير أو فاتورة أو إيصال. الشاشة ما بتحمّلش ولا بتحفظ: بتبدأ من الشكل اللي تاخده وبتبلّغ بكل تغيير.
+
+  <div dir="ltr">
+
+  ```java
+  ReportLookPane pane = ReportLookPane.of(ReportLook.decode(settings.get("report.look")))
+          .rightToLeft(true).user(currentUser.name())
+          .onChange(look -> settings.put("report.look", look.encode()));
+  settingsTab.setContent(pane.build());
+  ```
+
+  </div>
 - `decode` بيقرا بتسامح: قيمة كتبتها نسخة تانية ما توقفش الطباعة، والجزء اللي ما يتقريش بياخد الافتراضي.
 - كل جزء خيار في المستند كمان: `PdfStyle.withColorSet`، و`PdfDocument.pageNumberStyle`، و`printedOn(time)`
   و`printedBy(user)`، و`prePrinted(topMm)` (من غير ترويسة ولا شعار، والمسافة في كل صفحة) أو `plainPaper()`،

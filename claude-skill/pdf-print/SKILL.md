@@ -293,7 +293,9 @@ paper, the totals size, and larger or smaller text for every paper (`withTextSca
 (`withBaseColor(0xRRGGBB)`, from `v2.12.0`) beside the eight ready sets, and tighter table rows
 (`withCompactRows(true)`, from `v2.12.0`) for long lists. For a report (a list, a statement of figures) call
 `look.applyToReport(document, userName)` instead, from `v2.12.0`: it also hides the letterhead, title or
-subtitle and sets the closing line as the shop chose; keep `applyTo` for invoices, receipts and vouchers; `look.sample(paper, rtl, user)` is the settings
+subtitle and sets the closing line as the shop chose; keep `applyTo` for invoices, receipts and vouchers. The
+settings screen for all of it is ready, from `v2.12.0`: `ReportLookPane.of(look).onChange(l -> store(l.encode()))
+.build()` in `smart-report-fx`, with a live preview; do not write one; `look.sample(paper, rtl, user)` is the settings
 screen's live preview.
 Appearance, only when asked: `document.style(PdfStyle.forPaper(paper).withHeaderColors(0x2C3E50, 0xFFFFFF))`,
 `.withStripes(true)`, `.withGrid(false)`, `.withMargin(28f)`, or `.inkSaver()` for no fills at all. Without a
