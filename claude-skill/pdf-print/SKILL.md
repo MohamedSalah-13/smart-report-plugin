@@ -148,6 +148,9 @@ What each part is:
   `DETAILED`) or as a receipt on a roll. Compose with `PdfDocument` only when the paper differs from these.
   From `v2.12.0` a line takes `.withDiscount("45.00")` (a column on a page, a line on a receipt, only when used)
   and the invoice takes `.signatures("Received by", "Seller")`; never fold a line discount into the price.
+  The statement, from `v2.12.0`, takes `.opening(label, balance)`, up to two `.extraColumns(...)` with
+  `.extras(...)` per line (a foreign-currency party's value in the books' currency), and `.detail(item, qty,
+  price, total)` after a line for a statement with items.
 - **Negative amounts in red / a bold cell** (from `v2.11.0`): `table.negativeInRed(balanceColumn)` on a
   statement, or `table.cellStyle((row, column, text) -> ... ? CellStyle.bold() : CellStyle.PLAIN)`; the generic
   report takes `.parameter(PdfReportProvider.NEGATIVE_IN_RED, true)`. Do not prefix numbers with symbols to

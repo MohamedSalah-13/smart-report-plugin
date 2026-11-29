@@ -28,8 +28,11 @@ public final class PdfTable {
     /**
      * @param joinNext this row and the next one are one unit: no line between them, and they move together
      *                 ({@link #rowJoinedToNext})
+     * @param across   the first cell is the row's only text and takes the whole width of the table
+     *                 ({@link #rowAcross})
      */
-    record Row(int index, String[] cells, boolean total, boolean withPrevious, boolean grand, boolean joinNext) {
+    record Row(int index, String[] cells, boolean total, boolean withPrevious, boolean grand, boolean joinNext,
+               boolean across) {
     }
 
     /**
@@ -91,7 +94,7 @@ public final class PdfTable {
      * an empty cell.
      */
     public PdfTable row(String... cells) {
-        rows.add(new Row(rows.size(), fitted(cells), false, joined(), false, false));
+        rows.add(new Row(rows.size(), fitted(cells), false, joined(), false, false, false));
         return this;
     }
 
@@ -108,7 +111,7 @@ public final class PdfTable {
 
     /** A totals row: bold text on a distinct background, with its cells exactly under their columns. */
     public PdfTable totals(String... cells) {
-        rows.add(new Row(rows.size(), fitted(cells), true, joined(), false, false));
+        rows.add(new Row(rows.size(), fitted(cells), true, joined(), false, false, false));
         return this;
     }
 
@@ -120,7 +123,7 @@ public final class PdfTable {
         if (rows.isEmpty()) {
             throw new IllegalStateException("A subtotal goes under the rows it adds up.");
         }
-        rows.add(new Row(rows.size(), fitted(cells), true, true, false, false));
+        rows.add(new Row(rows.size(), fitted(cells), true, true, false, false, false));
         return this;
     }
 
@@ -130,7 +133,7 @@ public final class PdfTable {
      * last subtotal right above it.
      */
     PdfTable grandTotal(String... cells) {
-        rows.add(new Row(rows.size(), fitted(cells), true, joined(), true, false));
+        rows.add(new Row(rows.size(), fitted(cells), true, joined(), true, false, false));
         return this;
     }
 
@@ -188,7 +191,18 @@ public final class PdfTable {
      * item name is on its own line, with the quantity, price and total under it.
      */
     PdfTable rowJoinedToNext(String... cells) {
-        rows.add(new Row(rows.size(), fitted(cells), false, joined(), false, true));
+        rows.add(new Row(rows.size(), fitted(cells), false, joined(), false, true, false));
+        return this;
+    }
+
+    /**
+     * A row of one text across the whole width of the table, at the start side, wrapped at that width: the
+     * description of a movement on a receipt roll, above its amounts. It does not make any column wider.
+     *
+     * @param joinNext no line under it, and always on the same page as the row after it
+     */
+    PdfTable rowAcross(String text, boolean joinNext) {
+        rows.add(new Row(rows.size(), fitted(new String[]{text}), false, joined(), false, joinNext, true));
         return this;
     }
 

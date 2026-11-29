@@ -2,7 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+- The account statement on a roll writes the date and description of a movement across the whole roll, above
+  its amounts. Before, they were wrapped into the width of the first amount column.
+
 ### Added
+- A wider account statement: the opening balance as the first row (`opening`), up to two extra amount columns
+  (`extraColumns`, `extras`), and the items of a document under its line (`detail`). (#90)
 - The ready invoice takes a discount per line (`InvoiceLine.withDiscount`: a column on a page, a line under the
   item on a receipt, drawn only when a line has one) and signature boxes (`Invoice.Builder.signatures`). (#89)
 - A JavaFX `TableView` as a report: `TableViewReport.of(table)` (`smart-report-fx`) gives one request for a PDF

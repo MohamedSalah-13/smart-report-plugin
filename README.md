@@ -164,7 +164,12 @@ Voucher.builder(true) /* .title("سند قبض"), .party, .amount, .amountInWord
   item. `discountHeader(...)` renames it.
 - `signatures("المستلم", "البائع")` on the invoice builder adds signature boxes under the totals, on the same page
   as them (v2.12.0).
-- The statement draws negative balances in red; on a roll each movement takes two lines.
+- The statement draws negative balances in red; on a roll each movement takes two lines: the date and description
+  across the roll, and the amounts under them.
+- A wider statement (v2.12.0): `opening(label, balance)` puts the balance brought forward as the first row;
+  `extraColumns("In EGP")` adds up to two amount columns after the balance, filled per line with `extras(...)`;
+  and `detail(item, quantity, price, total)` after a line writes that document's items under it, in a softer
+  colour, for a statement "with items". A line never stays at the foot of a page with its items on the next.
 - Each returns a `PdfDocument`, so a watermark, a `ReportLook` or `pdfA3` can still be added before `toBytes()`.
   Column headings follow the language and can be changed (`headers(...)`).
 

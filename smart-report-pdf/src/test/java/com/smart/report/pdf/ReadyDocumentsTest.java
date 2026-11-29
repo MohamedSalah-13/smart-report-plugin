@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
@@ -83,6 +84,23 @@ class ReadyDocumentsTest {
                 .build();
     }
 
+    /** كشف بالأصناف، برصيد أول المدة كأول صف، وعمود إضافي لقيمة العملة الأجنبية. */
+    static AccountStatement detailedStatement(boolean arabic, int invoices) {
+        AccountStatement.Builder builder = AccountStatement.builder(arabic)
+                .title(arabic ? "كشف حساب بالأصناف" : "Statement with items")
+                .extraColumns(arabic ? "بالجنيه" : "In EGP")
+                .opening(arabic ? "رصيد أول المدة" : "Opening balance", "1,000.00");
+        for (int i = 1; i <= invoices; i++) {
+            builder.line("2026-11-0" + (i % 9 + 1), (arabic ? "فاتورة " : "Invoice ") + (1750 + i), "500.00", "",
+                            "-" + (i * 500) + ".00")
+                    .extras((i * 25000) + ".00")
+                    .detail(arabic ? "خلاط كهرباء" : "Mixer", "1", "450.00", "450.00")
+                    .detail(arabic ? "شاكوش" : "Hammer", "2", "25.00", "50.00");
+        }
+        return builder.line("2026-11-28", arabic ? "سند قبض 90" : "Receipt 90", "", "200.00", "300.00")
+                .closing(arabic ? "الرصيد الختامى" : "Closing balance", "300.00").build();
+    }
+
     private static Map<String, byte[]> documents() throws Exception {
         Map<String, byte[]> all = new LinkedHashMap<>();
         for (boolean arabic : new boolean[]{true, false}) {
@@ -95,6 +113,8 @@ class ReadyDocumentsTest {
             all.put("ready-statement-a4-" + lang, statement(arabic).toPdf(Paper.A4).toBytes());
             all.put("ready-statement-80-" + lang, statement(arabic).toPdf(Paper.ROLL_80).toBytes());
             all.put("ready-voucher-a5-" + lang, voucher(arabic).toPdf(Paper.A5).toBytes());
+            all.put("ready-statement-items-a4-" + lang, detailedStatement(arabic, 2).toPdf(Paper.A4).toBytes());
+            all.put("ready-statement-items-80-" + lang, detailedStatement(arabic, 2).toPdf(Paper.ROLL_80).toBytes());
             all.put("ready-invoice-discount-a4-" + lang,
                     discounted(arabic).toPdf(Paper.A4, InvoiceLayout.DETAILED).toBytes());
             all.put("ready-receipt-discount-80-" + lang,
@@ -224,6 +244,60 @@ class ReadyDocumentsTest {
         Glyphs many = Glyphs.of(builder.build().toPdf(Paper.A4, InvoiceLayout.DETAILED).toBytes());
         assertEquals(many.first("Net").page(), many.first("Received").page(), "التوقيع مع الإجمالي");
         assertFalse(text(invoice(false, 0).toPdf(Paper.A4, InvoiceLayout.DETAILED).toBytes(), 1).contains("Received"));
+    }
+
+    /** الأصناف تحت حركتها، والعمود الإضافي بعد الرصيد، ورصيد أول المدة أول صف. */
+    @Test
+    void aStatementWithItemsAndAnExtraColumn() throws Exception {
+        Glyphs glyphs = Glyphs.of(detailedStatement(false, 2).toPdf(Paper.A4).toBytes());
+        assertTrue(glyphs.first("Opening").y() < glyphs.first("1751").y(), "رصيد أول المدة قبل الحركات");
+        assertEquals(glyphs.first("Opening").y(), glyphs.first("1,000.00").y(), 0.5f);
+        assertTrue(glyphs.first("Balance").x() < glyphs.first("EGP").x(), "العمود الإضافي بعد الرصيد");
+        assertEquals(glyphs.first("1751").y(), glyphs.first("25000.00").y(), 0.5f, "قيمته في صف حركته");
+        float invoice = glyphs.first("1751").y();
+        float mixer = glyphs.first("Mixer").y();
+        float next = glyphs.first("1752").y();
+        assertTrue(invoice < mixer && mixer < glyphs.first("Hammer").y() && glyphs.first("Hammer").y() < next,
+                "الأصناف بين الفاتورة والفاتورة اللي بعدها");
+        String text = text(detailedStatement(false, 2).toPdf(Paper.A4).toBytes(), 1);
+        assertEquals(mixer, glyphs.first("×").y(), 0.5f, "الكمية × السعر في سطر الصنف");
+        assertEquals(mixer, glyphs.first("=").y(), 0.5f);
+        assertTrue(text.contains("Receipt 90"), "حركة من غير أصناف");
+
+        String roll = text(detailedStatement(false, 1).toPdf(Paper.ROLL_80).toBytes(), 1);
+        assertTrue(roll.contains("In EGP: 25000.00") && roll.contains("Mixer") && roll.contains("Opening balance"), roll);
+    }
+
+    /** الحركة ما بتفضلش في آخر الصفحة وأصنافها في اللي بعدها. */
+    @Test
+    void aLineNeverLeavesItsItemsForTheNextPage() throws Exception {
+        for (int invoices = 12; invoices <= 16; invoices++) {
+            Glyphs glyphs = Glyphs.of(detailedStatement(false, invoices).toPdf(Paper.A5).toBytes());
+            for (int i = 1; i <= invoices; i++) {
+                Glyphs.Glyph line = glyphs.first(String.valueOf(1750 + i));
+                float firstItem = Float.MAX_VALUE;
+                boolean found = false;
+                for (Glyphs.Glyph mixer : glyphs.every("Mixer")) {
+                    if (mixer.page() == line.page() && mixer.y() > line.y() && mixer.y() < firstItem) {
+                        firstItem = mixer.y();
+                        found = true;
+                    }
+                }
+                assertTrue(found, "invoice " + (1750 + i) + " of " + invoices + " has its first item on its page");
+            }
+        }
+    }
+
+    @Test
+    void theStatementBuilderRefusesWhatHasNoLine() {
+        AccountStatement.Builder builder = AccountStatement.builder(false);
+        assertThrows(IllegalStateException.class, () -> builder.detail("Mixer", "1", "5.00", "5.00"));
+        assertThrows(IllegalStateException.class, () -> builder.extras("1"));
+        assertThrows(IllegalArgumentException.class, () -> builder.extraColumns("a", "b", "c"));
+        assertThrows(IllegalArgumentException.class, () -> builder.extraColumns(" "));
+        builder.extraColumns("In EGP").line("d", "x", "1", "", "1");
+        assertThrows(IllegalArgumentException.class, () -> builder.extras("1", "2"));
+        assertThrows(IllegalStateException.class, () -> builder.extraColumns("late"));
     }
 
     @Test
