@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- A ready settings screen for the look of the reports: `ReportLookPane` (`smart-report-fx`) has a control for
+  every part of a `ReportLook` and a live preview of a real page as a report, an invoice or a receipt. (#87)
 - What a report shows as part of the look: `ReportLook.withReportParts(letterhead, title, subtitle)` and
   `withClosingLine(shown, text)`, followed by the new `applyToReport`; `applyTo` stays for invoices, receipts
   and vouchers. `PdfDocument.showLetterhead`, `showTitle` and `showSubtitle` do it for one document. (#86)
