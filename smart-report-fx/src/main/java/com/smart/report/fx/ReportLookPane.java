@@ -162,7 +162,7 @@ public final class ReportLookPane {
         final CheckBox stripes = new CheckBox(texts.stripes());
         final Spinner<Integer> textSize = new Spinner<>(Math.round(ReportLook.MIN_TEXT_SCALE * 100),
                 Math.round(ReportLook.MAX_TEXT_SCALE * 100), 100, 5);
-        final Spinner<Integer> totalsSize = new Spinner<>(0, 24, 0);
+        final Spinner<Integer> totalsSize = new Spinner<>(0, 72, 0);
         final CheckBox compact = new CheckBox(texts.compactRows());
         final ComboBox<PageNumberStyle> numbers = new ComboBox<>();
         final CheckBox printedDate = new CheckBox(texts.printedDate());
@@ -308,7 +308,7 @@ public final class ReportLookPane {
                 grid.setSelected(value.grid());
                 stripes.setSelected(value.stripes());
                 textSize.getValueFactory().setValue(Math.round(value.textScale() * 100));
-                totalsSize.getValueFactory().setValue(Math.round(value.totalsFontSize()));
+                totalsSize.getValueFactory().setValue(shownTotals(value));
                 compact.setSelected(value.compactRows());
                 numbers.setValue(value.pageNumbers());
                 printedDate.setSelected(value.printedDate());
@@ -358,12 +358,16 @@ public final class ReportLookPane {
                 return;
             }
             enable();
+            // القيمة الرقمية اللي المستخدم ما لمسهاش بتفضل بدقتها: حجم 36 أو مسافة 37.5 مم محفوظين ما يتغيروش
+            // لمجرد إن خانتهم بتعرض رقم صحيح أو لها حد.
+            int scale = textSize.getValue();
             int totals = totalsSize.getValue() == null ? 0 : totalsSize.getValue();
-            ReportLook read = ReportLook.DEFAULT
+            int top = topSpace.getValue();
+            ReportLook read = look
                     .withInkSaver(inkSaver.isSelected()).withGrid(grid.isSelected()).withStripes(stripes.isSelected())
-                    .withTextScale(textSize.getValue() / 100f)
+                    .withTextScale(scale == Math.round(look.textScale() * 100) ? look.textScale() : scale / 100f)
                     // أقل من أصغر خط يتقري = زي الصفوف.
-                    .withTotalsFontSize(totals < 6 ? 0 : totals)
+                    .withTotalsFontSize(totals == shownTotals(look) ? look.totalsFontSize() : totals < 6 ? 0 : totals)
                     .withCompactRows(compact.isSelected())
                     .withPageNumbers(numbers.getValue() == null ? PageNumberStyle.WORDS : numbers.getValue())
                     .withPrintedLine(printedDate.isSelected(), printedUser.isSelected())
@@ -371,8 +375,10 @@ public final class ReportLookPane {
                     .withClosingLine(closing.isSelected(), closingText.getText());
             read = colours.getValue() instanceof ColorSet set ? read.withColorSet(set)
                     : read.withBaseColor(rgb(custom.getValue()));
-            if (prePrinted.isSelected()) {
-                read = read.withPrePrinted(topSpace.getValue());
+            if (!prePrinted.isSelected()) {
+                read = read.withPlainPaper();
+            } else if (!look.prePrinted() || top != Math.round(look.prePrintedTopMm())) {
+                read = read.withPrePrinted(top);
             }
             if (read.equals(look)) {
                 return;
@@ -462,6 +468,11 @@ public final class ReportLookPane {
                 return null;
             }
         };
+    }
+
+    /** حجم الإجمالي زي ما خانته بتعرضه: رقم صحيح. */
+    private static int shownTotals(ReportLook look) {
+        return Math.round(look.totalsFontSize());
     }
 
     static Color rgb(int value) {

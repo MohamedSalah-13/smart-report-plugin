@@ -205,6 +205,29 @@ class ReportLookPaneTest {
         assertEquals(screen.last(), ReportLook.decode(screen.last().encode()), "اللي بيتبلّغ بيتحفظ ويتقري");
     }
 
+    /** قيمة محفوظة خانتها ما تعرضهاش بدقتها (حجم 36.5، مسافة 37.5 مم، نسبة 1.123): تغيير اختيار تاني ما يغيّرهاش. */
+    @Test
+    void untouchedNumbersKeepTheirSavedValue() throws Exception {
+        assumeTrue(toolkit, "no JavaFX display");
+        ReportLook saved = ReportLook.DEFAULT.withTotalsFontSize(36.5f).withPrePrinted(37.5f).withTextScale(1.123f);
+        Screen screen = screen(saved);
+        tick(screen, "look-grid", false);
+        assertEquals(saved.withGrid(false), screen.last());
+        tick(screen, "look-compact", true);
+        assertEquals(36.5f, screen.last().totalsFontSize());
+        assertEquals(37.5f, screen.last().prePrintedTopMm());
+        assertEquals(1.123f, screen.last().textScale());
+
+        onFx(() -> {
+            ReportLookPaneTest.<Spinner<Integer>>node(screen.root(), "look-top-space").getValueFactory().setValue(45);
+            ReportLookPaneTest.<Spinner<Integer>>node(screen.root(), "look-totals-size").getValueFactory().setValue(40);
+            return null;
+        });
+        assertEquals(45f, screen.last().prePrintedTopMm(), "اللي اتغيّر بياخد قيمته الجديدة");
+        assertEquals(40f, screen.last().totalsFontSize());
+        assertEquals(1.123f, screen.last().textScale());
+    }
+
     @Test
     void aColourOfTheShopsOwnAndTheDefaultAgain() throws Exception {
         assumeTrue(toolkit, "no JavaFX display");
