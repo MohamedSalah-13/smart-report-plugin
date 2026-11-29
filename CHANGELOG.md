@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2.12.1] - 2026-11-29
 
 ### Fixed
 - A cell indented with leading spaces (an item under its group in a tree report) no longer breaks its first word
