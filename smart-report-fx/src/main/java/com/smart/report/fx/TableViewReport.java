@@ -6,6 +6,7 @@ import com.smart.report.ReportRequest;
 import javafx.beans.value.ObservableValue;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 
 import java.util.ArrayList;
@@ -142,6 +143,9 @@ public final class TableViewReport<S> {
         ReportRequest.Builder<Map<String, Object>> request = ReportRequest.<Map<String, Object>>builder()
                 .title(title).parameters(parameters);
         List<Reader<S>> readers = new ArrayList<>();
+        // صف واحد للخلايا كلها: خلية بتقرا باقي الصف (getTableRow().getItem()) تلاقيه زي ما على الشاشة.
+        TableRow<S> tableRow = new TableRow<>();
+        tableRow.updateTableView(table);
         for (int i = 0; i < printed.size(); i++) {
             TableColumn<S, ?> column = printed.get(i);
             String field = "c" + i;
@@ -155,7 +159,7 @@ public final class TableViewReport<S> {
                 }
             }
             request.addColumn(definition);
-            readers.add(new Reader<>(table, column, field, pattern != null));
+            readers.add(new Reader<>(table, tableRow, column, field, pattern != null));
         }
         if (totalsLabel != null) {
             request.totalsLabel(totalsLabel);
@@ -164,6 +168,7 @@ public final class TableViewReport<S> {
         List<Map<String, Object>> rows = new ArrayList<>(table.getItems().size());
         for (int index = 0; index < table.getItems().size(); index++) {
             Map<String, Object> row = new HashMap<>();
+            tableRow.updateIndex(index);
             for (Reader<S> reader : readers) {
                 row.put(reader.field, reader.read(index));
             }
@@ -175,25 +180,24 @@ public final class TableViewReport<S> {
     /** Reads one column: the number itself for a number column, otherwise the text its cell shows. */
     private static final class Reader<S> {
         final String field;
-        private final TableView<S> table;
         private final TableColumn<S, ?> column;
         private final boolean number;
         /** One cell of the column's own factory, moved from row to row; {@code null} if the factory gave none. */
         private final TableCell<S, ?> cell;
 
-        Reader(TableView<S> table, TableColumn<S, ?> column, String field, boolean number) {
-            this.table = table;
+        Reader(TableView<S> table, TableRow<S> row, TableColumn<S, ?> column, String field, boolean number) {
             this.column = column;
             this.field = field;
             this.number = number;
-            this.cell = cell(table, column);
+            this.cell = cell(table, row, column);
         }
 
-        private static <S, T> TableCell<S, T> cell(TableView<S> table, TableColumn<S, T> column) {
+        private static <S, T> TableCell<S, T> cell(TableView<S> table, TableRow<S> row, TableColumn<S, T> column) {
             TableCell<S, T> made = column.getCellFactory() == null ? null : column.getCellFactory().call(column);
             if (made != null) {
                 made.updateTableColumn(column);
                 made.updateTableView(table);
+                made.updateTableRow(row);
             }
             return made;
         }

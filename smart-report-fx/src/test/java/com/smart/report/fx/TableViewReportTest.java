@@ -229,6 +229,26 @@ class TableViewReportTest {
         assertEquals(List.of("Ahmed", "Mona"), request.data().stream().map(row -> row.get("c0")).toList());
     }
 
+    /** خلية بتقرا باقي الصف من getTableRow().getItem()، زي ما كتير من الشاشات بتعمل: بتلاقي صفها. */
+    @Test
+    void aCellThatReadsItsRowFindsIt() throws Exception {
+        assumeTrue(toolkit, "no JavaFX display");
+        ReportRequest<Map<String, Object>> request = onFx(() -> {
+            Screen screen = screen();
+            screen.name().setCellFactory(column -> new TableCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    Customer customer = getTableRow() == null ? null : getTableRow().getItem();
+                    setText(empty || customer == null ? null : item + " #" + customer.code());
+                }
+            });
+            return TableViewReport.of(screen.table()).request();
+        });
+        assertEquals(List.of("Mona #7", "Ahmed #3", "Zed (closed) #9"),
+                request.data().stream().map(row -> row.get("c0")).toList());
+    }
+
     @Test
     void mistakesAreRefused() throws Exception {
         assumeTrue(toolkit, "no JavaFX display");
