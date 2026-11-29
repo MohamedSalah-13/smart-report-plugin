@@ -939,6 +939,32 @@ holds all of it). Numbers and dates fit in every row, so none shows as `####`.
 If you ask for a type whose module is not on the classpath, a `ReportException` tells you which dependency
 to add.
 
+### A table on the screen (`TableViewReport`)
+
+Most report screens of a desktop program are a JavaFX `TableView`. `TableViewReport` (`smart-report-fx`) turns one
+into the same request, so "print what this table shows" is one call for a PDF and an Excel sheet:
+
+```java
+ReportRequest<Map<String, Object>> request = TableViewReport.of(customersTable)
+        .title("Customer balances")
+        .exclude(actionsColumn)                      // buttons, checkboxes
+        .number(balanceColumn, "#,##0.00")           // a real number: at the end side, numeric in Excel
+        .total(balanceColumn).totalsLabel("Total")
+        .request();                                  // on the JavaFX thread; plain data afterwards
+
+byte[] pdf = ReportService.generate(ReportType.PDF, request);
+byte[] sheet = ReportService.generate(ReportType.EXCEL, request);
+```
+
+- The columns are the visible ones, in the order on the screen, with their headings and widths in the same
+  proportions. A column without a heading (a column of buttons) is left out by itself.
+- The text of a cell is what its cell factory shows, so a date or a status prints as on the screen.
+- A `number` column keeps its value as a number, written with the pattern in the PDF and as the cell format in
+  Excel. Nothing is totalled unless named with `total`: a code or a credit limit is a number too.
+- The rows are the table's items, as the screen sorts and filters them.
+- A row of a report can be a `Map` of field name to value, which is what this gives; your own code can do the
+  same for data that has no class.
+
 ### Totals
 
 Mark the columns to add up with `withTotal()`, and the report gets a totals row under the table:

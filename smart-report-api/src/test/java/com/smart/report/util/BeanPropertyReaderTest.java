@@ -57,6 +57,18 @@ class BeanPropertyReaderTest {
         assertEquals(true, BeanPropertyReader.read(new Base(7, true), "active"));
     }
 
+    /** صف جاهز كخريطة: المفتاح اسم الحقل، والناقص null، حتى لو المفتاح اسم دالة في Map. */
+    @Test
+    void readsAMapByItsKeys() {
+        java.util.Map<String, Object> row = new java.util.HashMap<>();
+        row.put("c0", "Mona");
+        row.put("size", 42);
+        assertEquals("Mona", BeanPropertyReader.read(row, "c0"));
+        assertEquals(42, BeanPropertyReader.read(row, "size"), "المفتاح، مش Map.size()");
+        assertEquals(null, BeanPropertyReader.read(row, "missing"));
+        assertEquals("Mona", BeanPropertyReader.readAsString(row, "c0"));
+    }
+
     @Test
     void readsRecordComponents() {
         assertEquals(3, BeanPropertyReader.read(new Point(3, "a"), "x"));

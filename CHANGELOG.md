@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Added
+- A JavaFX `TableView` as a report: `TableViewReport.of(table)` (`smart-report-fx`) gives one request for a PDF
+  and an Excel sheet with the visible columns in screen order, the text each cell shows, and the rows as the
+  screen sorts and filters them. Number columns and the columns to total are named by the program. A report row
+  can now be a `Map` of field name to value. (#88)
 - A ready settings screen for the look of the reports: `ReportLookPane` (`smart-report-fx`) has a control for
   every part of a `ReportLook` and a live preview of a real page as a report, an invoice or a receipt. (#87)
 - What a report shows as part of the look: `ReportLook.withReportParts(letterhead, title, subtitle)` and
