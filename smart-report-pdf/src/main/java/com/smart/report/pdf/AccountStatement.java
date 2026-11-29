@@ -122,7 +122,12 @@ public final class AccountStatement {
                     }
                 }
                 table.rowAcross(head.toString(), true);
-                table.row(cells[2], cells[3], cells[4]);
+                // زي الصفحة: الحركة ما تفضلش في آخر صفحة لفة طويلة وأصنافها في اللي بعدها.
+                if (line.details().isEmpty()) {
+                    table.row(cells[2], cells[3], cells[4]);
+                } else {
+                    table.rowJoinedToNext(cells[2], cells[3], cells[4]);
+                }
                 rows += 2;
                 for (String detail : line.details()) {
                     table.rowAcross(detail, false);
