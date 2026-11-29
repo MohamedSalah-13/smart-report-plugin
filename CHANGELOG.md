@@ -7,6 +7,8 @@
   its amounts. Before, they were wrapped into the width of the first amount column.
 
 ### Added
+- A ready statement of figures in lines, `FinancialStatement`: section headings, rows, subtotals and a result,
+  with one to three amount columns, for a profit and loss statement or a cash summary. (#91)
 - A wider account statement: the opening balance as the first row (`opening`), up to two extra amount columns
   (`extraColumns`, `extras`), and the items of a document under its line (`detail`). (#90)
 - The ready invoice takes a discount per line (`InvoiceLine.withDiscount`: a column on a page, a line under the
