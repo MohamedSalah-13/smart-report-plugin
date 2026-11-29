@@ -433,6 +433,9 @@ PdfDocument invoice = PdfDocument.rtl(Paper.A4)
 - `attach(name, bytes, mimeType)` بيحط ملف جوّه الـ PDF: القارئ بيعرضه في قائمة المرفقات، ومع PDF/A-3 بيبقى مرتبط
   بالمستند. و`attach(name, bytes, mimeType, Relationship.ALTERNATIVE)` لعلاقة تانية (`SOURCE` و`DATA` و`ALTERNATIVE`
   و`SUPPLEMENT` و`UNSPECIFIED`).
+- `PdfBatch` من فواتير PDF/A-3 (فواتير اليوم في ملف واحد) بيطلع هو كمان PDF/A-3B، وXML كل فاتورة مرتبط بالملف.
+  ولو مستندين فيهم مرفق بنفس الاسم، الاتنين بيفضلوا: التاني بياخد رقم مستنده (`invoice-2.xml`). ومستندات الدفعة
+  لازم تبقى كلها `pdfA3` أو ولا واحد.
 
 ### باركود (Code 128)
 

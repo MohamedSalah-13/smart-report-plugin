@@ -77,6 +77,10 @@ class PdfA3Test {
 
     /** فاتورة عربية فيها كل حاجة: ترويسة، جدول، ملخص، QR، باركود، ختم شفاف، علامة مائية، و XML مرفق. */
     private static PdfDocument invoice() throws Exception {
+        return invoice(XML);
+    }
+
+    private static PdfDocument invoice(byte[] xml) throws Exception {
         String qr = ZatcaQr.payload("مؤسسة الهدى", "310122393500003", Instant.parse("2026-11-28T10:30:00Z"),
                 new BigDecimal("1150.00"), new BigDecimal("150.00"));
         return PdfDocument.rtl(Paper.A4)
@@ -90,7 +94,7 @@ class PdfA3Test {
                 .barcode("INV-1751")
                 .image(stamp(), 25, Align.END)
                 .watermark("صورة")
-                .attach("invoice.xml", XML, "application/xml")
+                .attach("invoice.xml", xml, "application/xml")
                 .pdfA3(true);
     }
 
@@ -167,6 +171,62 @@ class PdfA3Test {
         assertThrows(IllegalArgumentException.class, () -> document.attach("a/b.xml", XML, "application/xml"));
         assertThrows(IllegalArgumentException.class, () -> document.attach("c.xml", XML, "xml"));
         assertThrows(NullPointerException.class, () -> document.attach("c.xml", null, "application/xml"));
+    }
+
+    /** فواتير اليوم في ملف واحد: الدفعة نفسها PDF/A-3B، وكل XML مرتبط بالملف، والاسم المكرر بياخد رقم مستنده. */
+    @Test
+    void aBatchOfPdfA3InvoicesIsValidPdfA3b() throws Exception {
+        byte[] other = "<Invoice><ID>INV-1752</ID></Invoice>".getBytes(StandardCharsets.UTF_8);
+        byte[] pdf = PdfBatch.of(invoice(), invoice(other), invoice()).toBytes();
+
+        ValidationResult result = validate(pdf);
+        assertTrue(result.isCompliant(), failures(result));
+        try (PDDocument document = Loader.loadPDF(pdf)) {
+            Map<String, PDComplexFileSpecification> files =
+                    document.getDocumentCatalog().getNames().getEmbeddedFiles().getNames();
+            assertEquals(java.util.Set.of("invoice.xml", "invoice-2.xml", "invoice-3.xml"), files.keySet());
+            assertArrayEquals(XML, files.get("invoice.xml").getEmbeddedFile().toByteArray());
+            assertArrayEquals(other, files.get("invoice-2.xml").getEmbeddedFile().toByteArray());
+            COSArray associated = (COSArray) document.getDocumentCatalog().getCOSObject()
+                    .getDictionaryObject(COSName.getPDFName("AF"));
+            assertEquals(3, associated.size());
+            assertEquals(1, document.getDocumentCatalog().getOutputIntents().size());
+            assertEquals(3, document.getNumberOfPages(), "one page per invoice");
+        }
+    }
+
+    @Test
+    void aBatchMixingPdfA3AndPlainDocumentsIsRefused() throws Exception {
+        PdfBatch batch = PdfBatch.of(invoice(), invoice().pdfA3(false));
+        com.smart.report.ReportException error = assertThrows(com.smart.report.ReportException.class,
+                batch::toBytes);
+        assertTrue(error.getMessage().contains("document 2 is not"), error.getMessage());
+    }
+
+    /** دفعة عادية بمرفقات: كل المرفقات فيها، ومن غير ملف ألوان ولا XMP. */
+    @Test
+    void aPlainBatchKeepsEveryAttachment() throws Exception {
+        PdfDocument a = PdfDocument.ltr(Paper.A4).title("A").attach("data.csv", XML, "text/csv");
+        PdfDocument b = PdfDocument.ltr(Paper.A4).title("B").attach("data.csv", XML, "text/csv");
+        PdfDocument c = PdfDocument.ltr(Paper.A4).title("C");
+        try (PDDocument document = Loader.loadPDF(PdfBatch.of(a, b, c).toBytes())) {
+            assertEquals(java.util.Set.of("data.csv", "data-2.csv"),
+                    document.getDocumentCatalog().getNames().getEmbeddedFiles().getNames().keySet());
+            assertTrue(document.getDocumentCatalog().getOutputIntents().isEmpty());
+            assertNull(document.getDocumentCatalog().getMetadata());
+        }
+        try (PDDocument document = Loader.loadPDF(PdfBatch.of(c, PdfDocument.ltr(Paper.A4).title("D")).toBytes())) {
+            assertNull(document.getDocumentCatalog().getNames());
+        }
+    }
+
+    @Test
+    void aRepeatedNameGetsItsDocumentNumber() {
+        java.util.Set<String> used = new java.util.HashSet<>(java.util.Set.of("invoice.xml", "invoice-3.xml"));
+        assertEquals("invoice-2.xml", PdfArchive.numbered("invoice.xml", 2, used));
+        assertEquals("invoice-3-2.xml", PdfArchive.numbered("invoice.xml", 3, used));
+        assertEquals("README-4", PdfArchive.numbered("README", 4, used));
+        assertEquals(".env-5", PdfArchive.numbered(".env", 5, used));
     }
 
     @Test

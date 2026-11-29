@@ -232,7 +232,9 @@ What each part is:
   Arabic keyboard layout turns a scanned Latin letter into an Arabic one. Store nothing: compute it again on reprint.
 - **An archivable invoice** (from `v2.11.0`): `.attach("invoice.xml", signedXmlBytes, "application/xml")` puts
   the e-invoice XML inside the PDF, and `.pdfA3(true)` writes PDF/A-3B (it passes veraPDF). Use both when the
-  program must keep the invoice file for years; do not build PDF/A with another library.
+  program must keep the invoice file for years; do not build PDF/A with another library. A `PdfBatch` of such
+  invoices is PDF/A-3B too (from `v2.11.2`); the batch must be all `pdfA3` or none, and a repeated attachment
+  name gets its document number (`invoice-2.xml`).
 - **The Saudi simplified tax invoice QR** (ZATCA e-invoicing, phase 1) - when the program issues invoices in
   Saudi Arabia, the receipt or invoice ends with this code:
 
