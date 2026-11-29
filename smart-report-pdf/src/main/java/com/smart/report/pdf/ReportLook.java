@@ -359,6 +359,33 @@ public final class ReportLook {
     }
 
     /**
+     * A sample report in this look, for the live preview of what a report shows ({@link #withReportParts},
+     * {@link #withClosingLine}): a letterhead, a title, the period under it, a table with a total and the program's
+     * closing sentence, through {@link #applyToReport}. {@link #sample} is the same for an invoice, which these
+     * choices do not touch.
+     */
+    public PdfDocument sampleReport(Paper paper, boolean rightToLeft, String user) {
+        PdfDocument document = rightToLeft ? PdfDocument.rtl(paper) : PdfDocument.ltr(paper);
+        PdfTable table = PdfTable.create()
+                .column(rightToLeft ? "العميل" : "Customer", 3)
+                .column(rightToLeft ? "الفواتير" : "Invoices", 1, Align.END)
+                .column(rightToLeft ? "القيمة" : "Amount", 2, Align.END);
+        int rows = paper.roll() ? 4 : 45;
+        for (int i = 1; i <= rows; i++) {
+            table.row((rightToLeft ? "عميل " : "Customer ") + i, String.valueOf(i % 7 + 1),
+                    String.format(Locale.ROOT, "%,.2f", 310.25 * i));
+        }
+        table.totals(rightToLeft ? "الإجمالى" : "Total", "", "12,345.00");
+        document.letterhead(rightToLeft ? "اسم المحل" : "Shop name", rightToLeft ? "العنوان والتليفون" : "Address, phone")
+                .title(rightToLeft ? "تقرير المبيعات" : "Sales report")
+                .subtitle(rightToLeft ? "من 2026-11-01 إلى 2026-11-30" : "From 2026-11-01 to 2026-11-30")
+                .table(table)
+                .footer(rightToLeft ? "تم إنشاء هذا التقرير بواسطة البرنامج" : "This report was made by the program")
+                .pageNumbers(paper.roll() ? PageNumbers.NONE : PageNumbers.ALWAYS);
+        return applyToReport(document, user);
+    }
+
+    /**
      * The look as one line of text:
      * {@code colors=navy;ink=false;grid=true;stripes=false;numbers=slash;date=true;user=true;...}.
      */

@@ -591,7 +591,8 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // a live 
   chose a report shows: `withReportParts(letterhead, title, subtitle)` leaves a part out although the program
   added it, and `withClosingLine(shown, "Thank you")` switches the closing line off or replaces the program's
   sentence with the shop's. Invoices, receipts and vouchers keep `applyTo`, so their title and letterhead are
-  never hidden. One document: `showLetterhead(false)`, `showTitle(false)`, `showSubtitle(false)`.
+  never hidden. `look.sampleReport(paper, rtl, user)` previews these choices live, as `sample` does for an invoice.
+  One document: `showLetterhead(false)`, `showTitle(false)`, `showSubtitle(false)`.
 - `withCompactRows(true)` tightens the table rows (less space between lines and around the text) without
   changing the font: a 300-row list takes 7 pages of A4 instead of 9. For long statements and item lists;
   `PdfDocument.compactRows(true)` does it for one document.

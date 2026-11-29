@@ -214,6 +214,20 @@ class ReportLookTest {
         assertTrue(text(report().showTitle(false).showLetterhead(false).toBytes()).contains("From 2026-11-01"));
     }
 
+    /** عينة التقرير للمعاينة الحية بتتبع اختيارات التقرير، وعينة الفاتورة لأ. */
+    @Test
+    void theReportSampleFollowsTheReportChoices() throws Exception {
+        String all = text(ReportLook.DEFAULT.sampleReport(Paper.A4, false, null).toBytes());
+        assertTrue(all.contains("Shop name") && all.contains("Sales report") && all.contains("From 2026-11-01")
+                && all.contains("made by the program"), all);
+        ReportLook chosen = ReportLook.DEFAULT.withReportParts(false, false, false).withClosingLine(true, "Thank you");
+        String shown = text(chosen.sampleReport(Paper.A4, false, null).toBytes());
+        assertFalse(shown.contains("Shop name") || shown.contains("Sales report") || shown.contains("From 2026"), shown);
+        assertTrue(shown.contains("Thank you") && shown.contains("Customer 1"), shown);
+        assertTrue(text(chosen.sample(Paper.A4, false, null).toBytes()).contains("Shop name"), "الفاتورة زي ما هي");
+        assertTrue(pages(chosen.sampleReport(Paper.ROLL_80, true, "أحمد").toBytes()) == 1);
+    }
+
     @Test
     void theReportPartsAreStoredOnlyWhenChanged() {
         assertFalse(ReportLook.DEFAULT.encode().matches(".*(rletterhead|rtitle|rsubtitle|closing).*"));
