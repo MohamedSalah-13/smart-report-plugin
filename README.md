@@ -170,6 +170,21 @@ Voucher.builder(true) /* .title("سند قبض"), .party, .amount, .amountInWord
   `extraColumns("In EGP")` adds up to two amount columns after the balance, filled per line with `extras(...)`;
   and `detail(item, quantity, price, total)` after a line writes that document's items under it, in a softer
   colour, for a statement "with items". A line never stays at the foot of a page with its items on the next.
+- A statement of figures in lines (v2.12.0), for a profit and loss statement or a cash summary: a section
+  `heading` stays with its first line, a `subtotal` never lands alone at the top of a page, and the `result` has a
+  thick line above it and a double line below. Negative amounts are red. A line with the wrong number of amounts
+  is refused with its label, because a missing amount would shift every later figure one column.
+
+  ```java
+  FinancialStatement.builder(true)
+          .title("قائمة الدخل").subtitle("من 2026-01-01 إلى 2026-11-30")
+          .columns("البيان", "هذه الفترة", "الفترة السابقة")      // one to three amount columns
+          .heading("الإيرادات")
+          .row("المبيعات", "120,000.00", "98,000.00")
+          .subtotal("صافي المبيعات", "118,000.00", "96,500.00")
+          .result("صافي الربح", "106,000.00", "84,500.00")
+          .build().toPdf(Paper.A4);
+  ```
 - Each returns a `PdfDocument`, so a watermark, a `ReportLook` or `pdfA3` can still be added before `toBytes()`.
   Column headings follow the language and can be changed (`headers(...)`).
 

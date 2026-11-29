@@ -151,6 +151,10 @@ What each part is:
   The statement, from `v2.12.0`, takes `.opening(label, balance)`, up to two `.extraColumns(...)` with
   `.extras(...)` per line (a foreign-currency party's value in the books' currency), and `.detail(item, qty,
   price, total)` after a line for a statement with items.
+- **A profit and loss statement, a cash summary, any statement of figures in lines** (from `v2.12.0`):
+  `FinancialStatement.builder(rtl).title(...).columns(labelHeading, amountHeadings...)` then `.heading(label)`,
+  `.row(label, amounts...)`, `.subtotal(label, amounts...)`, `.result(label, amounts...)` and `.build()
+  .toPdf(paper)`. Every amount is passed formatted; do not build it from a table with bold cells.
 - **Negative amounts in red / a bold cell** (from `v2.11.0`): `table.negativeInRed(balanceColumn)` on a
   statement, or `table.cellStyle((row, column, text) -> ... ? CellStyle.bold() : CellStyle.PLAIN)`; the generic
   report takes `.parameter(PdfReportProvider.NEGATIVE_IN_RED, true)`. Do not prefix numbers with symbols to
