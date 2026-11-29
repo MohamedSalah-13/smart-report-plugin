@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2.12.0] - 2026-11-29
 
 ### Fixed
 - The generic PDF and Excel reports no longer need the `java.sql` module. They named the JDBC date types in

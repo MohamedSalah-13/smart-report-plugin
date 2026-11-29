@@ -60,7 +60,9 @@ title starts or ends with an apostrophe, `v2.9.1`; `watermark` and subtotals by 
 print settings and `PdfPreview.print`, ready-made
 documents, labels and EAN-13, `printerDpi`, PDF/A-3, `ReportLook`, cell styles, body images, Arabic-Indic digits,
 page ranges and duplex, the cash drawer, `ofPdf`, `DocumentCode`, `SymbolImage` and the new `AmountInWords`
-currencies, `v2.11.0`. A program on an older tag that needs one of these
+currencies, `v2.11.0`; text size, an own colour, compact rows and report parts in the look, `ReportLookPane`,
+`PrintersPane` and the drawer setting, `TableViewReport`, the line discount, `FinancialStatement`, `ShiftReport`,
+the wider statement and the module path, `v2.12.0`. A program on an older tag that needs one of these
 moves to the newest tag.
 
 ```xml
@@ -84,13 +86,13 @@ moves to the newest tag.
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v2.11.2</version>
+    <version>v2.12.0</version>
 </dependency>
 <!-- Only for a JavaFX program that wants the preview window. JavaFX itself is the program's own. -->
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-fx</artifactId>
-    <version>v2.11.2</version>
+    <version>v2.12.0</version>
 </dependency>
 ```
 

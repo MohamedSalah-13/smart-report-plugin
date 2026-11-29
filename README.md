@@ -15,6 +15,16 @@ A Java library for reports and printing, added to any project as a dependency:
 
 ## What's New
 
+### 2.12.0
+
+- **New:** the look of the reports goes further: larger or smaller text as one setting, a colour of the shop's own, compact rows, and what a report shows; with a ready settings screen that previews a real page. See [Style](#style-pdfstyle).
+- **New:** print a JavaFX table as it is on the screen, as a PDF and an Excel sheet, in one call. See [A table on the screen](#a-table-on-the-screen-tableviewreport).
+- **New:** more ready documents: a discount per line and signatures on the invoice, a quotation, a wider account statement with items, a statement of figures in lines, and a shift report on a roll. See [Ready-made documents](#ready-made-documents-invoice-receipt-statement-voucher).
+- **New:** a ready printers screen with a test page, and the cash drawer as a setting. See [Print settings per kind of document](#print-settings-per-kind-of-document-printsettings).
+- **New:** the library is checked on the module path and on JavaFX 25; what a program with a `module-info` must require is in [On the module path](#on-the-module-path).
+- **Changed:** the account statement on a roll writes each movement's date and description across the whole roll.
+- **Fixed:** the generic PDF and Excel reports no longer need the `java.sql` module.
+
 ### 2.11.2
 
 - **Fixed:** a `PdfBatch` of PDF/A-3 invoices is a valid PDF/A-3B file, with every invoice's XML in it. See [An archivable invoice](#an-archivable-invoice-pdfa-3-with-the-e-invoice-xml-pdfa3-attach).
@@ -81,7 +91,7 @@ The library is served by [JitPack](https://jitpack.io) straight from the reposit
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v2.11.2</version>
+    <version>v2.12.0</version>
 </dependency>
 ```
 
