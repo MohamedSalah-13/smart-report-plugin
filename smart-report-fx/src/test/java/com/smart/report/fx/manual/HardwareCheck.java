@@ -287,8 +287,12 @@ public final class HardwareCheck {
             skip(check, "no receipt printer chosen");
             return;
         }
+        // At a till the receipt must leave within a moment of the sale: the time to build it and hand both copies to
+        // the printer's queue goes into the report (the paper itself comes out after that).
+        long start = System.nanoTime();
         byte[] pdf = invoice(true).toPdf(roll, InvoiceLayout.MODERN).toBytes();
         output.print(pdf, thermal, roll, PrintOptions.copies(2), "receipt-two-copies");
+        long millis = (System.nanoTime() - start) / 1_000_000;
         // Two questions, not one: «no» to "two receipts, cut apart?" did not say which part failed.
         String count = ask("How many receipts came out? (a number; empty = skip)").strip();
         if (count.isEmpty()) {
@@ -303,7 +307,7 @@ public final class HardwareCheck {
             String more = ask("Anything else to note? (one line, empty = no)");
             note = more.isBlank() ? note : note + "; " + more.strip();
         }
-        results.add(new Result(check, ok ? "pass" : "fail", note));
+        results.add(new Result(check, ok ? "pass" : "fail", note + "; built and queued in " + millis + " ms"));
     }
 
     private void scanner(String check) throws ReportException {

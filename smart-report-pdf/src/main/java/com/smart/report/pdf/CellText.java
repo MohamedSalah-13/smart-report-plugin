@@ -121,10 +121,10 @@ final class CellText {
      */
     private static TemporalAccessor temporal(Object value) {
         return switch (value) {
-            // أنواع java.sql بترث java.util.Date، وtoInstant() فيها بترمي: لازم تتفحص قبلها.
-            case java.sql.Date date -> date.toLocalDate();
-            case java.sql.Time time -> time.toLocalTime();
-            case java.sql.Timestamp timestamp -> timestamp.toLocalDateTime();
+            // أنواع java.sql بترث java.util.Date، وtoInstant() فيها بترمي: لازم تتفحص قبلها. وبالاسم، عشان
+            // برنامج على module path من غير java.sql ما يقعش (SqlTemporal).
+            case Date date when com.smart.report.util.SqlTemporal.of(date) != null ->
+                    com.smart.report.util.SqlTemporal.of(date);
             case Date date -> date.toInstant().atZone(ZoneId.systemDefault());
             case Calendar calendar -> calendar.toInstant().atZone(calendar.getTimeZone().toZoneId());
             case Instant instant -> instant.atZone(ZoneId.systemDefault());

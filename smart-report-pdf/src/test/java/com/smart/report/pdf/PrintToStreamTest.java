@@ -375,10 +375,10 @@ class PrintToStreamTest {
      * طابعة PostScript اللي Java جاية بيها، بتكتب في stream، وبتسجّل المهمة اللي وصلتها قبل ما تكتبها:
      * المستند والطلبات. كل الباقي بيتحوّل لها زي ما هو.
      */
-    private static final class RecordingService extends StreamPrintService {
+    static final class RecordingService extends StreamPrintService {
 
         private final StreamPrintService postScript;
-        private Doc doc;
+        Doc doc;
         private PrintRequestAttributeSet attributes;
         private final List<PrintRequestAttributeSet> everyJob = new ArrayList<>();
         private int jobs;

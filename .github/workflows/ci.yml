@@ -89,6 +89,25 @@ jobs:
           -Daether.connector.http.retryHandler.count=6
           -Daether.connector.http.retryHandler.interval=10000
 
+      # A program with a module-info loads the jars as modules, which no unit test does: a small modular program
+      # is compiled and run against them, with nothing on the class path. After the install above.
+      - name: On the module path
+        if: runner.os == 'Linux' && matrix.java == '21'
+        shell: bash
+        run: bash .github/scripts/module-path-check.sh
+
+      # The jars are built with JavaFX 21; a program on a newer JDK brings JavaFX 25, which needs Java 23 or later.
+      # Only the fx tests run: the pattern matches no test in the modules built with it.
+      - name: JavaFX 25
+        if: matrix.java == '25'
+        shell: bash
+        run: >-
+          ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} ./mvnw -B -ntp -pl smart-report-fx -am verify
+          -Djavafx.version=25.0.1 -Dtest='com/smart/report/fx/*Test' -Dsurefire.failIfNoSpecifiedTests=false
+          -Djapicmp.skip=true -Dmaven.javadoc.skip=true
+          -Daether.connector.http.retryHandler.count=6
+          -Daether.connector.http.retryHandler.interval=10000
+
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v7

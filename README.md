@@ -91,6 +91,27 @@ Built with Java 21. The `smart-report-fx` module exists from `v2.1.0`.
 > The library uses `slf4j-api` only (no implementation), so to see its logs add a backend of your choice
 > (logback, slf4j-simple, ...) to your project.
 
+### On the module path
+
+A program with a `module-info` of its own can use the library (v2.12.0 is the first version checked this way).
+The jars are automatic modules, named `com.smart.report.api`, `.pdf`, `.fx`, `.excel` and `.jasper`:
+
+```java
+module my.program {
+    requires com.smart.report.api;
+    requires com.smart.report.pdf;
+    requires com.smart.report.fx;            // with javafx.controls, if you use the preview and the panes
+    requires java.desktop;                   // a page as an image, printing
+    requires org.apache.commons.logging;     // PDFBox logs through it
+    requires org.slf4j;                      // the library logs through it
+}
+```
+
+The last two lines are needed because an automatic module cannot say what it requires: Commons Logging and
+SLF4J have real module descriptors, and Java loads such a module only when some `module-info` names it. Without
+them the first document fails with `NoClassDefFoundError: org/apache/commons/logging/LogFactory`. `java.sql` is
+not needed unless your own code uses it.
+
 ## PDF document (`PdfDocument`)
 
 The document is built part by part, in the order the parts will appear:
@@ -1177,6 +1198,13 @@ Each module also builds a sources jar and a javadoc jar (v2.11.0), so an IDE sho
 What the tests cannot check (a real thermal printer cutting between copies, a cash drawer, a barcode read by a
 scanner, labels on real label paper) has a guided check to run by hand on your own devices:
 [docs/HARDWARE-CHECK.md](docs/HARDWARE-CHECK.md).
+
+CI also runs the library the way a modular program loads it ([module-path-check.sh](.github/scripts/module-path-check.sh):
+a small program with a `module-info`, every jar on the module path), and the JavaFX tests once more on JavaFX 25.
+`ReceiptPrintTimeTest` measures how long a receipt takes to reach the print service and writes the numbers to
+`smart-report-pdf/target/receipt-print-time.txt`: on a developer's laptop, a 10-line receipt on an 80 mm roll is
+built and handed over in about 65 ms and a 60-line one in about 180 ms, after about 130 and 250 ms for the first
+one. What the printer and its driver add is measured by the hardware check on your own device.
 
 The PDF tests read the **positions** of the drawn glyphs, not only the extracted text: direction faults
 (a column on the wrong side, a total under another column, the end of a sentence on the first line) do not

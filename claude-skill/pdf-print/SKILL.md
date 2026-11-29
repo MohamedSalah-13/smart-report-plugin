@@ -450,6 +450,11 @@ here and are the user's: printing on the real printer, on the real paper (A5 esp
 about trays), and the packaged program. If the project keeps a status file, record there that the new page
 has not been on a real printer yet; the old one usually had.
 
+If the program has a `module-info.java` (from `v2.12.0`), add `requires com.smart.report.api;`,
+`requires com.smart.report.pdf;` (and `.fx`), `requires java.desktop;`, and also
+`requires org.apache.commons.logging;` and `requires org.slf4j;`: the library's jars are automatic modules and
+cannot require those two themselves, and without them the first document fails with `NoClassDefFoundError`.
+
 ## Variants
 
 - **Print or export a JavaFX `TableView` as it is on the screen** (from `v2.12.0`): do not walk the columns by

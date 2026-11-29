@@ -101,6 +101,8 @@ class HardwareCheckTest {
     void twoCutReceiptsPass(@TempDir Path folder) throws Exception {
         Run run = run(folder, List.of("", "3", "80", "203", "b", "2", "y", "q"));
         assertTrue(run.report().contains("two copies of a receipt | pass | 2 receipt(s), cut apart"), run.report());
+        assertTrue(run.report().matches("(?s).*2 receipt\\(s\\), cut apart; built and queued in \\d+ ms.*"),
+                "الزمن في التقرير: " + run.report());
         assertTrue(run.report().contains("Office printer: none"), run.report());
     }
 
