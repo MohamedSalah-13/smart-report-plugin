@@ -435,6 +435,11 @@ has not been on a real printer yet; the old one usually had.
 
 ## Variants
 
+- **Print or export a JavaFX `TableView` as it is on the screen** (from `v2.12.0`): do not walk the columns by
+  hand. `TableViewReport.of(table).title(...).exclude(buttonsColumn).number(amountColumn, "#,##0.00")
+  .total(amountColumn).totalsLabel(...).request()` on the JavaFX thread gives a `ReportRequest` for
+  `ReportService.generate(ReportType.PDF | EXCEL, request)`: visible columns in screen order, the text each cell
+  shows, numbers kept numeric, and only the named columns totalled.
 - **A plain list, no layout to design** - a table of objects straight to a file:
 
   ```java

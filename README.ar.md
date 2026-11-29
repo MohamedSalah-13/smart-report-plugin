@@ -1031,6 +1031,36 @@ ReportService.generateToFile(ReportType.PDF, request, Path.of("employees.pdf"));
 
 لو طلبت نوعًا وحدته مش على الـ classpath، `ReportException` بتقول لك تضيف أنهي dependency.
 
+### جدول على الشاشة (`TableViewReport`)
+
+أغلب شاشات التقارير في برنامج سطح المكتب `TableView`. `TableViewReport` (`smart-report-fx`) بيحوّله لنفس الطلب،
+فـ«اطبع اللي الجدول ده عارضه» نداء واحد لـ PDF ولـ Excel:
+
+<div dir="ltr">
+
+```java
+ReportRequest<Map<String, Object>> request = TableViewReport.of(customersTable)
+        .title("أرصدة العملاء")
+        .exclude(actionsColumn)                      // buttons, checkboxes
+        .number(balanceColumn, "#,##0.00")           // a real number: at the end side, numeric in Excel
+        .total(balanceColumn).totalsLabel("الإجمالى")
+        .request();                                  // on the JavaFX thread; plain data afterwards
+
+byte[] pdf = ReportService.generate(ReportType.PDF, request);
+byte[] sheet = ReportService.generate(ReportType.EXCEL, request);
+```
+
+</div>
+
+- الأعمدة هي الظاهرة، بترتيبها على الشاشة، بعناوينها وعرضها بنفس النسب. والعمود اللي من غير عنوان (عمود أزرار)
+  بيتشال لوحده.
+- نص الخلية هو اللي الـ cell factory بتاعها بيعرضه، فالتاريخ أو الحالة بيتطبعوا زي الشاشة.
+- عمود `number` بيفضل رقم: بيتكتب بالنمط في الـ PDF، وكتنسيق خلية في Excel. ومفيش حاجة بتتجمع إلا اللي تتسمّى
+  بـ `total`: الكود وحد الائتمان أرقام برضه.
+- الصفوف هي عناصر الجدول زي ما الشاشة مرتباها ومفلتراها.
+- وصف التقرير ممكن يبقى `Map` من اسم الحقل لقيمته، وده اللي بيطلع من هنا؛ وكودك يقدر يعمل نفس الشيء لبيانات
+  مالهاش صنف.
+
 ### الإجمالي
 
 علّم الأعمدة اللي تتجمع بـ `withTotal()`، والتقرير بياخد صف إجمالي تحت الجدول:

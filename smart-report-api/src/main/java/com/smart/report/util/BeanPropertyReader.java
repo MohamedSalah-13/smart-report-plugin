@@ -19,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Reads a field value from any Java object by name only, without the need for a special interface.
  * It tries getX(), then isX() (for booleans), then x() (for record components), and finally the field
  * itself, searching the class and all its superclasses.
+ * A {@link Map} is a row of its own: the field name is its key, and a missing key reads as {@code null}.
  *
  * <p>The accessor is resolved once per (class, field name) and cached, so a report with 50,000 rows
  * does not do a reflection lookup for every cell. The cache is built on {@link ClassValue}, so it is
@@ -47,6 +48,11 @@ public final class BeanPropertyReader {
         }
         if (fieldName == null || fieldName.isBlank()) {
             throw new IllegalArgumentException("fieldName is required.");
+        }
+
+        // صف جاهز كخريطة (اسم الحقل ← قيمته): جدول شاشة اتقرا مثلًا. المفتاح الناقص قيمته null.
+        if (bean instanceof Map<?, ?> row) {
+            return row.get(fieldName);
         }
 
         Class<?> type = bean.getClass();
