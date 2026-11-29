@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- A cell indented with leading spaces (an item under its group in a tree report) no longer breaks its first word
+  in two: the column is now as wide as the word with its indent. Before, a code such as `owala-5250` came out as
+  `owala-525` with `0` under it when its column was at its narrowest. A wrapped indented cell keeps the indent on
+  every line; it was dropped from all of them.
+
 ## [2.12.0] - 2026-11-29
 
 ### Fixed
