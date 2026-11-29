@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Larger or smaller text as one setting: `ReportLook.withTextScale(factor)` (0.7 to 1.6) is stored with the look
+  and applies to every document, on a page and on a roll, the ready invoice, receipt, statement and voucher
+  included. `PdfDocument.textScale(factor)` sets it for one document. (#84)
+
 ## [2.11.2] - 2026-11-29
 
 ### Fixed
