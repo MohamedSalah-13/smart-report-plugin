@@ -151,6 +151,10 @@ What each part is:
   The statement, from `v2.12.0`, takes `.opening(label, balance)`, up to two `.extraColumns(...)` with
   `.extras(...)` per line (a foreign-currency party's value in the books' currency), and `.detail(item, qty,
   price, total)` after a line for a statement with items.
+- **A quotation** (from `v2.12.0`): `Invoice.builder(rtl).title("عرض سعر")...validity(text).terms(text)`, with its
+  own `DocumentCode` type digit. **A shift X/Z report on a roll** (from `v2.12.0`):
+  `ShiftReport.builder(rtl).title(...).field(label, value)...section(heading).line(label, value).total(label,
+  value).notes(text).signatures(...).build().toPdf(Paper.ROLL_80)`. Do not keep a Jasper template for it.
 - **A profit and loss statement, a cash summary, any statement of figures in lines** (from `v2.12.0`):
   `FinancialStatement.builder(rtl).title(...).columns(labelHeading, amountHeadings...)` then `.heading(label)`,
   `.row(label, amounts...)`, `.subtotal(label, amounts...)`, `.result(label, amounts...)` and `.build()

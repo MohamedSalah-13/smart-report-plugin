@@ -59,6 +59,12 @@ public final class InvoicePdf {
         if (!invoice.amountInWords().isBlank()) {
             document.text(invoice.amountInWords());
         }
+        if (!invoice.validity().isBlank()) {
+            document.text(invoice.validity());
+        }
+        if (!invoice.terms().isBlank()) {
+            document.text(invoice.terms());
+        }
         if (!invoice.notes().isBlank()) {
             document.text(invoice.notes());
         }

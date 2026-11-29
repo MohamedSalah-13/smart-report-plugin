@@ -170,6 +170,12 @@ Voucher.builder(true) /* .title("سند قبض"), .party, .amount, .amountInWord
   `extraColumns("In EGP")` adds up to two amount columns after the balance, filled per line with `extras(...)`;
   and `detail(item, quantity, price, total)` after a line writes that document's items under it, in a softer
   colour, for a statement "with items". A line never stays at the foot of a page with its items on the next.
+- A quotation is the invoice model with its own title and two more calls (v2.12.0): `validity("Valid until
+  2026-12-06")` and `terms(...)`, printed under the totals. Give it its own type digit in `DocumentCode`, so a
+  scanned quotation is not taken for an invoice.
+- `ShiftReport` (v2.12.0) is what a cashier prints at the end of a shift, on an 80 or 58 mm roll: `field` lines
+  for who and when, then `section`, `line` and `total` for the figures, `notes`, and `signatures` for a Z report.
+  Each value is at the end of its own line, so a date after an Arabic label keeps its order.
 - A statement of figures in lines (v2.12.0), for a profit and loss statement or a cash summary: a section
   `heading` stays with its first line, a `subtotal` never lands alone at the top of a page, and the `result` has a
   thick line above it and a double line below. Negative amounts are red. A line with the wrong number of amounts
