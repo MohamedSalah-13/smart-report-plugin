@@ -28,7 +28,7 @@ public final class ReportLook {
 
     /** The library's look with no choices made: grey, grid, «صفحة 1 من 3» ("page 1 of 3"), plain white paper. */
     public static final ReportLook DEFAULT = new ReportLook(ColorSet.GREY, false, true, false,
-            PageNumberStyle.WORDS, false, false, -1, 0, 1, -1);
+            PageNumberStyle.WORDS, false, false, -1, 0, 1, -1, false);
 
     /** The smallest text factor: {@value}. */
     public static final float MIN_TEXT_SCALE = 0.7f;
@@ -48,10 +48,11 @@ public final class ReportLook {
     private final float textScale;
     /** The program's own colour as 0xRRGGBB, or negative = the colour set. */
     private final int baseColor;
+    private final boolean compactRows;
 
     private ReportLook(ColorSet colors, boolean inkSaver, boolean grid, boolean stripes, PageNumberStyle pageNumbers,
                        boolean printedDate, boolean printedUser, float prePrintedTopMm, float totalsFontSize,
-                       float textScale, int baseColor) {
+                       float textScale, int baseColor, boolean compactRows) {
         Objects.requireNonNull(colors, "colors");
         // مع لون البرنامج المجموعة مش مستخدمة ومش بتتحفظ، فبترجع الافتراضية: الشكل يساوي نفسه بعد الحفظ والقراءة.
         this.colors = baseColor >= 0 ? ColorSet.GREY : colors;
@@ -75,12 +76,13 @@ public final class ReportLook {
             throw new IllegalArgumentException("A colour is 0x000000 to 0xFFFFFF: " + baseColor);
         }
         this.baseColor = baseColor < 0 ? -1 : baseColor;
+        this.compactRows = compactRows;
     }
 
     /** One of the ready colour sets; it replaces a colour set by {@link #withBaseColor}. */
     public ReportLook withColorSet(ColorSet value) {
         return new ReportLook(value, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, -1);
+                totalsFontSize, textScale, -1, compactRows);
     }
 
     /**
@@ -96,34 +98,34 @@ public final class ReportLook {
             throw new IllegalArgumentException("A colour is 0x000000 to 0xFFFFFF: " + rgb);
         }
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, rgb);
+                totalsFontSize, textScale, rgb, compactRows);
     }
 
     /** No fills at all ({@link PdfStyle#inkSaver()}), applied on top of the colour set. */
     public ReportLook withInkSaver(boolean value) {
         return new ReportLook(colors, value, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, baseColor);
+                totalsFontSize, textScale, baseColor, compactRows);
     }
 
     public ReportLook withGrid(boolean value) {
         return new ReportLook(colors, inkSaver, value, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, baseColor);
+                totalsFontSize, textScale, baseColor, compactRows);
     }
 
     public ReportLook withStripes(boolean value) {
         return new ReportLook(colors, inkSaver, grid, value, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, baseColor);
+                totalsFontSize, textScale, baseColor, compactRows);
     }
 
     public ReportLook withPageNumbers(PageNumberStyle value) {
         return new ReportLook(colors, inkSaver, grid, stripes, value, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale, baseColor);
+                totalsFontSize, textScale, baseColor, compactRows);
     }
 
     /** The printed line under the title: the time and the user name, each on or off separately. */
     public ReportLook withPrintedLine(boolean date, boolean user) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, date, user, prePrintedTopMm,
-                totalsFontSize, textScale, baseColor);
+                totalsFontSize, textScale, baseColor, compactRows);
     }
 
     /** Paper with a pre-printed letterhead: no letterhead is drawn, and the content starts after {@code topMm}. */
@@ -132,19 +134,19 @@ public final class ReportLook {
             throw new IllegalArgumentException("The top space is 0 mm or more: " + topMm);
         }
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, topMm,
-                totalsFontSize, textScale, baseColor);
+                totalsFontSize, textScale, baseColor, compactRows);
     }
 
     /** Plain white paper with the program's letterhead. */
     public ReportLook withPlainPaper() {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, -1,
-                totalsFontSize, textScale, baseColor);
+                totalsFontSize, textScale, baseColor, compactRows);
     }
 
     /** The font size of the totals row; zero = the same as the rows. */
     public ReportLook withTotalsFontSize(float points) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                points, textScale, baseColor);
+                points, textScale, baseColor, compactRows);
     }
 
     /**
@@ -157,7 +159,13 @@ public final class ReportLook {
      */
     public ReportLook withTextScale(float factor) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, factor, baseColor);
+                totalsFontSize, factor, baseColor, compactRows);
+    }
+
+    /** Tighter table rows in every document, to fit more on a page ({@link PdfDocument#compactRows}). */
+    public ReportLook withCompactRows(boolean value) {
+        return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
+                totalsFontSize, textScale, baseColor, value);
     }
 
     /** The ready colour set; {@link ColorSet#GREY} while a colour of the program's own is used ({@link #baseColor()}). */
@@ -207,6 +215,10 @@ public final class ReportLook {
         return totalsFontSize;
     }
 
+    public boolean compactRows() {
+        return compactRows;
+    }
+
     /** The factor for all text; 1 = the library's size. */
     public float textScale() {
         return textScale;
@@ -230,7 +242,8 @@ public final class ReportLook {
                 .printedOn(printedDate ? LocalDateTime.now() : null)
                 .printedBy(printedUser ? user : null)
                 .totalsFontSize(totalsFontSize)
-                .textScale(textScale);
+                .textScale(textScale)
+                .compactRows(compactRows);
         return prePrinted() ? document.prePrinted(prePrintedTopMm) : document.plainPaper();
     }
 
@@ -271,7 +284,8 @@ public final class ReportLook {
                 + ";preprinted=" + (prePrinted() ? format(prePrintedTopMm) : "off")
                 + ";totals=" + format(totalsFontSize)
                 // مش بيتكتب وهو 1: النص المحفوظ قبل كده يفضل زي ما هو.
-                + (textScale == 1f ? "" : ";scale=" + format(textScale));
+                + (textScale == 1f ? "" : ";scale=" + format(textScale))
+                + (compactRows ? ";compact=true" : "");
     }
 
     private static String format(float value) {
@@ -332,6 +346,7 @@ public final class ReportLook {
                 // NumberFormatException أو برّه المدى: زي الصفوف.
             }
         }
+        look = look.withCompactRows(flag(values.get("compact"), false));
         String scale = values.get("scale");
         if (scale != null) {
             try {
@@ -354,7 +369,8 @@ public final class ReportLook {
                 && printedDate == that.printedDate && printedUser == that.printedUser
                 && Float.compare(prePrintedTopMm, that.prePrintedTopMm) == 0
                 && Float.compare(totalsFontSize, that.totalsFontSize) == 0
-                && Float.compare(textScale, that.textScale) == 0 && baseColor == that.baseColor;
+                && Float.compare(textScale, that.textScale) == 0 && baseColor == that.baseColor
+                && compactRows == that.compactRows;
     }
 
     @Override

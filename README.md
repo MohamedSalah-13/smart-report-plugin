@@ -569,7 +569,8 @@ ReportLook look = ReportLook.decode(settings.get("report.look"))   // what was s
         .withPrintedLine(true, true)                // "Printed on 2026-11-28 10:30 by Ahmed" under the title
         .withPrePrinted(40)                         // paper with the letterhead already printed: 40 mm left free
         .withTotalsFontSize(11)                     // the totals row in its own size
-        .withTextScale(1.15f);                      // all the text 15% larger; 0.7 to 1.6
+        .withTextScale(1.15f)                       // all the text 15% larger; 0.7 to 1.6
+        .withCompactRows(true);                     // tighter table rows: about a fifth more rows on a page
 settings.put("report.look", look.encode());         // one line of text
 
 look.applyTo(document, currentUser.name());         // before toBytes()
@@ -586,6 +587,9 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // a live 
   instead of a ready set: the header is filled with it, the totals and striped rows take light tints of it, and
   text and lines take it darkened until it reads. Any colour gives a readable page, a pale yellow too. It is
   stored as `colors=#0a4a3b`; `PdfStyle.withBaseColor` does the same for one document.
+- `withCompactRows(true)` tightens the table rows (less space between lines and around the text) without
+  changing the font: a 300-row list takes 7 pages of A4 instead of 9. For long statements and item lists;
+  `PdfDocument.compactRows(true)` does it for one document.
 - `withTextScale` is one factor for all the text of every paper, a page and a roll, and of the ready documents
   (invoice, receipt, statement, voucher): a shop asks for "larger" or "smaller", not for six sizes. It multiplies
   the sizes of the document's style, never below 6 points; the totals size is in points and is not multiplied.

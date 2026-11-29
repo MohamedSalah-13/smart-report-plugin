@@ -117,6 +117,51 @@ class ReportLookTest {
         assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).totalsFontSize(3));
     }
 
+    /** 300 صف: الصفوف المضغوطة بتاخد صفحات أقل، والمسافة بين صف وصف أصغر، والخط نفسه. */
+    @Test
+    void compactRowsFitMoreOnAPage() throws Exception {
+        byte[] normal = PdfDocument.ltr(Paper.A4).table(table(300)).toBytes();
+        byte[] compact = PdfDocument.ltr(Paper.A4).table(table(300)).compactRows(true).toBytes();
+        assertEquals(9, pages(normal));
+        assertEquals(7, pages(compact));
+
+        Glyphs before = Glyphs.of(normal);
+        Glyphs after = Glyphs.of(compact);
+        float pitch = before.first("row1").y() - before.first("row0").y();
+        float tighter = after.first("row1").y() - after.first("row0").y();
+        float size = PdfStyle.standard().bodySize();
+        assertEquals(size * 1.45f + 6, Math.abs(pitch), 0.1f);
+        assertEquals(size * 1.3f + 3, Math.abs(tighter), 0.1f);
+        assertEquals(before.first("row0").width(), after.first("row0").width(), 0.01f, "الخط زي ما هو");
+        assertEquals(pages(compact), pages(ReportLook.DEFAULT.withCompactRows(true)
+                .applyTo(PdfDocument.ltr(Paper.A4).table(table(300)), null).toBytes()));
+    }
+
+    /** خلية ملفوفة على أكتر من سطر في صف مضغوط: السطور بينها مسافة السطر، والصف التالي تحت آخر سطر. */
+    @Test
+    void aWrappedCellKeepsItsLinesApartWhenCompact() throws Exception {
+        PdfTable table = PdfTable.create().column("Item", 1).column("Amount", 3, Align.END)
+                .row("FIRST galvanised steel nails for concrete, the large size LAST", "5.00").row("Hammer", "7.00");
+        Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5).table(table).compactRows(true).toBytes());
+        float first = glyphs.first("FIRST").y();
+        float last = glyphs.first("LAST").y();
+        float line = PdfStyle.forPaper(Paper.A5).bodySize() * 1.3f;
+        float lines = (last - first) / line;
+        assertTrue(lines >= 1, "اتلفّت على سطرين على الأقل: " + first + " / " + last);
+        assertEquals(Math.rint(lines), lines, 0.02f, "مضاعفات مسافة السطر");
+        assertEquals(line + 3, glyphs.first("Hammer").y() - last, 0.1f, "الصف التالي تحت آخر سطر");
+    }
+
+    @Test
+    void compactRowsAreStoredOnlyWhenSet() {
+        assertFalse(ReportLook.DEFAULT.encode().contains("compact"));
+        ReportLook look = ReportLook.DEFAULT.withCompactRows(true).withBaseColor(0x112233).withTextScale(0.9f);
+        assertTrue(look.encode().endsWith(";compact=true"), look.encode());
+        assertEquals(look, ReportLook.decode(look.encode()));
+        assertTrue(look.withGrid(false).withColorSet(ColorSet.NAVY).withTextScale(1f).compactRows(), "باقي الاختيارات");
+        assertFalse(ReportLook.decode("compact=maybe").compactRows());
+    }
+
     /** كل مجموعة جاهزة، وأي لون للبرنامج فاتح أو غامق: النص يتقري على خلفيته. */
     @Test
     void everyColourStaysReadable() {
