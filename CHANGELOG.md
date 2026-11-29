@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- The ready invoice takes a discount per line (`InvoiceLine.withDiscount`: a column on a page, a line under the
+  item on a receipt, drawn only when a line has one) and signature boxes (`Invoice.Builder.signatures`). (#89)
 - A JavaFX `TableView` as a report: `TableViewReport.of(table)` (`smart-report-fx`) gives one request for a PDF
   and an Excel sheet with the visible columns in screen order, the text each cell shows, and the rows as the
   screen sorts and filters them. Number columns and the columns to total are named by the program. A report row

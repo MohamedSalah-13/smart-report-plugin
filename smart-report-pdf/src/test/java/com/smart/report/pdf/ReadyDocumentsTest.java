@@ -70,6 +70,19 @@ class ReadyDocumentsTest {
                 .build();
     }
 
+    /** فاتورة فيها خصم على سطر واحد، وخانات توقيع. */
+    static Invoice discounted(boolean arabic) {
+        return Invoice.builder(arabic)
+                .letterhead(arabic ? "مؤسسة النور للتجارة" : "Al Nour Trading")
+                .title(arabic ? "فاتورة بيع" : "Sales invoice").number("1752").date("2026-11-29 09:00")
+                .line(InvoiceLine.of(arabic ? "خلاط كهرباء" : "Mixer", "2", "450.00", "855.00")
+                        .withUnit(arabic ? "قطعة" : "pc").withDiscount("45.00"))
+                .line(InvoiceLine.of(arabic ? "شاكوش" : "Hammer", "1", "85.00", "85.00"))
+                .grandTotal(arabic ? "الصافى" : "Net", "940.00")
+                .signatures(arabic ? "المستلم" : "Received by", " ", arabic ? "البائع" : "Seller")
+                .build();
+    }
+
     private static Map<String, byte[]> documents() throws Exception {
         Map<String, byte[]> all = new LinkedHashMap<>();
         for (boolean arabic : new boolean[]{true, false}) {
@@ -82,6 +95,12 @@ class ReadyDocumentsTest {
             all.put("ready-statement-a4-" + lang, statement(arabic).toPdf(Paper.A4).toBytes());
             all.put("ready-statement-80-" + lang, statement(arabic).toPdf(Paper.ROLL_80).toBytes());
             all.put("ready-voucher-a5-" + lang, voucher(arabic).toPdf(Paper.A5).toBytes());
+            all.put("ready-invoice-discount-a4-" + lang,
+                    discounted(arabic).toPdf(Paper.A4, InvoiceLayout.DETAILED).toBytes());
+            all.put("ready-receipt-discount-80-" + lang,
+                    discounted(arabic).toPdf(Paper.ROLL_80, InvoiceLayout.DETAILED).toBytes());
+            all.put("ready-receipt-discount-58-" + lang,
+                    discounted(arabic).toPdf(Paper.ROLL_58, InvoiceLayout.DETAILED).toBytes());
         }
         return all;
     }
@@ -165,6 +184,46 @@ class ReadyDocumentsTest {
         String modern = text(invoice(false, 0).toPdf(Paper.A4, InvoiceLayout.MODERN).toBytes(), 1);
         assertFalse(modern.contains("NL-10"), modern);
         assertTrue(modern.contains("box"), "units are shown whenever a line has one");
+    }
+
+    /** عمود الخصم بين السعر والإجمالي، وبس لما سطر عليه خصم؛ وعلى الإيصال سطر تحت الصنف اللي عليه خصم. */
+    @Test
+    void aLineDiscountHasItsColumnOnlyWhenUsed() throws Exception {
+        byte[] page = discounted(false).toPdf(Paper.A4, InvoiceLayout.MODERN).toBytes();
+        Glyphs glyphs = Glyphs.of(page);
+        float price = glyphs.first("Price").x();
+        float discount = glyphs.first("Discount").x();
+        float total = glyphs.first("Total").x();
+        assertTrue(price < discount && discount < total, price + " < " + discount + " < " + total);
+        assertEquals(glyphs.first("450.00").y(), glyphs.first("45.00").y(), 0.5f, "في صف الصنف نفسه");
+        for (InvoiceLayout layout : InvoiceLayout.values()) {
+            assertFalse(text(invoice(false, 0).toPdf(Paper.A4, layout).toBytes(), 1).contains("Discount"), layout.name());
+        }
+        assertFalse(text(invoice(false, 0).toPdf(Paper.ROLL_80, InvoiceLayout.MODERN).toBytes(), 1).contains("Discount"));
+
+        Glyphs receipt = Glyphs.of(discounted(false).toPdf(Paper.ROLL_80, InvoiceLayout.MODERN).toBytes());
+        assertTrue(receipt.first("Discount").y() > receipt.first("450.00").y(), "تحت سطر الكمية والسعر");
+        assertTrue(receipt.first("Discount").y() < receipt.first("Hammer").y(), "وقبل الصنف التالي");
+        String own = text(Invoice.builder(false).discountHeader("Off")
+                .line(InvoiceLine.of("Mixer", "1", "10.00", "9.00").withDiscount("10%")).build()
+                .toPdf(Paper.A4, InvoiceLayout.ECONOMY).toBytes(), 1);
+        assertTrue(own.contains("Off") && own.contains("10%") && !own.contains("Discount"), own);
+    }
+
+    /** خانات التوقيع تحت الإجمالي، وفي صفحته حتى لو الفاتورة طويلة، والتسمية الفاضية بتتشال. */
+    @Test
+    void anInvoiceCanBeSigned() throws Exception {
+        Glyphs glyphs = Glyphs.of(discounted(false).toPdf(Paper.A4, InvoiceLayout.DETAILED).toBytes());
+        assertTrue(glyphs.first("Received").y() > glyphs.first("Net").y());
+        assertEquals(glyphs.first("Received").y(), glyphs.first("Seller").y(), 0.5f, "خانتين في صف واحد");
+
+        Invoice.Builder builder = Invoice.builder(false).grandTotal("Net", "1.00").signatures("Received by");
+        for (int i = 0; i < 49; i++) {
+            builder.line(InvoiceLine.of("Item " + i, "1", "5.00", "5.00"));
+        }
+        Glyphs many = Glyphs.of(builder.build().toPdf(Paper.A4, InvoiceLayout.DETAILED).toBytes());
+        assertEquals(many.first("Net").page(), many.first("Received").page(), "التوقيع مع الإجمالي");
+        assertFalse(text(invoice(false, 0).toPdf(Paper.A4, InvoiceLayout.DETAILED).toBytes(), 1).contains("Received"));
     }
 
     @Test

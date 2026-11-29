@@ -62,6 +62,9 @@ public final class InvoicePdf {
         if (!invoice.notes().isBlank()) {
             document.text(invoice.notes());
         }
+        if (!invoice.signatures().isEmpty()) {
+            document.signatures(invoice.signatures().toArray(String[]::new));
+        }
         if (!invoice.qr().isBlank()) {
             document.qrCode(invoice.qr(), roll ? 30 : 28, roll ? Align.CENTER : Align.START);
         }
@@ -89,6 +92,8 @@ public final class InvoicePdf {
         boolean detailed = layout == InvoiceLayout.DETAILED;
         boolean codes = detailed && invoice.lines().stream().anyMatch(line -> !line.code().isBlank());
         boolean units = invoice.lines().stream().anyMatch(line -> !line.unit().isBlank());
+        // عمود الخصم بيترسم بس لو فيه سطر عليه خصم: الفاتورة اللي من غيره بتطلع زي ما كانت.
+        boolean discounts = invoice.lines().stream().anyMatch(line -> !line.discount().isBlank());
         String[] h = invoice.headers();
         PdfTable table = PdfTable.create();
         if (detailed) {
@@ -101,11 +106,15 @@ public final class InvoicePdf {
         if (units) {
             table.column(h[5], 1f, Align.CENTER);
         }
-        table.column(h[1], 1f, Align.END).column(h[2], 1.4f, Align.END).column(h[3], 1.6f, Align.END);
+        table.column(h[1], 1f, Align.END).column(h[2], 1.4f, Align.END);
+        if (discounts) {
+            table.column(h[7], 1.2f, Align.END);
+        }
+        table.column(h[3], 1.6f, Align.END);
         int number = 0;
         for (InvoiceLine line : invoice.lines()) {
             number++;
-            java.util.List<String> cells = new java.util.ArrayList<>(7);
+            java.util.List<String> cells = new java.util.ArrayList<>(8);
             if (detailed) {
                 cells.add(String.valueOf(number));
             }
@@ -118,6 +127,9 @@ public final class InvoicePdf {
             }
             cells.add(line.quantity());
             cells.add(line.price());
+            if (discounts) {
+                cells.add(line.discount());
+            }
             cells.add(line.total());
             table.row(cells.toArray(String[]::new));
         }
@@ -128,7 +140,8 @@ public final class InvoicePdf {
 
     /**
      * The receipt on a roll: the item name on a line of its own, about the width of the roll (it wraps and does
-     * not shrink), with quantity × price and the line total under it. The two lines never separate.
+     * not shrink), with quantity × price and the line total under it, and the line's discount under that when it
+     * has one. The lines of one item never separate.
      */
     private static PdfDocument receipt(Invoice invoice, Paper paper) {
         PdfDocument document = start(invoice, paper);
@@ -140,7 +153,13 @@ public final class InvoicePdf {
             String unit = line.unit().isBlank() ? "" : " " + line.unit();
             String detail = line.quantity().isBlank() && line.price().isBlank() ? ""
                     : line.quantity() + unit + " × " + line.price();
-            table.row(detail, line.total());
+            if (line.discount().isBlank()) {
+                table.row(detail, line.total());
+            } else {
+                // سطر الخصم تحت سطر الكمية والسعر، ومعاهم في نفس الصفحة.
+                table.rowJoinedToNext(detail, line.total());
+                table.row(h[7] + ": " + line.discount(), "");
+            }
         }
         document.table(table);
         finish(invoice, document, true);
