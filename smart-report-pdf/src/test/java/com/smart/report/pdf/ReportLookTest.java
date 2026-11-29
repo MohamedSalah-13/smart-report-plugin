@@ -117,6 +117,54 @@ class ReportLookTest {
         assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).totalsFontSize(3));
     }
 
+    /** كل مجموعة جاهزة، وأي لون للبرنامج فاتح أو غامق: النص يتقري على خلفيته. */
+    @Test
+    void everyColourStaysReadable() {
+        for (ColorSet set : ColorSet.values()) {
+            PdfStyle style = PdfStyle.standard().withColorSet(set);
+            assertTrue(PdfStyle.contrast(style.headerText(), style.headerFill()) >= PdfStyle.READABLE, set.name());
+            assertTrue(PdfStyle.contrast(style.totalsText(), style.totalsFill()) >= PdfStyle.READABLE, set.name());
+        }
+        for (int base : new int[]{0x000000, 0xFFFFFF, 0xFFE600, 0x0A4A3B, 0xE91E63, 0x7FDBFF, 0x808080, 0x1F6FB5}) {
+            PdfStyle style = PdfStyle.standard().withBaseColor(base);
+            String name = String.format("#%06x", base);
+            assertEquals(base, style.headerFill(), name);
+            // رأس الجدول باللون نفسه وخطه عريض: الأوضح من الأبيض والغامق، و3 حد الخط الكبير.
+            assertTrue(PdfStyle.contrast(style.headerText(), style.headerFill()) >= 3f, name);
+            assertTrue(PdfStyle.contrast(style.totalsText(), style.totalsFill()) >= PdfStyle.READABLE, name);
+            assertTrue(PdfStyle.contrast(style.accentColor(), 0xFFFFFF) >= 3f, name + " الخط تحت الترويسة");
+            assertTrue(PdfStyle.contrast(style.stripeFill(), 0xFFFFFF) < 1.3f, name + " الصف المظلل فاتح");
+        }
+        assertEquals(0xFFFFFF, PdfStyle.standard().withBaseColor(0x0A4A3B).headerText(), "غامق: نص أبيض");
+        assertEquals(0x0A4A3B, PdfStyle.standard().withBaseColor(0x0A4A3B).accentColor(), "اللون نفسه ما دام يتقري");
+        assertEquals(21f, PdfStyle.contrast(0x000000, 0xFFFFFF), 0.01f);
+        assertEquals(0x808080, PdfStyle.mix(0x000000, 0xFFFFFF, 0.5f));
+        assertThrows(IllegalArgumentException.class, () -> PdfStyle.standard().withBaseColor(-1));
+        assertThrows(IllegalArgumentException.class, () -> PdfStyle.standard().withBaseColor(0x1000000));
+    }
+
+    /** لون البرنامج بيتحفظ «#rrggbb»، واختيار مجموعة بعده بيلغيه. */
+    @Test
+    void aColourOfTheProgramsOwnIsStoredAndApplied() {
+        ReportLook look = ReportLook.DEFAULT.withBaseColor(0x0A4A3B).withStripes(true);
+        assertTrue(look.encode().startsWith("colors=#0a4a3b;"), look.encode());
+        assertEquals(look, ReportLook.decode(look.encode()));
+        assertEquals(0x0A4A3B, look.baseColor().orElseThrow());
+        assertEquals(0x0A4A3B, look.applyTo(PdfDocument.ltr(Paper.A4), null).resolvedStyle().headerFill());
+        assertEquals(0x0A4A3B, look.withTextScale(1.2f).withGrid(false).baseColor().orElseThrow(), "باقي الاختيارات");
+
+        ReportLook set = look.withColorSet(ColorSet.BLUE);
+        assertTrue(set.baseColor().isEmpty());
+        assertEquals(ColorSet.BLUE.headerFill(), set.applyTo(PdfDocument.ltr(Paper.A4), null).resolvedStyle().headerFill());
+        assertEquals(set, ReportLook.decode("colors=blue;stripes=true"));
+        assertTrue(ReportLook.DEFAULT.baseColor().isEmpty());
+        assertEquals(ReportLook.DEFAULT, ReportLook.decode("colors=#12"), "لون ما يتقريش: الافتراضي");
+        assertEquals(ReportLook.DEFAULT.withBaseColor(0xABCDEF), ReportLook.decode("COLORS = #ABCDEF"));
+        assertEquals(ReportLook.DEFAULT.withColorSet(ColorSet.PURPLE), ReportLook.decode("colors=purple"));
+        assertEquals(ReportLook.DEFAULT.withColorSet(ColorSet.CHARCOAL), ReportLook.decode("colors=charcoal"));
+        assertThrows(IllegalArgumentException.class, () -> ReportLook.DEFAULT.withBaseColor(-5));
+    }
+
     /** كل النص بيكبر بنفس النسبة: العنوان والصفوف ورأس الجدول، وحجم الإجمالي بالنقطة زي ما هو. */
     @Test
     void theTextScaleEnlargesEveryPart() throws Exception {

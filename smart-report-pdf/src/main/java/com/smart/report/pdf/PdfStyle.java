@@ -141,6 +141,64 @@ public record PdfStyle(float margin,
     }
 
     /**
+     * The colours of a set, worked out from one colour of the program's own (a brand colour, {@code 0xRRGGBB}):
+     * the table header is filled with it, with white or dark text, whichever reads better; the totals row and
+     * the alternating rows take light tints of it; and the line under the letterhead, the totals text and the
+     * table lines take it, darkened first if it is too light to read on white. So any colour gives a readable
+     * page, a pale yellow too.
+     *
+     * @throws IllegalArgumentException if {@code rgb} is not between 0x000000 and 0xFFFFFF
+     */
+    public PdfStyle withBaseColor(int rgb) {
+        if (rgb < 0 || rgb > WHITE) {
+            throw new IllegalArgumentException("A colour is 0x000000 to 0xFFFFFF: " + rgb);
+        }
+        // رأس الجدول لون البرنامج نفسه، ونصه الأوضح من الأبيض والغامق: لون متوسط ما بيوصلش 4.5 مع أي واحد منهم.
+        int headerInk = contrast(rgb, WHITE) >= contrast(rgb, DARK_INK) ? WHITE : DARK_INK;
+        int totalsTint = mix(rgb, WHITE, 0.82f);
+        // اللون نفسه لو يتقري على الأبيض وعلى خلفية الإجمالي، وإلا بيغمق لحد ما يتقري.
+        int ink = rgb;
+        for (int i = 0; i < 40 && contrast(ink, totalsTint) < READABLE; i++) {
+            ink = mix(ink, 0x000000, 0.1f);
+        }
+        return new PdfStyle(margin, titleSize, subtitleSize, headingSize, bodySize, headerSize, smallSize,
+                textColor, mutedColor, ink, rgb, headerInk, totalsTint, ink,
+                mix(rgb, WHITE, 0.94f), mix(ink, WHITE, 0.55f), grid, stripes);
+    }
+
+    /** The contrast below which text is hard to read (WCAG AA for body text). */
+    static final float READABLE = 4.5f;
+    private static final int DARK_INK = 0x1F2D3A;
+
+    /** {@code from} moved toward {@code to}: 0 = {@code from}, 1 = {@code to}. */
+    static int mix(int from, int to, float amount) {
+        int result = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            int a = from >> shift & 0xFF;
+            int b = to >> shift & 0xFF;
+            result |= Math.round(a + (b - a) * amount) << shift;
+        }
+        return result;
+    }
+
+    /** The WCAG contrast ratio of two colours: 1 (the same) to 21 (black on white). */
+    static float contrast(int first, int second) {
+        double a = luminance(first);
+        double b = luminance(second);
+        return (float) ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+    }
+
+    private static double luminance(int rgb) {
+        double sum = 0;
+        double[] weights = {0.2126, 0.7152, 0.0722};
+        for (int i = 0; i < 3; i++) {
+            double channel = (rgb >> (16 - 8 * i) & 0xFF) / 255.0;
+            sum += weights[i] * (channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4));
+        }
+        return sum;
+    }
+
+    /**
      * Saves ink: no fill at all. The header and the totals use lines instead of backgrounds, and no rows are
      * shaded.
      */

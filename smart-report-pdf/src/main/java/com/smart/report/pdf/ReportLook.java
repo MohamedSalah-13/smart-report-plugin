@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 /**
  * The look of the reports, chosen once by the shop and followed by every document: the colour set, ink saving, the
@@ -27,7 +28,7 @@ public final class ReportLook {
 
     /** The library's look with no choices made: grey, grid, «صفحة 1 من 3» ("page 1 of 3"), plain white paper. */
     public static final ReportLook DEFAULT = new ReportLook(ColorSet.GREY, false, true, false,
-            PageNumberStyle.WORDS, false, false, -1, 0, 1);
+            PageNumberStyle.WORDS, false, false, -1, 0, 1, -1);
 
     /** The smallest text factor: {@value}. */
     public static final float MIN_TEXT_SCALE = 0.7f;
@@ -45,10 +46,12 @@ public final class ReportLook {
     private final float prePrintedTopMm;
     private final float totalsFontSize;
     private final float textScale;
+    /** The program's own colour as 0xRRGGBB, or negative = the colour set. */
+    private final int baseColor;
 
     private ReportLook(ColorSet colors, boolean inkSaver, boolean grid, boolean stripes, PageNumberStyle pageNumbers,
                        boolean printedDate, boolean printedUser, float prePrintedTopMm, float totalsFontSize,
-                       float textScale) {
+                       float textScale, int baseColor) {
         this.colors = Objects.requireNonNull(colors, "colors");
         this.inkSaver = inkSaver;
         this.grid = grid;
@@ -66,38 +69,59 @@ public final class ReportLook {
         }
         this.totalsFontSize = totalsFontSize;
         this.textScale = PdfDocument.checkedTextScale(textScale);
+        if (baseColor > 0xFFFFFF) {
+            throw new IllegalArgumentException("A colour is 0x000000 to 0xFFFFFF: " + baseColor);
+        }
+        this.baseColor = baseColor < 0 ? -1 : baseColor;
     }
 
+    /** One of the ready colour sets; it replaces a colour set by {@link #withBaseColor}. */
     public ReportLook withColorSet(ColorSet value) {
         return new ReportLook(value, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale);
+                totalsFontSize, textScale, -1);
+    }
+
+    /**
+     * A colour of the program's own instead of a ready set, for example the shop's brand colour picked in the
+     * settings screen: every colour of the page is worked out from it and stays readable
+     * ({@link PdfStyle#withBaseColor}).
+     *
+     * @param rgb the colour as {@code 0xRRGGBB}
+     * @throws IllegalArgumentException if not between 0x000000 and 0xFFFFFF
+     */
+    public ReportLook withBaseColor(int rgb) {
+        if (rgb < 0 || rgb > 0xFFFFFF) {
+            throw new IllegalArgumentException("A colour is 0x000000 to 0xFFFFFF: " + rgb);
+        }
+        return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
+                totalsFontSize, textScale, rgb);
     }
 
     /** No fills at all ({@link PdfStyle#inkSaver()}), applied on top of the colour set. */
     public ReportLook withInkSaver(boolean value) {
         return new ReportLook(colors, value, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale);
+                totalsFontSize, textScale, baseColor);
     }
 
     public ReportLook withGrid(boolean value) {
         return new ReportLook(colors, inkSaver, value, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale);
+                totalsFontSize, textScale, baseColor);
     }
 
     public ReportLook withStripes(boolean value) {
         return new ReportLook(colors, inkSaver, grid, value, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale);
+                totalsFontSize, textScale, baseColor);
     }
 
     public ReportLook withPageNumbers(PageNumberStyle value) {
         return new ReportLook(colors, inkSaver, grid, stripes, value, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, textScale);
+                totalsFontSize, textScale, baseColor);
     }
 
     /** The printed line under the title: the time and the user name, each on or off separately. */
     public ReportLook withPrintedLine(boolean date, boolean user) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, date, user, prePrintedTopMm,
-                totalsFontSize, textScale);
+                totalsFontSize, textScale, baseColor);
     }
 
     /** Paper with a pre-printed letterhead: no letterhead is drawn, and the content starts after {@code topMm}. */
@@ -106,19 +130,19 @@ public final class ReportLook {
             throw new IllegalArgumentException("The top space is 0 mm or more: " + topMm);
         }
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, topMm,
-                totalsFontSize, textScale);
+                totalsFontSize, textScale, baseColor);
     }
 
     /** Plain white paper with the program's letterhead. */
     public ReportLook withPlainPaper() {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, -1,
-                totalsFontSize, textScale);
+                totalsFontSize, textScale, baseColor);
     }
 
     /** The font size of the totals row; zero = the same as the rows. */
     public ReportLook withTotalsFontSize(float points) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                points, textScale);
+                points, textScale, baseColor);
     }
 
     /**
@@ -131,7 +155,7 @@ public final class ReportLook {
      */
     public ReportLook withTextScale(float factor) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
-                totalsFontSize, factor);
+                totalsFontSize, factor, baseColor);
     }
 
     public ColorSet colorSet() {
@@ -171,6 +195,11 @@ public final class ReportLook {
         return Math.max(0, prePrintedTopMm);
     }
 
+    /** The program's own colour ({@link #withBaseColor}), or empty when the look uses a {@link #colorSet()}. */
+    public OptionalInt baseColor() {
+        return baseColor < 0 ? OptionalInt.empty() : OptionalInt.of(baseColor);
+    }
+
     public float totalsFontSize() {
         return totalsFontSize;
     }
@@ -190,7 +219,9 @@ public final class ReportLook {
      */
     public PdfDocument applyTo(PdfDocument document, String user) {
         Objects.requireNonNull(document, "document");
-        PdfStyle style = PdfStyle.forPaper(document.paper()).withColorSet(colors).withGrid(grid).withStripes(stripes);
+        PdfStyle paper = PdfStyle.forPaper(document.paper());
+        PdfStyle style = (baseColor < 0 ? paper.withColorSet(colors) : paper.withBaseColor(baseColor))
+                .withGrid(grid).withStripes(stripes);
         document.style(inkSaver ? style.inkSaver() : style)
                 .pageNumberStyle(pageNumbers)
                 .printedOn(printedDate ? LocalDateTime.now() : null)
@@ -229,7 +260,9 @@ public final class ReportLook {
      * {@code colors=navy;ink=false;grid=true;stripes=false;numbers=slash;date=true;user=true;...}.
      */
     public String encode() {
-        return "colors=" + colors.name().toLowerCase(Locale.ROOT) + ";ink=" + inkSaver + ";grid=" + grid
+        String color = baseColor < 0 ? colors.name().toLowerCase(Locale.ROOT)
+                : String.format(Locale.ROOT, "#%06x", baseColor);
+        return "colors=" + color + ";ink=" + inkSaver + ";grid=" + grid
                 + ";stripes=" + stripes + ";numbers=" + pageNumbers.name().toLowerCase(Locale.ROOT)
                 + ";date=" + printedDate + ";user=" + printedUser
                 + ";preprinted=" + (prePrinted() ? format(prePrintedTopMm) : "off")
@@ -259,8 +292,11 @@ public final class ReportLook {
             }
         }
         ReportLook look = DEFAULT;
+        String color = values.getOrDefault("colors", "grey");
         try {
-            look = look.withColorSet(ColorSet.valueOf(values.getOrDefault("colors", "grey").toUpperCase(Locale.ROOT)));
+            // «#1f3a5f» لون البرنامج، وأي حاجة تانية اسم مجموعة.
+            look = color.matches("#[0-9a-f]{6}") ? look.withBaseColor(Integer.parseInt(color.substring(1), 16))
+                    : look.withColorSet(ColorSet.valueOf(color.toUpperCase(Locale.ROOT)));
         } catch (IllegalArgumentException unknown) {
             // الافتراضي.
         }
@@ -315,7 +351,7 @@ public final class ReportLook {
                 && printedDate == that.printedDate && printedUser == that.printedUser
                 && Float.compare(prePrintedTopMm, that.prePrintedTopMm) == 0
                 && Float.compare(totalsFontSize, that.totalsFontSize) == 0
-                && Float.compare(textScale, that.textScale) == 0;
+                && Float.compare(textScale, that.textScale) == 0 && baseColor == that.baseColor;
     }
 
     @Override
