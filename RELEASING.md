@@ -5,7 +5,8 @@ asks for it (`com.github.MohamedSalah-13.smart-report-plugin:<module>:vX.Y.Z`) a
 therefore a tag that JitPack has built, and a tag, once pushed, is never moved or deleted.
 
 With Claude Code, the `release-notes` skill writes the changelog entry and the GitHub release, and `maven-release-tag`
-does the merge, the version bump, the build, the tag and the push. Neither does the steps after the tag.
+does the merge, the version bump, the build, the tag and the push. Neither does the hardware check or the steps after
+the tag.
 
 ## Adding to the public API
 
@@ -22,21 +23,37 @@ The Javadoc of the public API is in English (2.11.0), so the javadoc jar and an 
 ## Before the tag
 
 1. **Merge** the work into `master` through pull requests, with CI green.
-2. **Pick the version**, `vMAJOR.MINOR.PATCH`: a new feature is a minor version, a fix a patch. A binary-incompatible
-   change to the public API needs a major version: the API check (japicmp, step 5) fails the build otherwise. It does
+2. **Hardware check**, for a release that touches printing: anything in how a page, a receipt, a label or a barcode is
+   drawn, in how a job goes to a printer, in the cash drawer, or in printing from the preview window. The tests print
+   to a fake printer, so only a real one shows whether a receipt is cut, a drawer opens or a barcode scans. 2.11.0 went
+   out with an EAN-13 that did not fit a 40 mm label at 203 dpi; a dry run of the check found it, and 2.11.1 fixed it.
+   - Run every check (`all`) of [docs/HARDWARE-CHECK.md](docs/HARDWARE-CHECK.md) on the `master` to be tagged, after
+     `./mvnw -q install -DskipTests` so that it runs this code. Use a receipt printer and an A4 printer with paper in
+     it; "Microsoft Print to PDF" does not count.
+   - Put `hardware-check-report.md` in a comment on
+     [#42](https://github.com/MohamedSalah-13/smart-report-plugin/issues/42), with the commit it ran on.
+   - A failed check is an issue of its own. What this release adds or changes is fixed before the tag, through a pull
+     request, and the check is run again; a fault that an earlier release has too may wait for its own fix.
+   - A check with no device to run it on stays "skipped" and is named in the comment, never counted as passed. If it
+     is the one that covers what this release changes, the maintainer decides whether to wait for the device.
+
+   A release that touches nothing of this (documentation, the build) skips the step. One that touches only the
+   grouped Excel report runs check K.
+3. **Pick the version**, `vMAJOR.MINOR.PATCH`: a new feature is a minor version, a fix a patch. A binary-incompatible
+   change to the public API needs a major version: the API check (japicmp, step 6) fails the build otherwise. It does
    not see a new component in a public record ([Adding to the public API](#adding-to-the-public-api)).
-3. **Release notes**, one commit (`docs: release notes for X.Y.Z`):
+4. **Release notes**, one commit (`docs: release notes for X.Y.Z`):
    - `CHANGELOG.md`: a `## [X.Y.Z] - YYYY-MM-DD` entry with Added / Changed / Fixed.
    - The "What's New" section of `README.md` and "ما الجديد" of `README.ar.md`: a `### X.Y.Z` section on top.
    - The version lines: `<version>vX.Y.Z</version>` in the Installation section of both READMEs and in the dependency
      snippets of `claude-skill/pdf-print/SKILL.md`, and the "from `vX.Y.Z`" notes there for what is new.
-4. **Bump the poms**, one commit (`chore: bump version to X.Y.Z`): the `<version>` of the parent `pom.xml` and the
+5. **Bump the poms**, one commit (`chore: bump version to X.Y.Z`): the `<version>` of the parent `pom.xml` and the
    `<parent>` version of the five module poms. `git grep -n "<version>X.Y.Z</version>" -- '*pom.xml'` lists six lines.
-5. **Build**: `./mvnw verify`. Every test, and the API check of each module against `api.baseline.version`, the last
+6. **Build**: `./mvnw verify`. Every test, and the API check of each module against `api.baseline.version`, the last
    release. `./mvnw` is Maven 3.9.16, the Maven JitPack uses too (it runs `./mvnw install -DskipTests` when the
    repository has the wrapper).
-6. **Tag**, annotated: `git tag -a vX.Y.Z -m "Release vX.Y.Z"`.
-7. **Push** both: `git push origin master vX.Y.Z`.
+7. **Tag**, annotated: `git tag -a vX.Y.Z -m "Release vX.Y.Z"`.
+8. **Push** both: `git push origin master vX.Y.Z`.
 
 ## After the tag
 
