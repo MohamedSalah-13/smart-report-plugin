@@ -13,6 +13,13 @@
     <artifactId>smart-report-fx</artifactId>
     <name>Smart Report FX</name>
     <description>A JavaFX preview window for a PDF document: its pages, the printer, the paper, print and save.</description>
+    <url>https://github.com/MohamedSalah-13/smart-report-plugin</url>
+
+    <scm>
+        <connection>scm:git:https://github.com/MohamedSalah-13/smart-report-plugin.git</connection>
+        <developerConnection>scm:git:https://github.com/MohamedSalah-13/smart-report-plugin.git</developerConnection>
+        <url>https://github.com/MohamedSalah-13/smart-report-plugin</url>
+    </scm>
 
     <properties>
         <automatic.module.name>com.smart.report.fx</automatic.module.name>

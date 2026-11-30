@@ -12,6 +12,10 @@
     <packaging>pom</packaging>
     <name>Smart Report</name>
     <description>Reports for Java programs: Arabic-ready PDF pages on A4 and A5, printing, Excel and JasperReports.</description>
+    <!-- The url, the developers and the scm are what Maven Central requires of every pom. The modules repeat the url
+         and the scm, since Maven adds a module's name to the ones it inherits. The attributes that turn that off
+         (child.project.url.inherit.append.path, ...) must not be used: JitPack cannot read a pom that has them. -->
+    <url>https://github.com/MohamedSalah-13/smart-report-plugin</url>
 
     <licenses>
         <license>
@@ -20,6 +24,20 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
+
+    <developers>
+        <developer>
+            <id>MohamedSalah-13</id>
+            <name>Mohamed Salah</name>
+            <url>https://github.com/MohamedSalah-13</url>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/MohamedSalah-13/smart-report-plugin.git</connection>
+        <developerConnection>scm:git:https://github.com/MohamedSalah-13/smart-report-plugin.git</developerConnection>
+        <url>https://github.com/MohamedSalah-13/smart-report-plugin</url>
+    </scm>
 
     <!-- Each module carries only what it needs, so a program that prints PDFs does not ship POI or Jasper. -->
     <modules>
@@ -45,25 +63,9 @@
         <!-- The release each module's jar is compared with (japicmp, below): a binary-incompatible change to the
              public API breaks the build. Move it to the new tag once JitPack has built that release. -->
         <api.baseline.version>v2.12.1</api.baseline.version>
+        <!-- The baseline comes from JitPack, under JitPack's coordinates, whatever this project's groupId is. -->
+        <api.baseline.groupId>com.github.MohamedSalah-13.smart-report-plugin</api.baseline.groupId>
     </properties>
-
-    <!-- Central first, so every dependency still comes from there; JitPack only for the baseline release above. -->
-    <repositories>
-        <repository>
-            <id>central</id>
-            <url>https://repo.maven.apache.org/maven2</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>jitpack.io</id>
-            <url>https://jitpack.io</url>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-    </repositories>
 
     <dependencyManagement>
         <dependencies>
@@ -210,7 +212,7 @@
                 <configuration>
                     <oldVersion>
                         <dependency>
-                            <groupId>${project.groupId}</groupId>
+                            <groupId>${api.baseline.groupId}</groupId>
                             <artifactId>${project.artifactId}</artifactId>
                             <version>${api.baseline.version}</version>
                             <type>jar</type>
@@ -257,6 +259,77 @@
             <properties>
                 <japicmp.skip>true</japicmp.skip>
             </properties>
+        </profile>
+
+        <!-- Where the baseline release comes from: Central first, so every dependency still comes from there, and
+             JitPack only for the baseline. The property is set in .mvn/maven.config, so every build of this
+             repository has it and a program that uses the library does not: JitPack never becomes a repository of
+             someone who takes the library from Maven Central. -->
+        <profile>
+            <id>api-baseline</id>
+            <activation>
+                <property>
+                    <name>smart.report.build</name>
+                </property>
+            </activation>
+            <repositories>
+                <repository>
+                    <id>central</id>
+                    <url>https://repo.maven.apache.org/maven2</url>
+                    <snapshots>
+                        <enabled>false</enabled>
+                    </snapshots>
+                </repository>
+                <repository>
+                    <id>jitpack.io</id>
+                    <url>https://jitpack.io</url>
+                    <snapshots>
+                        <enabled>false</enabled>
+                    </snapshots>
+                </repository>
+            </repositories>
+        </profile>
+
+        <!-- Signs every file and uploads the release to Maven Central: ./mvnw -Pcentral deploy, which is what
+             .github/workflows/central.yml runs on a tag (RELEASING.md). The release is uploaded and validated; a
+             person publishes it on central.sonatype.com, because nothing on Central can be changed or deleted. -->
+        <profile>
+            <id>central</id>
+            <build>
+                <plugins>
+                    <!-- Bouncy Castle: the key and its passphrase come from MAVEN_GPG_KEY and MAVEN_GPG_PASSPHRASE,
+                         with no gpg program and no key ring on the machine. -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <configuration>
+                            <signer>bc</signer>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <deploymentName>smart-report ${project.version}</deploymentName>
+                            <autoPublish>false</autoPublish>
+                            <waitUntil>validated</waitUntil>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
         </profile>
     </profiles>
 </project>

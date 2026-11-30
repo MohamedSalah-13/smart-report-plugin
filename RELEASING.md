@@ -55,6 +55,43 @@ The Javadoc of the public API is in English (2.11.0), so the javadoc jar and an 
    does not let GitHub Actions open pull requests, and CI does not run on a pull request opened by a workflow, so
    the API check that the change is for would not run on it.
 
+## Maven Central
+
+A second home for a release, under a groupId of its own and a version without the `v` (`X.Y.Z`). It is prepared and
+not switched on: no release is on Central yet ([#36](https://github.com/MohamedSalah-13/smart-report-plugin/issues/36)),
+and JitPack stays for the programs that use it.
+
+The [Maven Central workflow](.github/workflows/central.yml) runs on a tag once the repository variable
+`CENTRAL_PUBLISH` is `true`. It builds the tag, signs every file (the `central` profile of the parent pom) and uploads
+the bundle, which Central validates. It does not publish. Once CI and the JitPack run are green on the tag, press
+**Publish** on [central.sonatype.com](https://central.sonatype.com/publishing/deployments), or **Drop** to throw the
+upload away. **A published version can never be changed or deleted**; what is wrong in it is fixed in the next one.
+To upload a tag again: `gh workflow run central.yml -f tag=vX.Y.Z`.
+
+Once, before the first release:
+
+1. **Account and namespace.** Sign in on [central.sonatype.com](https://central.sonatype.com) with GitHub and read the
+   verified `io.github.…` namespace under *View Namespaces*, letter case included.
+2. **groupId.** Put that namespace (or one below it) in the parent `pom.xml` and in the `<parent>` of the five module
+   poms: Central does not take `com.github.…`. `api.baseline.groupId` keeps JitPack's, since the baseline comes from
+   there. JitPack serves the modules under its own coordinates whatever the groupId is (tried on 2026-11-30), but a
+   pom it cannot read it leaves out and still says "ok". So before any tag, push the commit to a branch and run
+   `bash .github/scripts/jitpack-check.sh <first 10 characters of the commit>`, which checks every jar and pom.
+3. **Signing key.** `gpg --full-generate-key`, then `gpg --keyserver keyserver.ubuntu.com --send-keys <key id>`. The
+   name and the email address of the key become public. Keep a copy of the private key and its passphrase outside the
+   repository.
+4. **Secrets** (`gh secret set <name>`): `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`, the two halves of a
+   [user token](https://central.sonatype.com/usertoken); `MAVEN_GPG_KEY`, the output of
+   `gpg --armor --export-secret-keys <key id>`; `MAVEN_GPG_PASSPHRASE`.
+5. **Switch it on**: `gh variable set CENTRAL_PUBLISH --body true`.
+6. **After the first published release**, add its coordinates to the Installation section of both READMEs and to
+   `claude-skill/pdf-print/SKILL.md`. A program takes the library from one place or the other, never both: to Maven
+   they are two libraries, and every class would be there twice.
+
+To see the signed bundle without uploading anything, with the key and the passphrase in `MAVEN_GPG_KEY` and
+`MAVEN_GPG_PASSPHRASE`: `./mvnw -Pcentral deploy -DskipTests -DskipUpload=true`. The bundle is
+`target/central-publishing/central-bundle.zip`.
+
 ## When JitPack fails
 
 The JitPack run fails with JitPack's message, its first Maven errors, and the build log

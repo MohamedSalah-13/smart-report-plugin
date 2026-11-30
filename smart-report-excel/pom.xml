@@ -13,6 +13,13 @@
     <artifactId>smart-report-excel</artifactId>
     <name>Smart Report Excel</name>
     <description>A list of objects written as an .xlsx sheet with Apache POI.</description>
+    <url>https://github.com/MohamedSalah-13/smart-report-plugin</url>
+
+    <scm>
+        <connection>scm:git:https://github.com/MohamedSalah-13/smart-report-plugin.git</connection>
+        <developerConnection>scm:git:https://github.com/MohamedSalah-13/smart-report-plugin.git</developerConnection>
+        <url>https://github.com/MohamedSalah-13/smart-report-plugin</url>
+    </scm>
 
     <properties>
         <automatic.module.name>com.smart.report.excel</automatic.module.name>
