@@ -10,6 +10,8 @@ import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
+import javafx.geometry.VPos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -26,6 +28,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -190,7 +193,9 @@ final class PreviewWindow {
             }
         });
         copies.setId("copies");
-        copies.setPrefWidth(80);
+        // بالحروف مش بالبكسل: عرض ثابت كان بيقص «99» مع خط أكبر. الأعمدة محسوب فيها مكان السهمين.
+        copies.getEditor().setPrefColumnCount(5);
+        copies.setMinWidth(80);
         copies.getValueFactory().setValue(setup.copies);
 
         print.setId("print");
@@ -205,13 +210,14 @@ final class PreviewWindow {
         save.setOnAction(event -> save());
         save.setTooltip(new Tooltip(SAVE_KEY.getDisplayText()));
 
-        HBox top = new HBox(8, labelled(texts.printer(), printer), printer);
+        // كل عنوان مع حقله في مجموعة، والمجموعات بتنزل صف جديد لما العرض ما يكفيش بدل ما HBox يعصر العناصر
+        // وتطلع «...». ترتيب المشهد هو ترتيب Tab.
+        FlowPane options = new FlowPane(12, 8, group(labelled(texts.printer(), printer), printer));
+        options.setRowValignment(VPos.CENTER);
         if (setup.papers.size() > 1) {
-            top.getChildren().addAll(labelled(texts.paper(), paper), paper);
+            options.getChildren().add(group(labelled(texts.paper(), paper), paper));
         }
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        top.getChildren().addAll(labelled(texts.copies(), copies), copies);
+        options.getChildren().add(group(labelled(texts.copies(), copies), copies));
         if (!setup.papers.stream().allMatch(Paper::roll)) {
             // مدى الصفحات والوجهين للورق المقصوص بس: الإيصال صفحة واحدة على لفة.
             pages.setId("pages");
@@ -219,11 +225,20 @@ final class PreviewWindow {
             pages.setPrefColumnCount(5);
             twoSided.setId("two-sided");
             twoSided.setText(printTexts.twoSided());
-            top.getChildren().addAll(labelled(printTexts.pages(), pages), pages, twoSided);
+            options.getChildren().add(group(labelled(printTexts.pages(), pages), pages, twoSided));
         }
-        top.getChildren().addAll(spacer, save, print);
-        top.setAlignment(Pos.CENTER_LEFT);
-        top.setPadding(new Insets(10, 12, 10, 12));
+        // الطباعة والحفظ على آخر الصف الأول بعرضهم كله، والباقي هو اللي بيلف.
+        print.setMinWidth(Region.USE_PREF_SIZE);
+        save.setMinWidth(Region.USE_PREF_SIZE);
+        HBox actions = group(save, print);
+        actions.setAlignment(Pos.TOP_LEFT);
+        // نافذة المستخدم ضيّقها قوي: زر الطباعة ما يخرجش براها.
+        options.setMinWidth(0);
+        // BorderPane مش HBox: من JavaFX 25 الـHBox بيحسب ارتفاع صفوف FlowPane من غير العرض اللي hgrow بيزوده.
+        // والحواف على الجزئين نفسهم: BorderPane ما بيطرحش حوافه هو من العرض وهو بيحسب الارتفاع.
+        options.setPadding(new Insets(10, 12, 10, 12));
+        actions.setPadding(new Insets(10, 12, 10, 0));
+        BorderPane top = new BorderPane(options, null, actions, null, null);
 
         view.setId("page-image");
         view.setSmooth(true);
@@ -315,6 +330,12 @@ final class PreviewWindow {
         });
         updatePager();
         return scene;
+    }
+
+    private static HBox group(Node... nodes) {
+        HBox group = new HBox(8, nodes);
+        group.setAlignment(Pos.CENTER_LEFT);
+        return group;
     }
 
     private static Label labelled(String text, javafx.scene.control.Control field) {
