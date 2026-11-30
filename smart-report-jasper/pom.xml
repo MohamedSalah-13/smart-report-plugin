@@ -13,6 +13,13 @@
     <artifactId>smart-report-jasper</artifactId>
     <name>Smart Report Jasper</name>
     <description>Reports filled from a JasperReports template (.jrxml / .jasper) and exported as PDF, XLSX, HTML or CSV.</description>
+    <url>https://github.com/MohamedSalah-13/smart-report-plugin</url>
+
+    <scm>
+        <connection>scm:git:https://github.com/MohamedSalah-13/smart-report-plugin.git</connection>
+        <developerConnection>scm:git:https://github.com/MohamedSalah-13/smart-report-plugin.git</developerConnection>
+        <url>https://github.com/MohamedSalah-13/smart-report-plugin</url>
+    </scm>
 
     <properties>
         <automatic.module.name>com.smart.report.jasper</automatic.module.name>

@@ -1,0 +1,92 @@
+# Uploads a release tag to Maven Central: builds it, signs every file and sends the bundle to the Central Portal, which
+# validates it. It does not publish: nothing on Central can be changed or deleted, so a person presses Publish on
+# https://central.sonatype.com/publishing/deployments (RELEASING.md).
+#
+# Needs the secrets CENTRAL_USERNAME and CENTRAL_PASSWORD (a user token of central.sonatype.com), MAVEN_GPG_KEY (the
+# armored private key) and MAVEN_GPG_PASSPHRASE. A tag starts it only once the repository variable CENTRAL_PUBLISH is
+# "true", so that a release made before the account exists has no red run.
+name: Maven Central
+
+on:
+  push:
+    tags: ['v*']
+  # Upload a tag again by hand, from the Actions tab or: gh workflow run central.yml -f tag=v2.13.0
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to upload, such as v2.13.0
+        required: true
+
+permissions:
+  contents: read
+
+# Never two uploads of one tag at once, and never half of one.
+concurrency:
+  group: central-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: Upload to Maven Central
+    if: github.event_name == 'workflow_dispatch' || vars.CENTRAL_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      # The tag and nothing else: a branch of the same name is not what was released.
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+
+      # 21, as on JitPack. No Maven cache here: what is signed is built from downloads of its own, not from a cache
+      # another run wrote.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # What would only fail at the end of the upload, said at the start.
+      - name: The tag, the coordinates and the secrets
+        shell: bash
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          failed=0
+          fail() { echo "::error::$1"; failed=1; }
+          read_pom() { ./mvnw -q -B -ntp -N help:evaluate -Dexpression="$1" -DforceStdout; }
+          group=$(read_pom project.groupId)
+          version=$(read_pom project.version)
+          [ "$TAG" = "v$version" ] || fail "The tag is $TAG and the pom's version is $version."
+          [[ $group == io.github.* ]] || fail "The groupId is $group; Maven Central takes only a verified io.github namespace from this project."
+          for name in CENTRAL_USERNAME CENTRAL_PASSWORD MAVEN_GPG_KEY MAVEN_GPG_PASSPHRASE; do
+            [ -n "${!name}" ] || fail "The secret $name is not set."
+          done
+          exit "$failed"
+
+      # CI runs the tests on the same tag; the API check runs here too, since deploy includes verify.
+      - name: Build, sign and upload
+        shell: bash
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: >-
+          ./mvnw -B -ntp -s .github/central-settings.xml -Pcentral deploy -DskipTests
+          -Daether.connector.http.retryHandler.count=6
+          -Daether.connector.http.retryHandler.interval=10000
+
+      - name: What is left to do
+        shell: bash
+        run: |
+          {
+            echo "## Maven Central: \`$TAG\` is uploaded and valid, not published"
+            echo
+            echo "Once CI is green on the tag, press Publish on https://central.sonatype.com/publishing/deployments."
+            echo "A published version cannot be changed or deleted."
+          } >> "$GITHUB_STEP_SUMMARY"

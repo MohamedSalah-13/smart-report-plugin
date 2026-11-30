@@ -13,6 +13,13 @@
     <artifactId>smart-report-pdf</artifactId>
     <name>Smart Report PDF</name>
     <description>PDF pages on A4 and A5, right to left or left to right, written and printed with PDFBox alone.</description>
+    <url>https://github.com/MohamedSalah-13/smart-report-plugin</url>
+
+    <scm>
+        <connection>scm:git:https://github.com/MohamedSalah-13/smart-report-plugin.git</connection>
+        <developerConnection>scm:git:https://github.com/MohamedSalah-13/smart-report-plugin.git</developerConnection>
+        <url>https://github.com/MohamedSalah-13/smart-report-plugin</url>
+    </scm>
 
     <properties>
         <automatic.module.name>com.smart.report.pdf</automatic.module.name>

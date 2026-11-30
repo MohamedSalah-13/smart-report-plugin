@@ -5,8 +5,8 @@
 #
 # Run from the repository root: the modules are read from the <module> lines of pom.xml. It asks JitPack for the api
 # module's pom, which starts the build if nobody asked for the tag yet, waits for JitPack's build API to say "ok" or
-# "Error" (https://docs.jitpack.io/api/), then downloads each module's jar. It exits 1, with the build log's URL, when
-# JitPack could not build the tag or a jar is missing, and 2 when JitPack did not finish in time.
+# "Error" (https://docs.jitpack.io/api/), then downloads each module's jar and the poms. It exits 1, with the build
+# log's URL, when JitPack could not build the tag or a jar or a pom is missing, and 2 when JitPack did not finish in time.
 #
 # The result goes to $GITHUB_STEP_SUMMARY in a workflow run, and to the terminal otherwise.
 # JITPACK_ATTEMPTS and JITPACK_INTERVAL (seconds) bound the wait: 40 x 30 s by default, longer than the 15 minutes
@@ -117,11 +117,29 @@ for module in "${modules[@]}"; do
   fi
 done
 
+# The poms too, the parent's first: a module's pom names the parent, so without it no program can resolve any jar.
+# JitPack leaves a pom out, and still says "ok", when it cannot read it.
+parent=$(sed -n 's:.*<artifactId>\(.*\)</artifactId>.*:\1:p' pom.xml | head -n 1)
+for artifact in "$parent" "${modules[@]}"; do
+  pom=$files/$artifact/$tag/$artifact-$tag.pom
+  for try in 1 2 3; do
+    code=$(curl -s -L -o /dev/null -m 60 -w '%{http_code}' "$pom") || code=000
+    [ "$code" = 200 ] && break
+    [ "$try" -lt 3 ] && sleep 10
+  done
+  echo "$artifact pom: $code"
+  if [ "$code" != 200 ]; then
+    rows+=("| \`$artifact\` (pom) | :x: $code | |")
+    echo "::error title=JitPack does not serve the pom of $artifact::$pom answered $code"
+    missing=1
+  fi
+done
+
 {
   if [ "$missing" -eq 0 ]; then
-    echo "JitPack built \`$tag\` from ${commit:0:10} and serves every module's jar."
+    echo "JitPack built \`$tag\` from ${commit:0:10} and serves every module's jar and pom."
   else
-    echo ":x: JitPack built \`$tag\` from ${commit:0:10}, but does not serve every module's jar. Build log: $log"
+    echo ":x: JitPack built \`$tag\` from ${commit:0:10}, but does not serve every module's jar and pom. Build log: $log"
   fi
   echo
   echo "| Module | Jar | Size |"
