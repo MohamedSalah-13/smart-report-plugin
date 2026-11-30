@@ -15,6 +15,10 @@ A Java library for reports and printing, added to any project as a dependency:
 
 ## What's New
 
+### 2.12.2
+
+- **Fixed:** the controls of the preview window fit again. Since 2.11.0 the print and save buttons could show "..."; what does not fit now moves to a second row.
+
 ### 2.12.1
 
 - **Fixed:** a cell indented with leading spaces (an item under its group) no longer breaks its first word in two, and keeps its indent on every wrapped line.
@@ -95,7 +99,7 @@ The library is served by [JitPack](https://jitpack.io) straight from the reposit
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v2.12.1</version>
+    <version>v2.12.2</version>
 </dependency>
 ```
 

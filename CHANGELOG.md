@@ -1,11 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2.12.2] - 2026-11-30
 
 ### Fixed
-- The controls of the preview window fit again. Since 2.11.0 they were wider than the window, so the print and
-  save buttons showed "..." and the paper and the number of copies could not be read. What does not fit now moves
-  to a second row; print and save are always whole.
+- The controls of the preview window fit again: what does not fit moves to a second row. Since 2.11.0 the print and
+  save buttons could show "...", and the paper and the number of copies could not be read. (#112)
 
 ## [2.12.1] - 2026-11-29
 
