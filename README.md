@@ -1,6 +1,6 @@
 # Smart Report Plugin
 
-![CI](https://github.com/MohamedSalah-13/smart-report-plugin/actions/workflows/ci.yml/badge.svg) ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) ![JavaFX](https://img.shields.io/badge/JavaFX-21-2E7DAF?logo=java&logoColor=white) ![Apache PDFBox](https://img.shields.io/badge/Apache%20PDFBox-3.0.8-D22128?logo=apache&logoColor=white) ![Apache POI](https://img.shields.io/badge/Apache%20POI-6.0.0-D22128?logo=apache&logoColor=white) ![JasperReports](https://img.shields.io/badge/JasperReports-6.21.5-C2185B) ![Release](https://img.shields.io/github/v/tag/MohamedSalah-13/smart-report-plugin) ![License](https://img.shields.io/github/license/MohamedSalah-13/smart-report-plugin)
+![CI](https://github.com/MohamedSalah-13/smart-report-plugin/actions/workflows/ci.yml/badge.svg) ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) ![JavaFX](https://img.shields.io/badge/JavaFX-21-2E7DAF?logo=java&logoColor=white) ![Apache PDFBox](https://img.shields.io/badge/Apache%20PDFBox-3.0.8-D22128?logo=apache&logoColor=white) ![Apache POI](https://img.shields.io/badge/Apache%20POI-6.0.0-D22128?logo=apache&logoColor=white) ![JasperReports](https://img.shields.io/badge/JasperReports-7.1.1-C2185B) ![Release](https://img.shields.io/github/v/tag/MohamedSalah-13/smart-report-plugin) ![License](https://img.shields.io/github/license/MohamedSalah-13/smart-report-plugin)
 
 **English** | [العربية](README.ar.md)
 
@@ -1162,9 +1162,50 @@ byte[] pdf = ReportService.generate(ReportType.JASPER, request);  // needs smart
 passed as report parameters (`$P{...}`). Compiled templates are cached and reused.
 
 **Load only templates you trust.** A template is code: the expressions of a `.jrxml` are compiled and run, and a
-`.jasper` is a serialized Java object that is read back. Use the templates that come with your program, never a file
-a user uploaded or sent. JasperReports 6 has two known deserialization vulnerabilities (CVE-2025-10492 and
-CVE-2026-6009) that are fixed only in version 7.
+`.jasper` carries compiled code. Use the templates that come with your program, never a file a user uploaded or sent.
+JasperReports 7 refuses a `.jasper` that holds a class outside its own list, before any code of that class runs
+(CVE-2025-10492 and CVE-2026-6009, not fixed in version 6). The expressions of a real report still run.
+
+### Moving templates to JasperReports 7
+
+From `v3.0.0` the module brings JasperReports 7 (7.1.1); up to `v2.12.x` it brought 6.21.5. JasperReports 7 **does not
+read the templates of version 6 or older**, and this library cannot convert them. Until a template is converted, its
+report fails with a `ReportException` that names the template and points here; stay on `v2.12.x` until all of them are.
+
+1. **Keep a copy** of every template, and the papers they print today, to compare with.
+2. **`.jrxml`**: open each one in [Jaspersoft Studio](https://community.jaspersoft.com/downloads/community-edition/) 7
+   or newer and save it. Subreports too, and the style templates (`.jrtx`): an old `.jrtx` fails with
+   "Unable to load template".
+3. **`.jasper`**: compile the saved `.jrxml` again with version 7, subreports included. A compiled file cannot be
+   converted, so find its `.jrxml`.
+4. **Charts, barcodes and other parts that are modules of their own now.** Version 6 had them in one jar, or found them
+   when their library was there. Add the module with the same version as `smart-report-jasper` brings, `7.1.1`,
+   groupId `net.sf.jasperreports`:
+
+   | The template uses | Add |
+   |---|---|
+   | Charts (JFreeChart); 3D charts come out flat | `jasperreports-charts`, and `jasperreports-chart-themes` for a theme |
+   | Barcodes | `jasperreports-barcode4j` or `jasperreports-barbecue` |
+   | JSON data | `jasperreports-json` |
+   | An XLS / XLSX file as data | `jasperreports-excel-poi` |
+   | XPath (XML data) | `jasperreports-jaxen` |
+   | Report functions (`DATE`, `IF`...) | `jasperreports-functions` |
+   | Expressions in JavaScript | `jasperreports-javascript` |
+   | Data adapters | `jasperreports-data-adapters` |
+
+   Without its module a chart or a barcode fails with "Could not resolve type id": `'chart'` or
+   `'barcode4j:Code128'`. The PDF exporter and the compiler come with `smart-report-jasper`. Maps, the interactive
+   viewer parts and PL/SQL are gone from JasperReports.
+5. **Do not add `jasperreports-pdf` yourself.** It asks for a build of OpenPDF that is not on Maven Central
+   (`1.3.43.jaspersoft.2`); `smart-report-jasper` takes it on the OpenPDF of Maven Central. `jasperreports-groovy`
+   has the same problem: it needs Jaspersoft's own repository.
+6. **Code of your own that uses JasperReports.** Some packages moved: `JRPdfExporter` is in
+   `net.sf.jasperreports.pdf`. Programs that go through `ReportService` change nothing.
+7. **Compare** the papers with the copies. On 83 templates in both formats, with Arabic and English text, 7.1.1 gave
+   the PDF, XLSX and CSV of 6.21.5, every letter in its place and in its font. The one difference was in HTML: a
+   horizontal line is drawn as the bottom border of its cell rather than the top one.
+
+What this module does for Arabic is unchanged: the font, the heights in the next section, and the warnings.
 
 ### Arabic in the PDF
 
@@ -1201,6 +1242,11 @@ The `claude-skill/pdf-print` folder holds a skill that wires the library into an
 the dependency, building the document from the program's data, the preview window, and the tests. Copy it
 to `~/.claude/skills/` and then tell Claude: "add PDF printing for the invoice" or "add a preview before
 printing".
+
+## Upgrading from 2.x
+
+- `smart-report-jasper` brings JasperReports 7, which does not read templates of version 6: see
+  [Moving templates to JasperReports 7](#moving-templates-to-jasperreports-7). The other modules are not affected.
 
 ## Upgrading from 1.0
 

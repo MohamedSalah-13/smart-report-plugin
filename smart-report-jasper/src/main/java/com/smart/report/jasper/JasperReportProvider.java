@@ -7,6 +7,7 @@ import com.smart.report.ReportRequest;
 import com.smart.report.ReportType;
 import net.sf.jasperreports.engine.DefaultJasperReportsContext;
 import net.sf.jasperreports.engine.JRException;
+import net.sf.jasperreports.engine.JRRuntimeException;
 import net.sf.jasperreports.engine.JasperCompileManager;
 import net.sf.jasperreports.engine.JasperExportManager;
 import net.sf.jasperreports.engine.JasperFillManager;
@@ -29,10 +30,15 @@ import net.sf.jasperreports.export.SimpleWriterExporterOutput;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.BufferedInputStream;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InvalidClassException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -54,6 +60,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p><b>Trusted templates only:</b> a template is code. The expressions of a .jrxml are compiled and run, and a
  * .jasper is a serialized Java object that is read back. Load only templates that come with the program or from
  * someone as trusted as the program itself, never a file that was uploaded or received.</p>
+ *
+ * <p><b>JasperReports 7:</b> templates of JasperReports 6 and older, .jrxml and .jasper, are not read; the
+ * {@link ReportException} says so and names the template.</p>
  *
  * <p><b>Cache:</b> compiling a .jrxml is expensive (it goes through the Java compiler), so the compiled template is
  * stored and reused. Templates on disk are recompiled automatically when the file changes, and classpath templates
@@ -102,7 +111,11 @@ public final class JasperReportProvider implements ReportProvider {
             JasperPrint print = JasperFillManager.getInstance(fillContext()).fill(jasperReport, parameters, dataSource);
             return export(print, request.exportFormat());
         } catch (JRException | IOException e) {
+            rejectOldCompiledTemplate(request.template(), e);
             throw new ReportException("Failed to generate Jasper report from template: " + request.template(), e);
+        } catch (JRRuntimeException e) {
+            rejectOldCompiledTemplate(request.template(), e);
+            throw e;
         }
     }
 
@@ -123,7 +136,73 @@ public final class JasperReportProvider implements ReportProvider {
         CACHE.clear();
     }
 
-    private JasperReport compile(String template) throws JRException, IOException {
+    /** The namespace of the root element of a .jrxml up to JasperReports 6; in version 7 it has none. */
+    private static final String OLD_NAMESPACE = "http://jasperreports.sourceforge.net/jasperreports";
+
+    /** Where the README says how to move templates to JasperReports 7; every message about an old template ends so. */
+    private static final String SEE_README =
+            " See \"Moving templates to JasperReports 7\" in the README of smart-report-plugin.";
+
+    /**
+     * A .jasper of JasperReports 6 or older, the template itself or a subreport of it, fails with a message about a
+     * field of an internal class. This one says what to do.
+     */
+    private static void rejectOldCompiledTemplate(String template, Throwable failure) throws ReportException {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof InvalidClassException) {
+                throw new ReportException("The Jasper template " + template + ", or a .jasper it uses, was compiled by"
+                        + " another version of JasperReports. Compile its .jrxml again with JasperReports 7."
+                        + SEE_README, failure);
+            }
+        }
+    }
+
+    /**
+     * A .jrxml of JasperReports 6 or older: its root element is in a namespace, or it has the DTD of the first
+     * versions. JasperReports 7 does not read it, and says only "Unable to load report". The DTD is not opened.
+     */
+    static boolean isOldSource(byte[] jrxml) {
+        // قارئ الـ JDK نفسه، مش اللي على الـ classpath: خصائص الأمان دي بتاعته
+        XMLInputFactory factory = XMLInputFactory.newDefaultFactory();
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        try {
+            XMLStreamReader reader = factory.createXMLStreamReader(new ByteArrayInputStream(jrxml));
+            boolean dtd = false;
+            while (reader.hasNext()) {
+                int event = reader.next();
+                if (event == XMLStreamConstants.DTD) {
+                    dtd = true;
+                } else if (event == XMLStreamConstants.START_ELEMENT) {
+                    return reader.getLocalName().equals("jasperReport")
+                            && (dtd || OLD_NAMESPACE.equals(reader.getNamespaceURI()));
+                }
+            }
+        } catch (XMLStreamException e) {
+            log.debug("The Jasper template is not well-formed XML", e);
+        }
+        return false;
+    }
+
+    private static JasperReport load(String template, byte[] content) throws JRException, ReportException {
+        InputStream in = new ByteArrayInputStream(content);
+        if (template.endsWith(".jasper")) {
+            return (JasperReport) JRLoader.loadObject(in);
+        }
+        try {
+            return JasperCompileManager.compileReport(in);
+        } catch (JRException | JRRuntimeException e) {
+            // بعد الفشل بس: برنامج ممكن يسجّل قارئ للصيغة القديمة (ReportLoader) فالقالب القديم يتقري
+            if (isOldSource(content)) {
+                throw new ReportException("The Jasper template " + template + " is in the format of JasperReports 6 or"
+                        + " older, and JasperReports 7 does not read it. Open it in Jaspersoft Studio 7 and save it."
+                        + SEE_README, e);
+            }
+            throw e;
+        }
+    }
+
+    private JasperReport compile(String template) throws JRException, IOException, ReportException {
         Path file = asExistingFile(template);
         long stamp = file == null ? CLASSPATH_STAMP : Files.getLastModifiedTime(file).toMillis();
 
@@ -136,9 +215,7 @@ public final class JasperReportProvider implements ReportProvider {
         long startedAt = System.nanoTime();
         JasperReport compiled;
         try (InputStream in = openTemplate(template, file)) {
-            compiled = template.endsWith(".jasper")
-                    ? (JasperReport) JRLoader.loadObject(in)
-                    : JasperCompileManager.compileReport(in);
+            compiled = load(template, in.readAllBytes());
         }
         CACHE.put(template, new CachedTemplate(compiled, stamp));
         log.debug("Compiled Jasper template {} in {} ms", template, (System.nanoTime() - startedAt) / 1_000_000);
@@ -161,7 +238,7 @@ public final class JasperReportProvider implements ReportProvider {
 
     private InputStream openTemplate(String template, Path file) throws IOException {
         if (file != null) {
-            return new BufferedInputStream(Files.newInputStream(file));
+            return Files.newInputStream(file);
         }
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
         if (loader == null) {

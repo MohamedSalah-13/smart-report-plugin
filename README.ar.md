@@ -2,7 +2,7 @@
 
 # Smart Report Plugin
 
-![CI](https://github.com/MohamedSalah-13/smart-report-plugin/actions/workflows/ci.yml/badge.svg) ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) ![JavaFX](https://img.shields.io/badge/JavaFX-21-2E7DAF?logo=java&logoColor=white) ![Apache PDFBox](https://img.shields.io/badge/Apache%20PDFBox-3.0.8-D22128?logo=apache&logoColor=white) ![Apache POI](https://img.shields.io/badge/Apache%20POI-6.0.0-D22128?logo=apache&logoColor=white) ![JasperReports](https://img.shields.io/badge/JasperReports-6.21.5-C2185B) ![Release](https://img.shields.io/github/v/tag/MohamedSalah-13/smart-report-plugin) ![License](https://img.shields.io/github/license/MohamedSalah-13/smart-report-plugin)
+![CI](https://github.com/MohamedSalah-13/smart-report-plugin/actions/workflows/ci.yml/badge.svg) ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) ![JavaFX](https://img.shields.io/badge/JavaFX-21-2E7DAF?logo=java&logoColor=white) ![Apache PDFBox](https://img.shields.io/badge/Apache%20PDFBox-3.0.8-D22128?logo=apache&logoColor=white) ![Apache POI](https://img.shields.io/badge/Apache%20POI-6.0.0-D22128?logo=apache&logoColor=white) ![JasperReports](https://img.shields.io/badge/JasperReports-7.1.1-C2185B) ![Release](https://img.shields.io/github/v/tag/MohamedSalah-13/smart-report-plugin) ![License](https://img.shields.io/github/license/MohamedSalah-13/smart-report-plugin)
 
 [English](README.md) | **العربية**
 
@@ -1275,10 +1275,49 @@ byte[] pdf = ReportService.generate(ReportType.JASPER, request);  // محتاج 
 `request.data()` بيتحوّل تلقائيًا لـ `JRBeanCollectionDataSource`، و`request.parameters()` بتتبعت كـ
 report parameters (`$P{...}`). القوالب المصرَّفة بتتخزّن ويُعاد استخدامها.
 
-**ما تحمّلش غير القوالب اللي بتثق فيها.** القالب كود: تعبيرات الـ `.jrxml` بتتصرّف وتتنفّذ، والـ `.jasper` كائن Java
-متخزّن (serialized) بيتقري زي ما هو. استخدم القوالب اللي جاية مع برنامجك، وما تستخدمش أبدًا ملف مستخدم رفعه أو بعته.
-في JasperReports 6 ثغرتين معروفتين في الـ deserialization (‏CVE-2025-10492 و CVE-2026-6009) ما اتصلّحوش غير في
-الإصدار 7.
+**ما تحمّلش غير القوالب اللي بتثق فيها.** القالب كود: تعبيرات الـ `.jrxml` بتتصرّف وتتنفّذ، والـ `.jasper` جواه كود
+متصرّف. استخدم القوالب اللي جاية مع برنامجك، وما تستخدمش أبدًا ملف مستخدم رفعه أو بعته. JasperReports 7 بيرفض `.jasper`
+فيه class برّه القايمة بتاعته، قبل ما أي كود فيه يشتغل (‏CVE-2025-10492 و CVE-2026-6009، وما اتصلّحوش في الإصدار 6). بس
+تعبيرات التقرير الحقيقي لسه بتتنفّذ.
+
+### نقل القوالب لـ JasperReports 7
+
+من `v3.0.0` الوحدة بتيجي بـ JasperReports 7 (‏7.1.1)، ولحد `v2.12.x` كانت بـ 6.21.5. ‏JasperReports 7 **ما بيقراش قوالب
+الإصدار 6 واللي قبله**، والمكتبة دي ما تقدرش تحوّلها. لحد ما القالب يتحوّل، تقريره بيقف بـ `ReportException` بتسمّي
+القالب وبتدلّك على هنا؛ فخليك على `v2.12.x` لحد ما تحوّلهم كلهم.
+
+1. **احتفظ بنسخة** من كل قالب، ومن الورق اللي بيطبعه النهارده، عشان تقارن.
+2. **‏`.jrxml`**: افتح كل واحد في [Jaspersoft Studio](https://community.jaspersoft.com/downloads/community-edition/) 7
+   أو أحدث واحفظه. والتقارير الفرعية كمان، وقوالب الأشكال (`.jrtx`): الـ `.jrtx` القديم بيقف بـ
+   "Unable to load template".
+3. **‏`.jasper`**: صرّف الـ `.jrxml` المحفوظ من جديد بالإصدار 7، والتقارير الفرعية معاه. الملف المتصرّف ما بيتحوّلش،
+   فلازم تلاقي الـ `.jrxml` بتاعه.
+4. **الرسوم البيانية والباركود وحاجات تانية بقت وحدات لوحدها.** في الإصدار 6 كانت في jar واحد، أو بتشتغل لما مكتبتها
+   تكون موجودة. ضيف الوحدة بنفس الإصدار اللي `smart-report-jasper` جايباه، `7.1.1`، والـ groupId هو
+   `net.sf.jasperreports`:
+
+   | القالب بيستخدم | ضيف |
+   |---|---|
+   | رسوم بيانية (JFreeChart)؛ والـ 3D بتطلع مسطّحة | `jasperreports-charts`، و`jasperreports-chart-themes` للـ theme |
+   | باركود | `jasperreports-barcode4j` أو `jasperreports-barbecue` |
+   | بيانات JSON | `jasperreports-json` |
+   | ملف XLS / XLSX كمصدر بيانات | `jasperreports-excel-poi` |
+   | XPath (بيانات XML) | `jasperreports-jaxen` |
+   | دوال التقارير (`DATE` و`IF`...) | `jasperreports-functions` |
+   | تعبيرات بـ JavaScript | `jasperreports-javascript` |
+   | Data adapters | `jasperreports-data-adapters` |
+
+   الرسم أو الباركود من غير وحدته بيقف بـ "Could not resolve type id": `'chart'` أو `'barcode4j:Code128'`. مصدّر الـ PDF والمصرّف
+   جايين مع `smart-report-jasper`. والخرائط وأجزاء العارض التفاعلي و PL/SQL اتشالوا من JasperReports.
+5. **ما تضيفش `jasperreports-pdf` بنفسك.** بيطلب نسخة OpenPDF مش على Maven Central (`1.3.43.jaspersoft.2`)؛
+   و`smart-report-jasper` بتشغّله على OpenPDF بتاع Maven Central. و`jasperreports-groovy` فيه نفس المشكلة: محتاج مستودع
+   Jaspersoft نفسه.
+6. **كود برنامجك اللي بيستخدم JasperReports.** فيه حزم اتنقلت: `JRPdfExporter` بقى في `net.sf.jasperreports.pdf`.
+   البرنامج اللي بيعدّي من `ReportService` ما بيغيّرش حاجة.
+7. **قارن** الورق بالنسخ. على 83 قالب بالصيغتين، بنص عربي وإنجليزي، 7.1.1 طلّع نفس الـ PDF والـ XLSX والـ CSV بتاع
+   6.21.5، كل حرف في مكانه وبخطه. الفرق الوحيد كان في الـ HTML: الخط الأفقي بيترسم كحد سفلي للخانة بدل الحد العلوي.
+
+اللي الوحدة بتعمله للعربي زي ما هو: الخط، والارتفاعات اللي في القسم الجاي، والتحذيرات.
 
 ### العربي في الـ PDF
 
@@ -1314,6 +1353,11 @@ report parameters (`$P{...}`). القوالب المصرَّفة بتتخزّن 
 المجلد `claude-skill/pdf-print` فيه skill يربط المكتبة بأي مشروع حالي أو جديد: الاعتماد، بناء المستند من
 بيانات البرنامج، نافذة المعاينة، والاختبار. انسخه إلى `~/.claude/skills/` ثم قل لـ Claude: «ضيف طباعة PDF
 للفاتورة» أو «اعمل معاينة قبل الطباعة».
+
+## الترقية من 2.x
+
+- `smart-report-jasper` بقت بـ JasperReports 7، وده ما بيقراش قوالب الإصدار 6: شوف
+  [نقل القوالب لـ JasperReports 7](#نقل-القوالب-لـ-jasperreports-7). باقي الوحدات مش متأثرة.
 
 ## الترقية من 1.0
 
