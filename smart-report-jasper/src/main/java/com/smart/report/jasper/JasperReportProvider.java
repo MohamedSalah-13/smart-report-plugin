@@ -30,6 +30,10 @@ import net.sf.jasperreports.export.SimpleWriterExporterOutput;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -132,6 +136,9 @@ public final class JasperReportProvider implements ReportProvider {
         CACHE.clear();
     }
 
+    /** The namespace of the root element of a .jrxml up to JasperReports 6; in version 7 it has none. */
+    private static final String OLD_NAMESPACE = "http://jasperreports.sourceforge.net/jasperreports";
+
     /** Where the README says how to move templates to JasperReports 7; every message about an old template ends so. */
     private static final String SEE_README =
             " See \"Moving templates to JasperReports 7\" in the README of smart-report-plugin.";
@@ -151,13 +158,30 @@ public final class JasperReportProvider implements ReportProvider {
     }
 
     /**
-     * A .jrxml of JasperReports 6 or older: its root element is in a namespace, or it names the DTD of the first
-     * versions. JasperReports 7 does not read it, and says only "Unable to load report".
+     * A .jrxml of JasperReports 6 or older: its root element is in a namespace, or it has the DTD of the first
+     * versions. JasperReports 7 does not read it, and says only "Unable to load report". The DTD is not opened.
      */
-    private static boolean isOldSource(byte[] jrxml) {
-        String head = new String(jrxml, 0, Math.min(jrxml.length, 8192), StandardCharsets.ISO_8859_1);
-        return head.contains("\"http://jasperreports.sourceforge.net/jasperreports\"")
-                || head.contains("//JasperReports//DTD");
+    static boolean isOldSource(byte[] jrxml) {
+        // قارئ الـ JDK نفسه، مش اللي على الـ classpath: خصائص الأمان دي بتاعته
+        XMLInputFactory factory = XMLInputFactory.newDefaultFactory();
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        try {
+            XMLStreamReader reader = factory.createXMLStreamReader(new ByteArrayInputStream(jrxml));
+            boolean dtd = false;
+            while (reader.hasNext()) {
+                int event = reader.next();
+                if (event == XMLStreamConstants.DTD) {
+                    dtd = true;
+                } else if (event == XMLStreamConstants.START_ELEMENT) {
+                    return reader.getLocalName().equals("jasperReport")
+                            && (dtd || OLD_NAMESPACE.equals(reader.getNamespaceURI()));
+                }
+            }
+        } catch (XMLStreamException e) {
+            log.debug("The Jasper template is not well-formed XML", e);
+        }
+        return false;
     }
 
     private static JasperReport load(String template, byte[] content) throws JRException, ReportException {

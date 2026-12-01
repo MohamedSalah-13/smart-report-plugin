@@ -9,6 +9,8 @@ import net.sf.jasperreports.engine.JasperCompileManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -17,14 +19,21 @@ import java.io.ObjectOutputStream;
 import java.io.OutputStream;
 import java.io.Serial;
 import java.io.Serializable;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.SocketTimeoutException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JasperReportProviderTest {
@@ -122,6 +131,44 @@ class JasperReportProviderTest {
         String message = failure("reports/employee-6.21.5.jrxml");
         assertTrue(message.contains("reports/employee-6.21.5.jrxml") && message.contains("JasperReports 6")
                 && message.contains("Jaspersoft Studio 7") && message.contains("README"), message);
+    }
+
+    /** نفس القالب القديم مكتوب بأشكال XML تانية: العبرة بعنصر الجذر مش بشكل كتابته. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "<jasperReport xmlns='http://jasperreports.sourceforge.net/jasperreports' name='a'/>",
+            "<jasperReport name=\"a\" xmlns = \"http://jasperreports.sourceforge.net/jasperreports\"/>",
+            "<jr:jasperReport xmlns:jr='http://jasperreports.sourceforge.net/jasperreports' name='a'/>",
+            "<!DOCTYPE jasperReport SYSTEM 'file:///no/such/jasperreport.dtd'><jasperReport name='a'/>"})
+    void howAnOldTemplateIsWrittenMakesNoDifference(String root, @TempDir Path dir) throws Exception {
+        for (Charset charset : List.of(StandardCharsets.UTF_8, StandardCharsets.UTF_16)) {
+            // تعليق طويل قبل الجذر: ما بندوّرش في أول الملف بس
+            String xml = "<?xml version=\"1.0\" encoding=\"" + charset + "\"?><!--" + "تعليق ".repeat(3000) + "-->" + root;
+            Path template = Files.writeString(dir.resolve("old-" + charset + ".jrxml"), xml, charset);
+            assertTrue(failure(template.toString()).contains("Jaspersoft Studio 7"), charset + " " + root);
+        }
+    }
+
+    /** العنوان القديم مذكور جوه قالب 7 فيه خطأ: مش جذره، فالقالب مش قديم. */
+    @Test
+    void theOldNamespaceInsideATemplateOfJasperReports7DoesNotMakeItOld(@TempDir Path dir) throws Exception {
+        Path template = Files.writeString(dir.resolve("seven.jrxml"), "<jasperReport name=\"a\"><property name=\"p\""
+                + " value=\"http://jasperreports.sourceforge.net/jasperreports\"/><nonsense/></jasperReport>");
+        assertFalse(failure(template.toString()).contains("Jaspersoft Studio"));
+    }
+
+    /** البحث عن السبب ما بيفتحش الـ DTD اللي القالب بيسمّيه: ملف من برّه ما يخليش البرنامج يتصل بحد. */
+    @Test
+    void lookingForTheReasonReadsNoExternalDtd(@TempDir Path dir) throws Exception {
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            server.setSoTimeout(300);
+            byte[] jrxml = ("<!DOCTYPE jasperReport SYSTEM 'http://127.0.0.1:" + server.getLocalPort()
+                    + "/jasperreport.dtd'><jasperReport name='a'/>").getBytes(StandardCharsets.UTF_8);
+            // بمهلة: السيرفر ده ما بيردّش، واللي يطلب الـ DTD كان هيفضل مستنيه
+            assertTrue(assertTimeoutPreemptively(Duration.ofSeconds(10),
+                    () -> JasperReportProvider.isOldSource(jrxml)));
+            assertThrows(SocketTimeoutException.class, () -> server.accept().close(), "الـ DTD اتطلب من الشبكة");
+        }
     }
 
     /** قالب من الإصدارات الأولى بالـ DTD: من غير namespace، فـ 7 بيحاول يقراه ويقع على تفصيلة جواه. */
