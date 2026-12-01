@@ -15,6 +15,10 @@ A Java library for reports and printing, added to any project as a dependency:
 
 ## What's New
 
+### 2.12.3
+
+- **Fixed:** `smart-report-jasper` brings Jackson 2.18.11, which fixes 16 known vulnerabilities of the version it brought before. The other modules are not affected. Load only Jasper templates you trust: see [JasperReports](#jasperreports-a-visually-designed-template).
+
 ### 2.12.2
 
 - **Fixed:** the controls of the preview window fit again. Since 2.11.0 the print and save buttons could show "..."; what does not fit now moves to a second row.
@@ -99,7 +103,7 @@ The library is served by [JitPack](https://jitpack.io) straight from the reposit
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v2.12.2</version>
+    <version>v2.12.3</version>
 </dependency>
 ```
 

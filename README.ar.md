@@ -17,6 +17,10 @@
 
 ## ما الجديد
 
+### 2.12.3
+
+- **إصلاح:** وحدة `smart-report-jasper` تأتي الآن بـ Jackson 2.18.11، وفيه إصلاح 16 ثغرة معروفة في الإصدار الذي كانت تأتي به. باقي الوحدات غير متأثرة. لا تحمّل إلا قوالب Jasper التي تثق بها.
+
 ### 2.12.2
 
 - **إصلاح:** عناصر نافذة المعاينة عادت تظهر كاملة. منذ 2.11.0 كان زرا الطباعة والحفظ قد يظهران «...»؛ والآن ينتقل ما لا يتسع له الصف إلى صف ثانٍ.
@@ -103,7 +107,7 @@
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v2.12.2</version>
+    <version>v2.12.3</version>
 </dependency>
 ```
 

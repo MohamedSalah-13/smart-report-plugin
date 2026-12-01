@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.3] - 2026-12-01
+
+### Fixed
+- `smart-report-jasper` brings Jackson 2.18.11 instead of the 2.17.1 that JasperReports asks for, which has 16 known
+  vulnerabilities, and with it woodstox 7.0.0. Two vulnerabilities of JasperReports 6 itself remain (CVE-2025-10492
+  and CVE-2026-6009), fixed only in JasperReports 7: load only templates you trust. (#115)
+
 ## [2.12.2] - 2026-11-30
 
 ### Fixed
