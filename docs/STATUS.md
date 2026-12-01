@@ -1,13 +1,13 @@
 # Project Status
 
 - **Last reviewed:** 2026-12-01
-- **Commit:** e999197 (master)
-- **Summary:** 19 done · 4 in progress · 3 remaining
+- **Commit:** 354bc85 (master)
+- **Summary:** 21 done · 5 in progress · 2 remaining
 
-The build and the tests were not run for the review itself. CI passed on the same content (06cfbfe, the tip of
-PR 117): Ubuntu and Windows, Java 21 and 25. Of the 33 GitHub issues, 29 are closed (all as completed) and 4 are open.
-No pull request is open, no branch is unmerged, and the code has no TODO, FIXME, disabled test or unimplemented
-method.
+The build and the tests were not run for the review itself. CI passed on this commit: Ubuntu and Windows, Java 21 and
+25. Of the 33 GitHub issues, 30 are closed (all as completed) and 3 are open. No pull request is open, and the code has
+no TODO, FIXME, disabled test or unimplemented method. The one unmerged branch is Dependabot's, of PR 120, closed in
+favour of PR 121: nothing in it is needed.
 
 ## Done
 
@@ -46,10 +46,22 @@ Quality and process
   `JasperReportProvider.java`, PR 115
 - [x] The letterhead rules and the Code 128 bars in one place each (`docs/REVIEW.md` 🟡 3), on master after 2.12.3 —
   `LetterheadText.java`, `SymbolParts.java` (`drawCode128`), `LetterheadTextTest.java`, PR 117
+- [x] `smart-report-jasper` on JasperReports 7.1.1 (#37), on master and not released: no known vulnerability (OSV, 93
+  packages), a clear message for a template of version 6, and a migration guide — `pom.xml:59`,
+  `JasperReportProvider.java`, `README.md:1169`, PR 119
+- [x] Maven wrapper 3.10.2, on master after 2.12.3; JitPack builds with it — `.mvn/wrapper/maven-wrapper.properties`,
+  PR 121
 - [x] Hardware check written into the release steps — `RELEASING.md` ("Before the tag", step 2), PR 111
 
 ## In progress
 
+- [ ] **Release 3.0.0** — master carries JasperReports 7, which breaks every Jasper template of version 6, so the next
+  release is 3.0.0. The poms are still 2.12.3, and neither the API check nor the release skill stops a 2.12.4: a fix for
+  2.12 needs a branch from the tag `v2.12.3`. `README.md` already says "from `v3.0.0`" — `pom.xml:11`, PR 119. Missing:
+  - Convert a real template with Jaspersoft Studio 7 and compare its paper: the one step of the guide nobody has tried.
+  - The hardware check (#42), since PR 117 changed code that draws.
+  - A decision on #38, which waits for a major version.
+  - `docs/REVIEW.md` asks for use in a real program first.
 - [ ] **Manual checks on real devices (#42)** — the tool and its guide are ready; no full run exists, #42 has no
   comment and none of its 10 boxes is ticked. The only run known is a local one of 2026-11-28 20:51, before the input
   of the tool was fixed (05af89b) — `docs/HARDWARE-CHECK.md`
@@ -58,23 +70,21 @@ Quality and process
   - Proves nothing, the answers went into the wrong question: receipt copies and cut (B), scanner (C).
   - Not run: cash drawer (D), labels on an A4 sheet (F).
   - Outside the tool: the module path is done (#94, CI); Linux with no system fonts and Jasper with real programs'
-    templates are not. 2.12.3 changed what Jasper runs with (Jackson 2.18.11, woodstox 7.0.0), so the templates matter
-    more than before.
+    templates are not. JasperReports 7 makes the templates matter more: 6.21.5 and 7.1.1 were compared on 83
+    generated templates and give the same paper, but none of them is a real program's.
   - The next release must run the check: PR 117 changed the code that draws letterheads and Code 128. What it draws
     was compared with 2.12.3 and is the same, but not on a printer.
 - [ ] **Maven Central (#36)** — English Javadoc, the javadoc jar, the signing profile and the workflow are done
   (PRs 73, 75, 113). Missing: an `io.github.…` groupId (`pom.xml:9` is still `com.github.…`), the four secrets and
   `CENTRAL_PUBLISH` (none is set). Nothing has been published — `.github/workflows/central.yml`, `RELEASING.md`
 - [ ] **Strict missing glyphs by default (#38)** — step 1 is done: recommended in both READMEs and the skill
-  (`README.md:951`, `claude-skill/pdf-print/SKILL.md:530`). Step 2, the default itself, waits for the next major
+  (`README.md:951`, `claude-skill/pdf-print/SKILL.md:532`). Step 2, the default itself, waits for the next major
   version; it is still off — `PdfDocument.java:135`
 - [ ] **Use in a real desktop program** — begun outside this repository on 2.12.2, for part of its reports only; the
   evidence is not in this repository. `docs/REVIEW.md` asks for it before 3.0 is planned
 
 ## Remaining
 
-- [ ] Migrate `smart-report-jasper` to JasperReports 7, in a major version; `pom.xml:59` is 6.21.5, which has two
-  known deserialization vulnerabilities (CVE-2025-10492, CVE-2026-6009) that only 7 fixes — source: #37
 - [ ] Separate the writing options from the content in `PdfDocument` (882 lines when reviewed, 946 now), for 3.0 — source: `docs/REVIEW.md` 🟡 4
 - [ ] An automatic check that `README.md`, `README.ar.md` and `SKILL.md` agree — source: `docs/REVIEW.md` 🟡 6
 
@@ -87,12 +97,17 @@ languages, the code of the Egyptian e-receipt.
   the release. Was it run, or not needed because only the layout changed?
 - Is publishing on Maven Central still wanted? What is left needs the maintainer's own account, key and secrets.
 - Dependabot alerts are disabled on the repository, so a known vulnerability does not show by itself. Turn them on?
+- Does 3.0.0 take #38 (strict missing glyphs by default) and the split of `PdfDocument`, or Jasper 7 alone?
+- Dependabot stored `mvnw.cmd` with CRLF in PR 120, against `.gitattributes`, and may do so again with the next wrapper.
+  Leave it to the review of its pull requests, or ignore the wrapper in `.github/dependabot.yml`?
 - Are the three uncounted ideas above planned? If so, each needs an issue.
-- `docs/REVIEW.md` describes 2.11.1. Three of its findings (the PDF/A-3 batch, the hardware check as a release step,
-  and the repeated code) are solved since. Update it, or leave it as a dated review?
+- `docs/REVIEW.md` describes 2.11.1. Four of its findings (the PDF/A-3 batch, the hardware check as a release step,
+  the repeated code, and Jasper on 6.x) are solved since. Update it, or leave it as a dated review?
 
 ## History
 
 - 2026-12-01 (0b2735f): first status review; nothing to compare with. The library check was done the same day.
 - 2026-12-01 (e999197): 2.12.3 released with the library fixes; the letterhead and Code 128 code shared (PR 117).
   Nothing moved on #36, #37, #38 or #42.
+- 2026-12-01 (354bc85): JasperReports 7.1.1 on master (PR 119, #37 closed), so the next release is 3.0.0; Maven wrapper
+  3.10.2 (PR 121). Nothing moved on #36, #38 or #42.
