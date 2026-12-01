@@ -50,7 +50,7 @@ The Javadoc of the public API is in English (2.11.0), so the javadoc jar and an 
 5. **Bump the poms**, one commit (`chore: bump version to X.Y.Z`): the `<version>` of the parent `pom.xml` and the
    `<parent>` version of the five module poms. `git grep -n "<version>X.Y.Z</version>" -- '*pom.xml'` lists six lines.
 6. **Build**: `./mvnw verify`. Every test, and the API check of each module against `api.baseline.version`, the last
-   release. `./mvnw` is Maven 3.9.16, the Maven JitPack uses too (it runs `./mvnw install -DskipTests` when the
+   release. `./mvnw` is Maven 3.10.2, the Maven JitPack uses too (it runs `./mvnw install -DskipTests` when the
    repository has the wrapper).
 7. **Tag**, annotated: `git tag -a vX.Y.Z -m "Release vX.Y.Z"`.
 8. **Push** both: `git push origin master vX.Y.Z`.

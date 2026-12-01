@@ -1263,7 +1263,7 @@ printing".
 ./mvnw install    # builds the modules and installs them in the local repository
 ```
 
-`./mvnw` (`mvnw.cmd` in a Windows command prompt) downloads and runs Maven 3.9.16, the Maven JitPack builds the
+`./mvnw` (`mvnw.cmd` in a Windows command prompt) downloads and runs Maven 3.10.2, the Maven JitPack builds the
 library with. How a release is made, and what to do when JitPack cannot build one: [RELEASING.md](RELEASING.md).
 Each module also builds a sources jar and a javadoc jar (v2.11.0), so an IDE shows the documentation; a broken
 `{@link}` in a comment fails the build.
