@@ -62,7 +62,10 @@ final class Typesetter {
         return out == null ? visual : out.toString();
     }
 
-    /** محارف التحكم (tab وغيره) لمسافات؛ السطر الجديد بيفضل، لأنه كسر سطر مقصود. */
+    /**
+     * محارف التحكم (tab وغيره) لمسافات؛ السطر الجديد بيفضل، لأنه كسر سطر مقصود، وفاصل السطر وفاصل الفقرة
+     * (U+2028 و U+2029، من نص منسوخ من Word أو صفحة ويب) سطر جديد زيه.
+     */
     static String clean(String raw) {
         if (raw == null || raw.isEmpty()) {
             return "";
@@ -71,6 +74,10 @@ final class Typesetter {
         for (int i = 0; i < raw.length(); i++) {
             char c = raw.charAt(i);
             if (c == '\r') {
+                continue;
+            }
+            if (c == '\u2028' || c == '\u2029') {
+                out.append('\n');
                 continue;
             }
             out.append(c != '\n' && Character.isISOControl(c) ? ' ' : c);

@@ -9,8 +9,13 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.text.TextPosition;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,14 +23,21 @@ import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -148,9 +160,9 @@ class DocumentFontTest {
     }
 
     @Test
-    void missingCharacterIsPrintedAsQuestionMarkByDefault() throws Exception {
+    void missingCharacterIsPrintedAsQuestionMarkWhenTheDocumentAsksForIt() throws Exception {
         withoutSystemFont();
-        byte[] pdf = PdfDocument.rtl(Paper.A5).text("رقم الصنف 中 12").toBytes();
+        byte[] pdf = PdfDocument.rtl(Paper.A5).failOnMissingGlyphs(false).text("رقم الصنف 中 12").toBytes();
 
         assertTrue(drawn(pdf).stream().anyMatch(glyph -> glyph.text().equals("?")));
     }
@@ -158,10 +170,13 @@ class DocumentFontTest {
     @Test
     void strictModeNamesTheCharacterAndTheTextItIsIn() {
         withoutSystemFont();
-        PdfDocument document = PdfDocument.rtl(Paper.A5).failOnMissingGlyphs(true)
-                .title("فاتورة").text("رقم الصنف 中 12");
+        // من غير ما المستند يطلب: ده الافتراضي من 3.0.0
+        PdfDocument document = PdfDocument.rtl(Paper.A5).title("فاتورة").text("رقم الصنف 中 12");
 
-        String message = assertThrows(ReportException.class, document::toBytes).getMessage();
+        MissingGlyphException thrown = assertThrows(MissingGlyphException.class, document::toBytes);
+        assertEquals("中", thrown.character());
+        assertEquals("رقم الصنف 中 12", thrown.text());
+        String message = thrown.getMessage();
         assertTrue(message.contains("'中' (U+4E2D)"), message);
         assertTrue(message.contains("\"رقم الصنف 中 12\""), "النص زي ما اتكتب، مش بترتيب الرسم: " + message);
         assertTrue(message.contains("NotoNaskhArabic"), message);
@@ -176,7 +191,9 @@ class DocumentFontTest {
                 .text("فاتورة");
 
         // أول حرف ناقص بترتيب الرسم، يعني من آخر الكلمة: ة (U+0629) في صورتها المنفصلة (U+FE93).
-        String message = assertThrows(ReportException.class, document::toBytes).getMessage();
+        MissingGlyphException thrown = assertThrows(MissingGlyphException.class, document::toBytes);
+        assertEquals("ة", thrown.character(), "الحرف اللي المستخدم كتبه");
+        String message = thrown.getMessage();
         assertTrue(message.contains("'ﺓ' (U+FE93, the shaped form of 'ة' U+0629)"), message);
         assertTrue(message.contains("\"فاتورة\""), message);
         assertTrue(message.contains("LiberationSans"), message);
@@ -185,6 +202,132 @@ class DocumentFontTest {
     @Test
     void strictModeDoesNotFailWhenAFallbackDrawsTheCharacter() throws Exception {
         assertTrue(PdfDocument.rtl(Paper.A5).failOnMissingGlyphs(true).text("12 م³").toBytes().length > 0);
+    }
+
+    /** كل مستند جاهز صارم من غير ما يطلب، والبرنامج يقدر يرجّع '?' على المستند اللي رجع له. */
+    @TestFactory
+    Stream<DynamicTest> everyReadyDocumentIsStrictUnlessTurnedOff() {
+        String name = "صنف 中";
+        Map<String, Supplier<PdfDocument>> documents = new LinkedHashMap<>();
+        documents.put("invoice", () -> Invoice.builder(true).line(InvoiceLine.of(name, "1", "1.00", "1.00")).build()
+                .toPdf(Paper.A4, InvoiceLayout.MODERN));
+        documents.put("receipt", () -> Invoice.builder(true).line(InvoiceLine.of(name, "1", "1.00", "1.00")).build()
+                .toPdf(Paper.ROLL_80, InvoiceLayout.MODERN));
+        documents.put("statement", () -> AccountStatement.builder(true).line("d", name, "1.00", "", "1.00").build()
+                .toPdf(Paper.A4));
+        documents.put("financial statement", () -> FinancialStatement.builder(true).row(name, "1.00").build()
+                .toPdf(Paper.A4));
+        documents.put("shift report", () -> ShiftReport.builder(true).line(name, "1.00").build().toPdf(Paper.ROLL_80));
+        documents.put("voucher", () -> Voucher.builder(true).purpose("وذلك عن", name).build().toPdf(Paper.A5));
+        return documents.entrySet().stream().map(entry -> DynamicTest.dynamicTest(entry.getKey(), () -> {
+            withoutSystemFont();
+            assertEquals("中", assertThrows(MissingGlyphException.class,
+                    () -> entry.getValue().get().toBytes()).character());
+            assertTrue(drawn(entry.getValue().get().failOnMissingGlyphs(false).toBytes()).stream()
+                    .anyMatch(glyph -> glyph.text().equals("?")));
+        }));
+    }
+
+    /** كل جزء في المستند بيوقّفه، مش النص والجدول بس. */
+    @TestFactory
+    Stream<DynamicTest> everyPartOfADocumentIsStrict() {
+        Map<String, UnaryOperator<PdfDocument>> parts = new LinkedHashMap<>();
+        parts.put("letterhead", document -> document.letterhead("中"));
+        parts.put("letterhead line", document -> document.letterhead("محل", "中"));
+        parts.put("title", document -> document.title("中"));
+        parts.put("subtitle", document -> document.subtitle("中"));
+        parts.put("field", document -> document.field("中", "1"));
+        parts.put("table header", document -> document.table(PdfTable.create().column("中", 1).row("1")));
+        parts.put("table cell", document -> document.table(PdfTable.create().column("a", 1).row("中")));
+        parts.put("summary", document -> document.summary("a", "中"));
+        parts.put("summary total", document -> document.summaryTotal("a", "中"));
+        parts.put("signatures", document -> document.signatures("中"));
+        parts.put("footer", document -> document.footer("中"));
+        parts.put("watermark", document -> document.watermark("中"));
+        parts.put("printed by", document -> document.title("a").printedBy("中"));
+        return parts.entrySet().stream().map(part -> DynamicTest.dynamicTest(part.getKey(), () -> {
+            withoutSystemFont();
+            PdfDocument document = part.getValue().apply(PdfDocument.rtl(Paper.A4).text("نص"));
+            assertEquals("中", assertThrows(MissingGlyphException.class, document::toBytes).character());
+        }));
+    }
+
+    @Test
+    void labelsAreStrictUnlessTurnedOff() throws Exception {
+        withoutSystemFont();
+        PdfLabels.Item item = PdfLabels.Item.of("شاكوش 中", "85.00", "4006381333931");
+
+        MissingGlyphException thrown = assertThrows(MissingGlyphException.class,
+                () -> PdfLabels.roll(50, 30).add(item).toBytes());
+        assertEquals("中", thrown.character());
+        assertEquals("شاكوش 中", thrown.text());
+        assertTrue(drawn(PdfLabels.roll(50, 30).failOnMissingGlyphs(false).add(item).toBytes()).stream()
+                .anyMatch(glyph -> glyph.text().equals("?")));
+    }
+
+    /** في دفعة: الرسالة برقم المستند، والحرف في السبب. */
+    @Test
+    void inABatchTheCauseNamesTheCharacter() {
+        withoutSystemFont();
+        PdfBatch batch = PdfBatch.of(PdfDocument.rtl(Paper.A4).text("سليم"), PdfDocument.rtl(Paper.A4).text("中"));
+
+        ReportException thrown = assertThrows(ReportException.class, batch::toBytes);
+        assertTrue(thrown.getMessage().contains("Document 2 of 2"), thrown.getMessage());
+        assertEquals("中", assertInstanceOf(MissingGlyphException.class, thrown.getCause()).character());
+    }
+
+    /** في التقرير العام بس false الصريحة هي اللي بتقفله؛ قيمة غلط ما تقفلوش في صمت. */
+    @ParameterizedTest
+    @CsvSource({"false, true", "FALSE, true", "' false ', true", "true, false", "no, false", "0, false", "'', false"})
+    void genericReportPrintsQuestionMarksOnlyWhenToldFalse(String value, boolean printed) throws Exception {
+        withoutSystemFont();
+        ReportRequest<Row> request = ReportRequest.<Row>builder().data(List.of(new Row("中"))).addColumn("name", "a")
+                .parameter(PdfReportProvider.FAIL_ON_MISSING_GLYPHS, value).build();
+        if (printed) {
+            assertTrue(drawn(ReportService.generate(ReportType.PDF, request)).stream()
+                    .anyMatch(glyph -> glyph.text().equals("?")));
+        } else {
+            assertThrows(MissingGlyphException.class, () -> ReportService.generate(ReportType.PDF, request));
+        }
+    }
+
+    @Test
+    void genericReportTakesABooleanFalse() throws Exception {
+        withoutSystemFont();
+        ReportRequest<Row> request = ReportRequest.<Row>builder().data(List.of(new Row("中"))).addColumn("name", "a")
+                .parameter(PdfReportProvider.FAIL_ON_MISSING_GLYPHS, false).build();
+        assertTrue(drawn(ReportService.generate(ReportType.PDF, request)).stream()
+                .anyMatch(glyph -> glyph.text().equals("?")));
+    }
+
+    /**
+     * مسافة الخط ما يعرفهاش (منسوخة من Word أو صفحة ويب) أو محرف تحكم مش حرف ضاع: مكانه مسافة أو سطر جديد، في
+     * المستند وفي الملصق (اسم الصنف فيه tab أو سطر جديد كان بيتطبع '?').
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {'\t', '\n', 0x0B, 0x0C, 0x7F, 0x85, 0xA0, 0x1680, 0x2009, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000})
+    void aSpaceNoFontKnowsIsASpaceAndNotAMissingCharacter(int space) throws Exception {
+        withoutSystemFont();
+        String text = "alpha" + Character.toString(space) + "beta";
+        for (byte[] pdf : List.of(PdfDocument.ltr(Paper.A4).text(text).toBytes(),
+                PdfDocument.rtl(Paper.A4).table(PdfTable.create().column("h", 1).row(text)).toBytes(),
+                PdfLabels.roll(80, 40).rightToLeft(false).add(PdfLabels.Item.of(text, "1.00", "A1")).toBytes())) {
+            List<Drawn> glyphs = drawn(pdf);
+            assertTrue(glyphs.stream().noneMatch(glyph -> glyph.text().equals("?")), glyphs.toString());
+            String words = glyphs.stream().map(Drawn::text).collect(Collectors.joining());
+            assertTrue(words.contains("alpha") && words.contains("beta"), words);
+            // سطر جديد في المستند بيبعدهم من غير مسافة مرسومة
+            boolean newLine = space == '\n' || space == 0x2028 || space == 0x2029;
+            assertTrue(newLine || !words.contains("alphabeta"), words);
+        }
+    }
+
+    /** فاصل السطر U+2028 سطر جديد بجد، زي السطر الجديد العادي. */
+    @Test
+    void theUnicodeLineSeparatorStartsANewLine() throws Exception {
+        List<Drawn> glyphs = drawn(PdfDocument.ltr(Paper.A4).text("alpha\u2028beta").toBytes());
+        List<Drawn> newline = drawn(PdfDocument.ltr(Paper.A4).text("alpha\nbeta").toBytes());
+        assertEquals(newline.toString(), glyphs.toString());
     }
 
     /** النص الطويل بيتقص في الرسالة حوالين الحرف. */
@@ -304,7 +447,6 @@ class DocumentFontTest {
         ReportRequest<Row> strict = ReportRequest.<Row>builder()
                 .data(List.of(new Row(cell)))
                 .addColumn("name", "الصنف")
-                .parameter(PdfReportProvider.FAIL_ON_MISSING_GLYPHS, true)
                 .build();
         ReportException thrown = assertThrows(ReportException.class,
                 () -> ReportService.generate(ReportType.PDF, strict));

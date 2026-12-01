@@ -132,7 +132,7 @@ public final class PdfDocument {
     private boolean titleShown = true;
     private boolean subtitleShown = true;
     private PdfFont font;
-    private boolean failOnMissingGlyphs;
+    private boolean failOnMissingGlyphs = true;
     private LetterheadText letterhead = LetterheadText.NONE;
     private byte[] logo;
     private String footer = "";
@@ -210,9 +210,9 @@ public final class PdfDocument {
 
     /**
      * A character that is in no font (neither the document font nor the fallback fonts) stops writing the
-     * document with a {@link ReportException} that names the character, its code and the text it is in, instead
-     * of printing {@code ?}. This is for invoices and financial documents, where a question mark in place of a
-     * character is an error. Off unless set.
+     * document with a {@link MissingGlyphException} that names the character, its code and the text it is in. On
+     * unless turned off; {@code false} prints {@code ?} in its place, with a warning in the log, for a document
+     * where a wrong character is better than no document. Until 3.0.0 it was off unless set.
      */
     public PdfDocument failOnMissingGlyphs(boolean value) {
         this.failOnMissingGlyphs = value;

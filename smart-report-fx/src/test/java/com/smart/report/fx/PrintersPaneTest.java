@@ -142,6 +142,12 @@ class PrintersPaneTest {
         return found;
     }
 
+    /** اسم الطابعة من نظام التشغيل: حرف مش في أي خط ما يمنعش صفحة التجربة. */
+    @Test
+    void aTestPageIsDrawnForAPrinterWithAnyName() throws Exception {
+        assertTrue(PrintersPane.of(settings()).testPage("thermal", "Printer \uD83E\uDDFE").toBytes().length > 0);
+    }
+
     private static Parent pane(PrintSettings settings, FakePrinters printers) throws Exception {
         return onFx(() -> {
             PrintersPane pane = PrintersPane.of(settings).rightToLeft(false)

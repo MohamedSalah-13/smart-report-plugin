@@ -1,6 +1,7 @@
 package com.smart.report.fx;
 
 import com.smart.report.ReportException;
+import com.smart.report.pdf.MissingGlyphException;
 import com.smart.report.pdf.Paper;
 import com.smart.report.pdf.PdfPages;
 import com.smart.report.pdf.PdfPrinter;
@@ -49,6 +50,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
@@ -402,7 +404,7 @@ final class PreviewWindow {
                 log.warn("The document could not be prepared for the preview", e);
                 Platform.runLater(() -> {
                     if (mine == loadTicket.get()) {
-                        say(texts.buildFailed(), true);
+                        say(withMissingGlyph(texts.buildFailed(), e), true);
                     }
                 });
                 return;
@@ -555,6 +557,20 @@ final class PreviewWindow {
     private void updateActions() {
         save.setDisable(loaded == null);
         print.setDisable(loaded == null || printing || printer.getValue() == null);
+    }
+
+    /**
+     * The message, and under it the character that is in no font and the text it is in, when that is why the document
+     * was not built: the user can find the item and correct it. No words, so it suits the screen in any language.
+     */
+    static String withMissingGlyph(String message, Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof MissingGlyphException missing) {
+                return String.format(Locale.ROOT, "%s\n«%s» (U+%04X): %s", message, missing.character(),
+                        missing.character().codePointAt(0), missing.text());
+            }
+        }
+        return message;
     }
 
     private void say(String message, boolean error) {

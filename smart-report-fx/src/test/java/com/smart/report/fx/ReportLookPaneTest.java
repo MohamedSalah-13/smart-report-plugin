@@ -10,6 +10,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
@@ -139,6 +140,16 @@ class ReportLookPaneTest {
         });
         assertTrue(screen.changes().isEmpty(), "عرض الشكل مش تغيير");
         assertEquals(look, screen.pane().look());
+    }
+
+    /** جملة المحل فيها حرف مش في أي خط: المعاينة بتقول أنهي حرف، قبل ما تقاريره تقف وقت الطباعة. */
+    @Test
+    void thePreviewNamesACharacterThatCannotBePrinted() throws Exception {
+        assumeTrue(toolkit, "no JavaFX display");
+        String emoji = "\uD83E\uDDFE";
+        Screen screen = screen(ReportLook.DEFAULT.withClosingLine(true, "Thank you " + emoji));
+        await("the character", () -> ReportLookPaneTest.<Label>node(screen.root(), "look-status").getText()
+                .contains("«" + emoji + "» (U+1F9FE): Thank you " + emoji));
     }
 
     /** كل تحكم بيبلّغ بالشكل الجديد، والباقي زي ما هو. */

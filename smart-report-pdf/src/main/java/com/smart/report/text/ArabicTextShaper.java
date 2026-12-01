@@ -467,13 +467,15 @@ public final class ArabicTextShaper {
 
     /**
      * Reverses the text and keeps each diacritic attached to its base letter,
-     * so the vowel marks do not come off their letters when the text is reversed.
+     * so the vowel marks do not come off their letters when the text is reversed. A character of two
+     * {@code char}s (an emoji) stays one character.
      */
     private static String reverseClusters(String text) {
         List<String> clusters = new ArrayList<>(text.length());
         int i = 0;
         while (i < text.length()) {
-            int start = i++;
+            int start = i;
+            i += Character.charCount(text.codePointAt(i));
             while (i < text.length() && isTransparent(text.charAt(i))) {
                 i++;
             }

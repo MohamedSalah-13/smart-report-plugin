@@ -295,6 +295,7 @@ public final class ReportLookPane {
             restore.setId("look-restore");
             page.setId("look-preview");
             status.setId("look-status");
+            status.setWrapText(true);
         }
 
         /** Shows {@code value} in the controls without reporting a change. */
@@ -417,7 +418,7 @@ public final class ReportLookPane {
                     log.warn("The look preview could not be drawn", e);
                     Platform.runLater(() -> {
                         if (mine == ticket.get()) {
-                            status.setText(texts.failed());
+                            status.setText(PreviewWindow.withMissingGlyph(texts.failed(), e));
                         }
                     });
                 }

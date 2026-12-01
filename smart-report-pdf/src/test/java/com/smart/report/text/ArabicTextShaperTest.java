@@ -151,4 +151,18 @@ class ArabicTextShaperTest {
         field.setAccessible(true);
         return field;
     }
+
+    /** الإيموجي حرفين char وواحد في النص: عكس الاتجاه ما بيقلبش نصيه. */
+    @Test
+    void aCharacterOfTwoCharsStaysWholeWhenTheTextIsReversed() {
+        String emoji = "\uD83E\uDDFE";
+        for (String text : new String[]{"ص " + emoji, emoji + " ص", "ص " + emoji + emoji + " ص", "ص" + emoji}) {
+            for (boolean rtl : new boolean[]{true, false}) {
+                String visual = ArabicTextShaper.forDisplay(text, text, rtl);
+                assertEquals(text.codePoints().filter(Character::isSupplementaryCodePoint).count(),
+                        visual.codePoints().filter(codePoint -> codePoint == 0x1F9FE).count(), text);
+                assertTrue(visual.codePoints().noneMatch(codePoint -> codePoint >= 0xD800 && codePoint <= 0xDFFF), text);
+            }
+        }
+    }
 }
