@@ -1271,6 +1271,11 @@ byte[] pdf = ReportService.generate(ReportType.JASPER, request);  // محتاج 
 `request.data()` بيتحوّل تلقائيًا لـ `JRBeanCollectionDataSource`، و`request.parameters()` بتتبعت كـ
 report parameters (`$P{...}`). القوالب المصرَّفة بتتخزّن ويُعاد استخدامها.
 
+**ما تحمّلش غير القوالب اللي بتثق فيها.** القالب كود: تعبيرات الـ `.jrxml` بتتصرّف وتتنفّذ، والـ `.jasper` كائن Java
+متخزّن (serialized) بيتقري زي ما هو. استخدم القوالب اللي جاية مع برنامجك، وما تستخدمش أبدًا ملف مستخدم رفعه أو بعته.
+في JasperReports 6 ثغرتين معروفتين في الـ deserialization (‏CVE-2025-10492 و CVE-2026-6009) ما اتصلّحوش غير في
+الإصدار 7.
+
 ### العربي في الـ PDF
 
 الـ PDF بيرسم كل حرف من خط مضمَّن في الملف. الخط اللي JasperReports بيستخدمه لما القالب ما يسمّيش خطًا

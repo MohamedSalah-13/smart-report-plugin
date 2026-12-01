@@ -1157,6 +1157,11 @@ byte[] pdf = ReportService.generate(ReportType.JASPER, request);  // needs smart
 `request.data()` is turned into a `JRBeanCollectionDataSource` automatically, and `request.parameters()` are
 passed as report parameters (`$P{...}`). Compiled templates are cached and reused.
 
+**Load only templates you trust.** A template is code: the expressions of a `.jrxml` are compiled and run, and a
+`.jasper` is a serialized Java object that is read back. Use the templates that come with your program, never a file
+a user uploaded or sent. JasperReports 6 has two known deserialization vulnerabilities (CVE-2025-10492 and
+CVE-2026-6009) that are fixed only in version 7.
+
 ### Arabic in the PDF
 
 A PDF draws every letter from a font embedded in the file. The font JasperReports uses when a template names none
