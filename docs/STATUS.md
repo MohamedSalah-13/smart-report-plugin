@@ -1,18 +1,19 @@
 # Project Status
 
 - **Last reviewed:** 2026-12-01
-- **Commit:** 0b2735f (master)
-- **Summary:** 18 done · 4 in progress · 4 remaining
+- **Commit:** e999197 (master)
+- **Summary:** 19 done · 4 in progress · 3 remaining
 
-The build and the tests were not run for the review itself. CI passed on this commit: Ubuntu and Windows, Java 21 and 25.
-Of the 33 GitHub issues, 29 are closed (all as completed) and 4 are open. No pull request is open, no branch is
-unmerged, and the code has no TODO, FIXME, disabled test or unimplemented method.
+The build and the tests were not run for the review itself. CI passed on the same content (06cfbfe, the tip of
+PR 117): Ubuntu and Windows, Java 21 and 25. Of the 33 GitHub issues, 29 are closed (all as completed) and 4 are open.
+No pull request is open, no branch is unmerged, and the code has no TODO, FIXME, disabled test or unimplemented
+method.
 
 ## Done
 
 Releases
 
-- [x] 2.12.2 released: tag, JitPack build, GitHub release, API baseline moved — `pom.xml` (`api.baseline.version`), PR 114
+- [x] 2.12.3 released: tag, JitPack build, GitHub release, API baseline moved — `pom.xml:65`, PRs 115 and 116
 
 Documents and look
 
@@ -40,8 +41,11 @@ JavaFX
 Quality and process
 
 - [x] Module path, JavaFX 25 and receipt print time checked (#94) — `.github/scripts/module-path-check.sh`, `.github/workflows/ci.yml`
-- [x] Library versions and known vulnerabilities checked (OSV, 76 packages): Jackson 2.18.11 and japicmp 0.28.0, done
-  after the review on `chore/deps-update` with 952 tests passing — `smart-report-jasper/pom.xml`, `pom.xml`
+- [x] Library versions and known vulnerabilities checked (OSV, 76 packages), and the fixes released in 2.12.3: Jackson
+  2.18.11, japicmp 0.28.0, and the note to load only trusted templates — `smart-report-jasper/pom.xml`, `pom.xml`,
+  `JasperReportProvider.java`, PR 115
+- [x] The letterhead rules and the Code 128 bars in one place each (`docs/REVIEW.md` 🟡 3), on master after 2.12.3 —
+  `LetterheadText.java`, `SymbolParts.java` (`drawCode128`), `LetterheadTextTest.java`, PR 117
 - [x] Hardware check written into the release steps — `RELEASING.md` ("Before the tag", step 2), PR 111
 
 ## In progress
@@ -54,12 +58,15 @@ Quality and process
   - Proves nothing, the answers went into the wrong question: receipt copies and cut (B), scanner (C).
   - Not run: cash drawer (D), labels on an A4 sheet (F).
   - Outside the tool: the module path is done (#94, CI); Linux with no system fonts and Jasper with real programs'
-    templates are not.
+    templates are not. 2.12.3 changed what Jasper runs with (Jackson 2.18.11, woodstox 7.0.0), so the templates matter
+    more than before.
+  - The next release must run the check: PR 117 changed the code that draws letterheads and Code 128. What it draws
+    was compared with 2.12.3 and is the same, but not on a printer.
 - [ ] **Maven Central (#36)** — English Javadoc, the javadoc jar, the signing profile and the workflow are done
   (PRs 73, 75, 113). Missing: an `io.github.…` groupId (`pom.xml:9` is still `com.github.…`), the four secrets and
   `CENTRAL_PUBLISH` (none is set). Nothing has been published — `.github/workflows/central.yml`, `RELEASING.md`
 - [ ] **Strict missing glyphs by default (#38)** — step 1 is done: recommended in both READMEs and the skill
-  (`README.md:947`, `claude-skill/pdf-print/SKILL.md:530`). Step 2, the default itself, waits for the next major
+  (`README.md:951`, `claude-skill/pdf-print/SKILL.md:530`). Step 2, the default itself, waits for the next major
   version; it is still off — `PdfDocument.java:135`
 - [ ] **Use in a real desktop program** — begun outside this repository on 2.12.2, for part of its reports only; the
   evidence is not in this repository. `docs/REVIEW.md` asks for it before 3.0 is planned
@@ -68,10 +75,7 @@ Quality and process
 
 - [ ] Migrate `smart-report-jasper` to JasperReports 7, in a major version; `pom.xml:59` is 6.21.5, which has two
   known deserialization vulnerabilities (CVE-2025-10492, CVE-2026-6009) that only 7 fixes — source: #37
-- [ ] Shared code for what is written more than once: `letterhead(...)` is now in five builders (three when reviewed:
-  Invoice, AccountStatement, Voucher; since then FinancialStatement, ShiftReport), and the Code 128 bars are drawn in
-  both `SymbolParts` and `PdfLabels` — source: `docs/REVIEW.md` 🟡 3
-- [ ] Separate the writing options from the content in `PdfDocument` (882 lines when reviewed, 956 now), for 3.0 — source: `docs/REVIEW.md` 🟡 4
+- [ ] Separate the writing options from the content in `PdfDocument` (882 lines when reviewed, 946 now), for 3.0 — source: `docs/REVIEW.md` 🟡 4
 - [ ] An automatic check that `README.md`, `README.ar.md` and `SKILL.md` agree — source: `docs/REVIEW.md` 🟡 6
 
 Ideas of `docs/REVIEW.md` that have no issue and are not counted: stock note and purchase order, an invoice in two
@@ -84,9 +88,11 @@ languages, the code of the Egyptian e-receipt.
 - Is publishing on Maven Central still wanted? What is left needs the maintainer's own account, key and secrets.
 - Dependabot alerts are disabled on the repository, so a known vulnerability does not show by itself. Turn them on?
 - Are the three uncounted ideas above planned? If so, each needs an issue.
-- `docs/REVIEW.md` describes 2.11.1. Two of its findings (the PDF/A-3 batch, and the hardware check as a release step)
-  are solved since. Update it, or leave it as a dated review?
+- `docs/REVIEW.md` describes 2.11.1. Three of its findings (the PDF/A-3 batch, the hardware check as a release step,
+  and the repeated code) are solved since. Update it, or leave it as a dated review?
 
 ## History
 
 - 2026-12-01 (0b2735f): first status review; nothing to compare with. The library check was done the same day.
+- 2026-12-01 (e999197): 2.12.3 released with the library fixes; the letterhead and Code 128 code shared (PR 117).
+  Nothing moved on #36, #37, #38 or #42.
