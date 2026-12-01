@@ -51,6 +51,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * on the classpath (useful for shipping templates inside the consuming project's jar under
  * src/main/resources).</p>
  *
+ * <p><b>Trusted templates only:</b> a template is code. The expressions of a .jrxml are compiled and run, and a
+ * .jasper is a serialized Java object that is read back. Load only templates that come with the program or from
+ * someone as trusted as the program itself, never a file that was uploaded or received.</p>
+ *
  * <p><b>Cache:</b> compiling a .jrxml is expensive (it goes through the Java compiler), so the compiled template is
  * stored and reused. Templates on disk are recompiled automatically when the file changes, and classpath templates
  * are compiled once, because they do not change at run time.</p>
