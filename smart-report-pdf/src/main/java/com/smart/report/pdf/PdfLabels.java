@@ -461,20 +461,7 @@ public final class PdfLabels {
             checkRoom(bars, item);
             float originX = onDots(left + (inner - span * module) / 2) + BarcodeSymbol.QUIET_ZONE * module;
             float barsTop = topOnDots(top);
-            canvas.fillColor(0x000000);
-            int column = 0;
-            while (column < symbol.modules()) {
-                if (!symbol.dark(column)) {
-                    column++;
-                    continue;
-                }
-                int start = column;
-                while (column < symbol.modules() && symbol.dark(column)) {
-                    column++;
-                }
-                canvas.rect(originX + start * module, barsTop - bars, (column - start) * module, bars);
-            }
-            canvas.fill();
+            SymbolParts.drawCode128(canvas, symbol, originX, barsTop, module, bars);
             if (caption != null) {
                 canvas.text(caption, captionSize, 0x000000, left, inner, Canvas.Side.CENTER,
                         barsTop - bars - captionSize * Typesetter.BASELINE);

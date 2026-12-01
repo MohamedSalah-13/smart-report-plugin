@@ -30,9 +30,7 @@ public final class InvoicePdf {
 
     private static PdfDocument start(Invoice invoice, Paper paper) {
         PdfDocument document = invoice.rightToLeft() ? PdfDocument.rtl(paper) : PdfDocument.ltr(paper);
-        if (!invoice.letterheadName().isBlank() || !invoice.letterheadLines().isEmpty()) {
-            document.letterhead(invoice.letterheadName(), invoice.letterheadLines().toArray(String[]::new));
-        }
+        invoice.letterhead().writeTo(document);
         if (invoice.logo() != null) {
             document.logo(invoice.logo());
         }
