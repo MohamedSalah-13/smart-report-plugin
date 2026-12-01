@@ -25,8 +25,7 @@ import java.util.Objects;
 public final class Invoice {
 
     private final boolean rightToLeft;
-    private final String letterheadName;
-    private final List<String> letterheadLines;
+    private final LetterheadText letterhead;
     private final byte[] logo;
     private final String title;
     private final String number;
@@ -47,8 +46,7 @@ public final class Invoice {
 
     private Invoice(Builder builder) {
         this.rightToLeft = builder.rightToLeft;
-        this.letterheadName = builder.letterheadName;
-        this.letterheadLines = List.copyOf(builder.letterheadLines);
+        this.letterhead = builder.letterhead;
         this.logo = builder.logo;
         this.title = builder.title;
         this.number = builder.number;
@@ -82,12 +80,8 @@ public final class Invoice {
         return InvoicePdf.of(this, paper, layout);
     }
 
-    String letterheadName() {
-        return letterheadName;
-    }
-
-    List<String> letterheadLines() {
-        return letterheadLines;
+    LetterheadText letterhead() {
+        return letterhead;
     }
 
     byte[] logo() {
@@ -161,8 +155,7 @@ public final class Invoice {
 
     public static final class Builder {
         private final boolean rightToLeft;
-        private String letterheadName = "";
-        private final List<String> letterheadLines = new ArrayList<>();
+        private LetterheadText letterhead = LetterheadText.NONE;
         private byte[] logo;
         private String title = "";
         private String number = "";
@@ -190,15 +183,7 @@ public final class Invoice {
 
         /** The shop letterhead: the name and lines under it. */
         public Builder letterhead(String name, String... lines) {
-            this.letterheadName = name == null ? "" : name;
-            this.letterheadLines.clear();
-            if (lines != null) {
-                for (String line : lines) {
-                    if (line != null && !line.isBlank()) {
-                        letterheadLines.add(line);
-                    }
-                }
-            }
+            this.letterhead = LetterheadText.of(name, lines);
             return this;
         }
 

@@ -23,8 +23,7 @@ import java.util.Objects;
 public final class Voucher {
 
     private final boolean rightToLeft;
-    private final String letterheadName;
-    private final List<String> letterheadLines;
+    private final LetterheadText letterhead;
     private final String title;
     private final String number;
     private final String date;
@@ -37,8 +36,7 @@ public final class Voucher {
 
     private Voucher(Builder builder) {
         this.rightToLeft = builder.rightToLeft;
-        this.letterheadName = builder.letterheadName;
-        this.letterheadLines = List.copyOf(builder.letterheadLines);
+        this.letterhead = builder.letterhead;
         this.title = builder.title;
         this.number = builder.number;
         this.date = builder.date;
@@ -58,9 +56,7 @@ public final class Voucher {
     public PdfDocument toPdf(Paper paper) {
         Objects.requireNonNull(paper, "paper");
         PdfDocument document = rightToLeft ? PdfDocument.rtl(paper) : PdfDocument.ltr(paper);
-        if (!letterheadName.isBlank() || !letterheadLines.isEmpty()) {
-            document.letterhead(letterheadName, letterheadLines.toArray(String[]::new));
-        }
+        letterhead.writeTo(document);
         String heading = (title + " " + number).strip();
         if (!heading.isEmpty()) {
             document.title(heading);
@@ -91,8 +87,7 @@ public final class Voucher {
 
     public static final class Builder {
         private final boolean rightToLeft;
-        private String letterheadName = "";
-        private final List<String> letterheadLines = new ArrayList<>();
+        private LetterheadText letterhead = LetterheadText.NONE;
         private String title = "";
         private String number = "";
         private String date = "";
@@ -108,15 +103,7 @@ public final class Voucher {
         }
 
         public Builder letterhead(String name, String... lines) {
-            this.letterheadName = name == null ? "" : name;
-            this.letterheadLines.clear();
-            if (lines != null) {
-                for (String line : lines) {
-                    if (line != null && !line.isBlank()) {
-                        letterheadLines.add(line);
-                    }
-                }
-            }
+            this.letterhead = LetterheadText.of(name, lines);
             return this;
         }
 

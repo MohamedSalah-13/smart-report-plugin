@@ -165,20 +165,7 @@ final class SymbolParts {
 
             @Override
             public void draw(Canvas canvas, float top) throws IOException {
-                canvas.fillColor(0x000000);
-                int column = 0;
-                while (column < symbol.modules()) {
-                    if (!symbol.dark(column)) {
-                        column++;
-                        continue;
-                    }
-                    int start = column;
-                    while (column < symbol.modules() && symbol.dark(column)) {
-                        column++;
-                    }
-                    canvas.rect(originX + start * module, top - bars, (column - start) * module, bars);
-                }
-                canvas.fill();
+                drawCode128(canvas, symbol, originX, top, module, bars);
                 float y = top - (bars + BARCODE_CAPTION_GAP);
                 float centre = originX + barsWidth / 2;
                 for (Typesetter.Line caption : captions) {
@@ -191,6 +178,28 @@ final class SymbolParts {
             }
         };
         return Flow.of(List.of(code)).withGaps(Parts.BLOCK_GAP, 0);
+    }
+
+    /**
+     * يرسم خطوط Code 128 من غير النص اللي تحتها: أول خط عند {@code originX}، والخطوط من {@code top} لتحت بطول
+     * {@code bars}. أسود، وكل الخطوط مسار واحد. للمستند وللملصق.
+     */
+    static void drawCode128(Canvas canvas, BarcodeSymbol symbol, float originX, float top, float module, float bars)
+            throws IOException {
+        canvas.fillColor(0x000000);
+        int column = 0;
+        while (column < symbol.modules()) {
+            if (!symbol.dark(column)) {
+                column++;
+                continue;
+            }
+            int start = column;
+            while (column < symbol.modules() && symbol.dark(column)) {
+                column++;
+            }
+            canvas.rect(originX + start * module, top - bars, (column - start) * module, bars);
+        }
+        canvas.fill();
     }
 
     /** أضيق خط في EAN-13: 0.33 مم، الحجم الأساسي في المواصفة. */

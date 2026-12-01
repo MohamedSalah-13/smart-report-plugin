@@ -133,8 +133,7 @@ public final class PdfDocument {
     private boolean subtitleShown = true;
     private PdfFont font;
     private boolean failOnMissingGlyphs;
-    private String letterheadName = "";
-    private List<String> letterheadLines = List.of();
+    private LetterheadText letterhead = LetterheadText.NONE;
     private byte[] logo;
     private String footer = "";
     private boolean letterheadOnEveryPage;
@@ -427,16 +426,7 @@ public final class PdfDocument {
      * phone...), then a separator line.
      */
     public PdfDocument letterhead(String name, String... lines) {
-        this.letterheadName = name == null ? "" : name;
-        List<String> kept = new ArrayList<>();
-        if (lines != null) {
-            for (String line : lines) {
-                if (line != null && !line.isBlank()) {
-                    kept.add(line);
-                }
-            }
-        }
-        this.letterheadLines = List.copyOf(kept);
+        this.letterhead = LetterheadText.of(name, lines);
         return this;
     }
 
@@ -844,11 +834,11 @@ public final class PdfDocument {
     }
 
     String letterheadName() {
-        return letterheadShown ? letterheadName : "";
+        return letterheadShown ? letterhead.name() : "";
     }
 
     List<String> letterheadLines() {
-        return letterheadShown ? letterheadLines : List.of();
+        return letterheadShown ? letterhead.lines() : List.of();
     }
 
     byte[] logoBytes() {

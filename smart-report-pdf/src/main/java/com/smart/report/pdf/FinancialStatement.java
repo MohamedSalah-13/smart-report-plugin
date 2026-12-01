@@ -47,8 +47,7 @@ public final class FinancialStatement {
     }
 
     private final boolean rightToLeft;
-    private final String letterheadName;
-    private final List<String> letterheadLines;
+    private final LetterheadText letterhead;
     private final String title;
     private final String subtitle;
     private final String[] headings;
@@ -56,8 +55,7 @@ public final class FinancialStatement {
 
     private FinancialStatement(Builder builder) {
         this.rightToLeft = builder.rightToLeft;
-        this.letterheadName = builder.letterheadName;
-        this.letterheadLines = List.copyOf(builder.letterheadLines);
+        this.letterhead = builder.letterhead;
         this.title = builder.title;
         this.subtitle = builder.subtitle;
         this.headings = builder.headings.clone();
@@ -78,9 +76,7 @@ public final class FinancialStatement {
     public PdfDocument toPdf(Paper paper) {
         Objects.requireNonNull(paper, "paper");
         PdfDocument document = rightToLeft ? PdfDocument.rtl(paper) : PdfDocument.ltr(paper);
-        if (!letterheadName.isBlank() || !letterheadLines.isEmpty()) {
-            document.letterhead(letterheadName, letterheadLines.toArray(String[]::new));
-        }
+        letterhead.writeTo(document);
         document.style(PdfStyle.forPaper(paper).withGrid(false));
         if (!title.isBlank()) {
             document.title(title);
@@ -139,8 +135,7 @@ public final class FinancialStatement {
 
     public static final class Builder {
         private final boolean rightToLeft;
-        private String letterheadName = "";
-        private final List<String> letterheadLines = new ArrayList<>();
+        private LetterheadText letterhead = LetterheadText.NONE;
         private String title = "";
         private String subtitle = "";
         /** The label column's heading, then one heading per amount column. */
@@ -152,15 +147,7 @@ public final class FinancialStatement {
         }
 
         public Builder letterhead(String name, String... lines) {
-            this.letterheadName = name == null ? "" : name;
-            this.letterheadLines.clear();
-            if (lines != null) {
-                for (String line : lines) {
-                    if (line != null && !line.isBlank()) {
-                        letterheadLines.add(line);
-                    }
-                }
-            }
+            this.letterhead = LetterheadText.of(name, lines);
             return this;
         }
 
