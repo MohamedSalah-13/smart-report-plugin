@@ -1,6 +1,7 @@
 package com.smart.report.fx;
 
 import com.smart.report.ReportException;
+import com.smart.report.pdf.MissingGlyphException;
 import com.smart.report.pdf.Paper;
 import com.smart.report.pdf.PdfDocument;
 import com.smart.report.pdf.PdfPages;
@@ -134,6 +135,57 @@ class PrintWithProfileTest {
         PdfPreview preview = PdfPreview.of(build).rightToLeft(true).fileName("كشف 12/2026");
         preview.system = system;
         return preview;
+    }
+
+    /** إيموجي: مش في خط المستند ولا في Liberation Sans ولا في Arial. */
+    private static final String EMOJI = "\uD83E\uDDFE";
+
+    private PdfPreview previewOf(Fake system, String text) {
+        PdfPreview preview = PdfPreview.of((Paper paper) -> PdfDocument.rtl(paper).title("فاتورة").text(text))
+                .rightToLeft(true);
+        preview.system = system;
+        return preview;
+    }
+
+    /** المستند اللي فيه حرف ناقص ما بيوصلش للطابعة، والبرنامج بياخد الحرف والنص عشان يقول للمستخدم. */
+    @Test
+    void aDocumentWithAMissingCharacterIsNotPrinted() throws Exception {
+        assumeTrue(toolkit, "No display");
+        Fake system = new Fake("HP", "HP");
+        PdfPreview preview = previewOf(system, "صنف " + EMOJI);
+
+        PrintResult result = print(preview, settings(), "sale-receipt");
+
+        MissingGlyphException reason = assertInstanceOf(MissingGlyphException.class,
+                assertInstanceOf(PrintResult.Failed.class, result).reason());
+        assertEquals(EMOJI, reason.character());
+        assertTrue(system.jobs.isEmpty(), "ولا ورقة طلعت");
+    }
+
+    /** نافذة المعاينة بتقول الحرف والنص اللي هو فيه، مش «تعذر تجهيز المستند» بس. */
+    @Test
+    void thePreviewWindowShowsTheMissingCharacter() throws Exception {
+        assumeTrue(toolkit, "No display");
+        PdfPreview preview = previewOf(new Fake("HP", "HP"), "صنف " + EMOJI).papers(Paper.A4);
+        Stage window = onFx(() -> preview.show(null));
+
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        String shown = "";
+        while (!shown.contains(EMOJI) && System.nanoTime() < deadline) {
+            shown = onFx(() -> ((Label) window.getScene().lookup("#status")).getText());
+            Thread.sleep(50);
+        }
+        assertTrue(shown.contains("«" + EMOJI + "» (U+1F9FE)") && shown.contains("صنف " + EMOJI), shown);
+        assertTrue(shown.startsWith(PreviewTexts.arabic().buildFailed()), shown);
+    }
+
+    /** في دفعة الحرف في السبب مش في الخطأ نفسه؛ وخطأ تاني بيفضل برسالته. */
+    @Test
+    void theMissingCharacterIsFoundInsideABatchErrorOnly() {
+        ReportException batch = assertThrows(ReportException.class,
+                () -> com.smart.report.pdf.PdfBatch.of(PdfDocument.rtl(Paper.A4).text(EMOJI)).toBytes());
+        assertTrue(PreviewWindow.withMissingGlyph("x", batch).contains(EMOJI));
+        assertEquals("x", PreviewWindow.withMissingGlyph("x", new ReportException("other")));
     }
 
     private static <T> T onFx(Callable<T> work) throws Exception {

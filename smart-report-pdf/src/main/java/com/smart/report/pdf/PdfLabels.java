@@ -131,6 +131,7 @@ public final class PdfLabels {
     private LongName longName = LongName.ELLIPSIS;
     private int printerDpi;
     private PdfFont font;
+    private boolean failOnMissingGlyphs = true;
     private final List<Item> items = new ArrayList<>();
 
     private PdfLabels(Paper sheet, float labelWidth, float labelHeight, int columns, int rows) {
@@ -264,6 +265,16 @@ public final class PdfLabels {
         return this;
     }
 
+    /**
+     * A character that is in no font stops writing the labels with a {@link MissingGlyphException} that names it and
+     * the text it is in. On unless turned off; {@code false} prints {@code ?} in its place, with a warning in the log.
+     * Until 3.0.0 labels always printed {@code ?}.
+     */
+    public PdfLabels failOnMissingGlyphs(boolean value) {
+        this.failOnMissingGlyphs = value;
+        return this;
+    }
+
     /** One label for the item. */
     public PdfLabels add(Item item) {
         return add(item, 1);
@@ -309,8 +320,8 @@ public final class PdfLabels {
     }
 
     /**
-     * @throws ReportException if there are no labels, a label is smaller than its barcode, or, in strict mode, a
-     *                         character is in no font
+     * @throws ReportException if there are no labels, a label is smaller than its barcode, or a character is in no
+     *                         font ({@link #failOnMissingGlyphs})
      */
     public byte[] toBytes() throws ReportException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -338,7 +349,7 @@ public final class PdfLabels {
                             + " smaller margins and gaps.", width / POINTS_PER_MM, height / POINTS_PER_MM));
         }
         Paper page = paper();
-        try (PDDocument pdf = new PDDocument(); FontSet fonts = FontSet.load(pdf, font, false)) {
+        try (PDDocument pdf = new PDDocument(); FontSet fonts = FontSet.load(pdf, font, failOnMissingGlyphs)) {
             pdf.getDocumentInformation().setCreator("smart-report-pdf");
             Typesetter text = new Typesetter(fonts, rightToLeft);
             Canvas canvas = new Canvas(pdf);

@@ -397,7 +397,8 @@ public final class PrintSettingsPane {
 
             private PdfDocument testPage(PrintProfile profile, Paper chosen, String name, Texts texts) {
                 PdfDocument page = rightToLeft ? PdfDocument.rtl(chosen) : PdfDocument.ltr(chosen);
-                return page.title(texts.trialTitle())
+                // اسم الطابعة من نظام التشغيل: حرف غريب فيه ما يمنعش صفحة التجربة.
+                return page.failOnMissingGlyphs(false).title(texts.trialTitle())
                         .field(texts.document(), kind.label())
                         .field(texts.paper(), profile.paper())
                         .field(texts.printer(), name)

@@ -45,8 +45,8 @@ import java.util.Locale;
  * when the number of columns reaches that number, so a report with many columns is not squeezed.</p>
  *
  * <p><b>Font:</b> the global font ({@link PdfFontResolver}), unless {@link #FONT} is set to a {@link PdfFont}
- * object. {@link #FAIL_ON_MISSING_GLYPHS} makes a character that is in no font throw a {@link ReportException}
- * instead of printing {@code ?}.</p>
+ * object. A character that is in no font throws a {@link MissingGlyphException}, unless
+ * {@link #FAIL_ON_MISSING_GLYPHS} is set to false: then it prints as {@code ?}.</p>
  *
  * <p>For a document with more than one table, a letterhead or a summary, use {@link PdfDocument} directly. For
  * reports with a custom visual design, use the smart-report-jasper module.</p>
@@ -69,8 +69,9 @@ public final class PdfReportProvider implements ReportProvider {
      */
     public static final String FONT = "smart.report.pdf.documentFont";
     /**
-     * Key in {@code ReportRequest.parameters()}: {@code Boolean.TRUE} = a character that is in no font throws a
-     * {@link ReportException} instead of printing as {@code ?} ({@link PdfDocument#failOnMissingGlyphs(boolean)}).
+     * Key in {@code ReportRequest.parameters()}: {@code Boolean.FALSE} (or its text) = a character that is in no
+     * font prints as {@code ?}. Without it, and with any other value, the report throws a
+     * {@link MissingGlyphException} ({@link PdfDocument#failOnMissingGlyphs(boolean)}).
      */
     public static final String FAIL_ON_MISSING_GLYPHS = "smart.report.pdf.failOnMissingGlyphs";
     /**
@@ -104,7 +105,7 @@ public final class PdfReportProvider implements ReportProvider {
         boolean rightToLeft = TextDirection.rightToLeft(request, RIGHT_TO_LEFT);
         PdfDocument document = rightToLeft ? PdfDocument.rtl(paper) : PdfDocument.ltr(paper);
         document.font(font(request.parameters().get(FONT)))
-                .failOnMissingGlyphs(isTrue(request.parameters().get(FAIL_ON_MISSING_GLYPHS)))
+                .failOnMissingGlyphs(!isFalse(request.parameters().get(FAIL_ON_MISSING_GLYPHS)))
                 .arabicIndicDigits(isTrue(request.parameters().get(ARABIC_INDIC_DIGITS)));
         if (request.title() != null && !request.title().isBlank()) {
             document.title(singleLine(request.title()));
@@ -283,6 +284,11 @@ public final class PdfReportProvider implements ReportProvider {
     /** {@code Boolean.TRUE} or the text {@code "true"}, for example a value that comes from a settings file. */
     private static boolean isTrue(Object value) {
         return Boolean.TRUE.equals(value) || value instanceof String text && Boolean.parseBoolean(text.trim());
+    }
+
+    /** بس false الصريحة: قيمة مكتوبة غلط ما تقفلش الوضع الصارم في صمت. */
+    private static boolean isFalse(Object value) {
+        return Boolean.FALSE.equals(value) || value instanceof String text && text.trim().equalsIgnoreCase("false");
     }
 
     private static PdfFont font(Object value) throws ReportException {

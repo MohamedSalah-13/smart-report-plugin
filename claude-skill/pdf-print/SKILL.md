@@ -529,11 +529,12 @@ cannot require those two themselves, and without them the first document fails w
   Arabic, Amiri, Arial and Tahoma have them); with another font its Arabic comes from a system font and the log
   warns once - check the drawn PDF, not only that it was written. The generic report takes it as
   `.parameter(PdfReportProvider.FONT, font)`.
-- **Invoices, statements and other money documents** - add `.failOnMissingGlyphs(true)` (from `v2.9.0`):
-  a character no font has then stops the document with a `ReportException` naming the
-  character, its code point and the text it is in, instead of printing `?`. Show that message where the
-  program shows its errors. It is off unless set; the generic report takes
-  `.parameter(PdfReportProvider.FAIL_ON_MISSING_GLYPHS, true)`.
+- **A character no font has** (an emoji in an item name) stops the document, from `v3.0.0`, with a
+  `MissingGlyphException` (a `ReportException`): show the user its `character()` and `text()` where the program shows
+  its errors, so they can correct the item. This holds for every document, the generic report and `PdfLabels`. Print
+  `?` instead only where the user of the program says so: `.failOnMissingGlyphs(false)`, or
+  `.parameter(PdfReportProvider.FAIL_ON_MISSING_GLYPHS, false)` in the generic report. From `v2.9.0` to `v2.12.x` it
+  was off: there, add `.failOnMissingGlyphs(true)` to invoices, statements and other money documents.
 - **Receipts on a thermal printer** - the same `PdfDocument` on a roll (from `v2.4.0`):
 
   ```java
@@ -603,8 +604,8 @@ cannot require those two themselves, and without them the first document fails w
   that the group id carries the repository name (`...MohamedSalah-13.smart-report-plugin`) and that the
   version has its `v`.
 - **A `?` on the page.** A character no font has. The log names it (`No PDF font has a glyph for ...`).
-  Use a font that covers it, as under "Variants", and `failOnMissingGlyphs(true)` where a `?` must never be
-  printed. Up to `v2.8.0`, `²`, `³`, `½` and `±` (as in "م³") come out as `?` on a computer without Arial or
+  Use a font that covers it, as under "Variants". From `v3.0.0` it happens only with `failOnMissingGlyphs(false)`;
+  before that, add `failOnMissingGlyphs(true)` where a `?` must never be printed. Up to `v2.8.0`, `²`, `³`, `½` and `±` (as in "م³") come out as `?` on a computer without Arial or
   DejaVu; from `v2.9.0` they are drawn from Liberation Sans, which ships inside PDFBox.
 - **Text in the wrong order.** Almost always text that was shaped or reversed before it reached the library,
   or cells written in visual order. Give it logical text and logical columns.

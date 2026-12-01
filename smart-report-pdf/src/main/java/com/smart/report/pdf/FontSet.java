@@ -35,9 +35,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p><b>كل حرف بياخد أول خط بيعرف يرسمه.</b> الخط العريض المضمَّن (Noto Naskh Bold) ما فيهوش
  * علامة الطرح ولا الحروف اللاتينية؛ لو النص اترسم بيه كله، الرقم السالب في صف الإجمالي يطلع من
  * غير إشارته ويتقرا موجبًا. الحرف الناقص من العريض بيترسم بالعادي مع تسميك مصطنع، والناقص من
- * الاتنين بيتجرّب في Liberation Sans اللي جوّه PDFBox (² و ³ و ½ و ±) وبعده في خط النظام. آخر حل علامة
- * استفهام مع تحذير في الـ log بدل وقوف الطباعة — أو {@link ReportException} لو المستند طالب ده
- * ({@link PdfDocument#failOnMissingGlyphs(boolean)}).</p>
+ * الاتنين بيتجرّب في Liberation Sans اللي جوّه PDFBox (² و ³ و ½ و ±) وبعده في خط النظام. اللي مش في ولا واحد
+ * بيوقّف المستند بـ {@link MissingGlyphException}، أو بيتطبع علامة استفهام مع تحذير في الـ log لو المستند طالب ده
+ * ({@link PdfDocument#failOnMissingGlyphs(boolean)}). المسافة ومحرف التحكم مش حرف ناقص: بيترسموا مسافة.</p>
  */
 final class FontSet implements Closeable {
 
@@ -256,6 +256,10 @@ final class FontSet implements Closeable {
                     if (Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.ARABIC) {
                         arabicFromSpare(codePoint, spare);
                     }
+                } else if (Character.isSpaceChar(codePoint) || Character.isISOControl(codePoint)) {
+                    // مسافة الخط ما يعرفهاش (U+205F، U+3000) أو tab في اسم صنف: مفيش حرف ضاع، فلا '?' ولا خطأ
+                    face = regular;
+                    drawn = ' ';
                 } else {
                     missing(codePoint, source);
                     face = regular;
@@ -333,12 +337,15 @@ final class FontSet implements Closeable {
                     PdfFontResolver.REGULAR_RESOURCE));
         }
         if (strict) {
-            throw new ReportException(String.format(
+            String written = written(codePoint);
+            String text = excerpt(source, codePoint);
+            throw new MissingGlyphException(String.format(
                     "No PDF font has a glyph for %s in \"%s\": neither the font %s nor the fallback fonts"
                             + " (Liberation Sans, the system font) draw it. Choose a font that has it with"
-                            + " PdfDocument.font(PdfFont.of(...)) or -D%s=/path/to/font.ttf, or turn off"
-                            + " failOnMissingGlyphs to print '?' instead.",
-                    describe(codePoint), excerpt(source, codePoint), name, PdfFontResolver.FONT_PROPERTY));
+                            + " PdfDocument.font(PdfFont.of(...)) or -D%s=/path/to/font.ttf, or print '?' in its"
+                            + " place with failOnMissingGlyphs(false).",
+                    describe(codePoint), text, name, PdfFontResolver.FONT_PROPERTY),
+                    written != null ? written : Character.toString(codePoint), text);
         }
         if (reportedMissing.add(codePoint)) {
             log.warn(String.format("No PDF font has a glyph for %s; it is printed as '?'. Choose a font that"

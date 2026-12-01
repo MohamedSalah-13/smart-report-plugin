@@ -931,29 +931,33 @@ PdfDocument.rtl(Paper.A4)
 **A character the font lacks** is drawn from **Liberation Sans**, which ships inside PDFBox (SIL Open Font
 License), so it is the same on every computer: `²`, `³`, `½`, `±`, `µ`, `‰`, `≤`, `≥` and other symbols that Noto
 Naskh lacks, so "م³" prints right. A character Liberation Sans lacks too is tried in a system font (Arial and
-others), and as a last resort is printed as `?` with a warning in the log. Invisible characters, such as the
-variation selector U+FE0F that phones add after `©` or `✔`, are skipped rather than printed as `?`.
+others), and one that no font has stops the document (below). Invisible characters, such as the variation selector
+U+FE0F that phones add after `©` or `✔`, are skipped, and a space or a tab the font does not know is drawn as a space.
 
-**Fail instead of printing `?`.** On an invoice or a statement, a `?` in place of a character is a wrong
-document. `failOnMissingGlyphs(true)` stops writing it with a `ReportException` that names the character, its
-code point and the text it is in:
-
-```java
-PdfDocument.rtl(Paper.A4).failOnMissingGlyphs(true).text("رقم الصنف 中 12").toBytes();
-// ReportException: No PDF font has a glyph for '中' (U+4E2D) in "رقم الصنف 中 12": neither the font
-// NotoNaskhArabic-Regular nor the fallback fonts (Liberation Sans, the system font) draw it. ...
-```
-
-It is off unless set, so a document that does not ask for it prints `?` as before. In the generic report:
-`.parameter(PdfReportProvider.FAIL_ON_MISSING_GLYPHS, true)`. Only a character that neither the document's font
-nor Liberation Sans has depends on the computer: it passes where a system font has it.
-
-**Turn it on for invoices, receipts, statements and other money documents.** The error comes before anything is
-saved or printed, so no customer gets a document with a `?` in it:
+**A character that is in no font stops the document** (from `v3.0.0`), instead of printing `?`: a `?` in place of a
+character on an invoice or a label is a wrong document. The error comes before anything is saved or printed. It is a
+`MissingGlyphException`, a `ReportException` with the character and the text it is in, so the program can tell the
+user what to correct; the preview window shows them too:
 
 ```java
-PdfDocument invoice = PdfDocument.rtl(Paper.A4).failOnMissingGlyphs(true);
+try {
+    PdfDocument.rtl(Paper.A4).text("رقم الصنف 中 12").toBytes();
+} catch (MissingGlyphException e) {
+    showError("«" + e.character() + "» cannot be printed. Remove it from: " + e.text());   // 中, رقم الصنف 中 12
+}
 ```
+
+- It holds for every document, the ready ones (`Invoice`, `AccountStatement`...), the generic report and `PdfLabels`.
+  In a `PdfBatch` it is the cause of the exception, which names the document.
+- **Print `?` instead**, where a wrong character is better than no document: `.failOnMissingGlyphs(false)` on the
+  `PdfDocument` (also the one a ready document gives: `invoice.toPdf(paper, layout).failOnMissingGlyphs(false)`) or on
+  the `PdfLabels`, and `.parameter(PdfReportProvider.FAIL_ON_MISSING_GLYPHS, false)` in the generic report.
+- **What fails with the bundled font**: emoji, `✔ ✓ ☎ ★`, `①`, `℃`, the signs `₺ ₹ ₽ ₸`, Chinese and other scripts
+  Liberation Sans does not have. All Arabic letters, the Latin, Greek, Cyrillic and Hebrew letters in use today,
+  `€ £ ﷼ ₿ ™ № × …` and the symbols above are drawn.
+- **It depends on the computer** only for a character that is neither in the document's font nor in Liberation Sans:
+  it passes where a system font has it, so it can print on a Windows desktop and fail on a bare server. Choose a font
+  that has the character (`PdfDocument.font`), or remove it where the data is entered.
 
 > Arabic is prepared automatically before drawing: letters are joined and ordered right to left, with the
 > lam-alef ligature, and letters such as ڤ, چ, گ, پ, ک and ی join as well. This is the work of `ArabicTextShaper`, and it needs no extra dependency (no ICU4J or
@@ -1246,7 +1250,13 @@ printing".
 ## Upgrading from 2.x
 
 - `smart-report-jasper` brings JasperReports 7, which does not read templates of version 6: see
-  [Moving templates to JasperReports 7](#moving-templates-to-jasperreports-7). The other modules are not affected.
+  [Moving templates to JasperReports 7](#moving-templates-to-jasperreports-7).
+- **A character that is in no font stops the PDF** instead of printing `?`: an emoji in an item name, for example
+  ([what fails, and how to print `?` as before](#font)). Before upgrading a shop, look in its log for
+  `No PDF font has a glyph for`, the warning of 2.x: each is a document that will fail. Show the user the character
+  and the text of the `MissingGlyphException`, and call `failOnMissingGlyphs(true)` no more: it is the default.
+- A space no font knows (U+2028, U+3000...) and a tab or a line break in a label's item name printed `?`; they are a
+  space now, and U+2028 in a document is a line break. An emoji in Arabic text printed `??`; it is one character now.
 
 ## Upgrading from 1.0
 

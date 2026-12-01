@@ -226,6 +226,23 @@ class PrintSettingsPaneTest {
         assertEquals(STATEMENT.withCopies(2), settings.profile("statement"), "الصفوف التانية زي ما هي");
     }
 
+    /** اسم الطابعة من نظام التشغيل: حرف مش في أي خط ما يمنعش صفحة التجربة. */
+    @Test
+    void trialPrintWorksForAPrinterWithAnyName() throws Exception {
+        assumeTrue(toolkit, "no display");
+        String name = "Printer \uD83E\uDDFE";
+        PrintSettings settings = settings(PrintSettingsStore.inMemory());
+        settings.rolePrinter("thermal", name);
+        FakePrinters printers = new FakePrinters("HP LaserJet", name);
+        Parent root = pane(settings, printers);
+        onFx(() -> {
+            PrintSettingsPaneTest.<Button>node(root, "trial-sale-receipt").fire();
+            return null;
+        });
+        await("the trial page", () -> printers.jobs.size() == 1);
+        assertEquals(name, printers.jobs.get(0).printer());
+    }
+
     /** طباعة التجربة: ورقة واحدة على الطابعة والورقة المختارين، والدور بيتحول لاسم. */
     @Test
     void trialPrintSendsOnePageToTheChosenPrinter() throws Exception {
