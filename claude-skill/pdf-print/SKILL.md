@@ -513,7 +513,9 @@ cannot require those two themselves, and without them the first document fails w
   `jasperreports_extension.properties` in a fat jar (see the README). From `v2.8.0` a shorter Arabic box, down to
   about 1.15 times the font size, still shows its first line, running past the box, and a text that prints nothing is
   logged as a warning naming the report and the field: when the program's log has these warnings, make the
-  boxes they name taller.
+  boxes they name taller. From `v3.0.0` the module brings JasperReports 7, which does not read templates of version 6
+  (`.jrxml`, `.jasper`, `.jrtx`): before moving a program to it, convert every template as the README says under
+  "Moving templates to JasperReports 7"; until then keep `smart-report-jasper` on `v2.12.x`.
 - **A program with `module-info.java`** - the jars have no module descriptor, only stable automatic names:
   `requires com.smart.report.pdf;`, `requires com.smart.report.fx;` and `requires com.smart.report.api;`
   (for `ReportException`). This has not been tried in a modular program; if the build or the launch

@@ -5,21 +5,31 @@ import com.smart.report.ReportException;
 import com.smart.report.ReportRequest;
 import com.smart.report.ReportService;
 import com.smart.report.ReportType;
+import net.sf.jasperreports.engine.JasperCompileManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.OutputStream;
+import java.io.Serial;
+import java.io.Serializable;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JasperReportProviderTest {
 
-    // قوالب Jasper بتقرا الحقول عبر commons-beanutils، اللي بيطلب getters بنمط JavaBean
+    // قوالب Jasper بتقرا الحقول عبر commons-beanutils2، اللي بيطلب getters بنمط JavaBean
     private static final List<Employee> EMPLOYEES = List.of(
             new Employee(1, "Ahmed Ali", "Engineering", 12000.0));
 
@@ -99,6 +109,106 @@ class JasperReportProviderTest {
     void blankTemplateIsRejected() {
         assertThrows(ReportException.class,
                 () -> ReportService.generate(ReportType.JASPER, request("   ")));
+    }
+
+    private static String failure(String template) {
+        return assertThrows(ReportException.class,
+                () -> ReportService.generate(ReportType.JASPER, request(template))).getMessage();
+    }
+
+    /** قالب 6 المصدر: JasperReports 7 بيقول «Unable to load report» بس، والرسالة لازم تقول ليه ويتعمل إيه. */
+    @Test
+    void aSourceTemplateOfJasperReports6IsExplained() {
+        String message = failure("reports/employee-6.21.5.jrxml");
+        assertTrue(message.contains("reports/employee-6.21.5.jrxml") && message.contains("JasperReports 6")
+                && message.contains("Jaspersoft Studio 7") && message.contains("README"), message);
+    }
+
+    /** قالب من الإصدارات الأولى بالـ DTD: من غير namespace، فـ 7 بيحاول يقراه ويقع على تفصيلة جواه. */
+    @Test
+    void aTemplateWithTheDtdOfTheFirstVersionsIsExplained(@TempDir Path dir) throws Exception {
+        Path template = Files.writeString(dir.resolve("first.jrxml"), """
+                <?xml version="1.0"?>
+                <!DOCTYPE jasperReport PUBLIC "-//JasperReports//DTD Report Design//EN" "jasperreport.dtd">
+                <jasperReport name="first"><detail><band height="20"><staticText><text>x</text></staticText></band></detail>
+                </jasperReport>
+                """);
+        String message = failure(template.toString());
+        assertTrue(message.contains("first.jrxml") && message.contains("Jaspersoft Studio 7"), message);
+    }
+
+    /** خطأ في قالب 7 نفسه بيفضل خطأ القالب، مش «قالب قديم». */
+    @Test
+    void aBrokenTemplateOfJasperReports7IsNotCalledOld(@TempDir Path dir) throws Exception {
+        Path template = Files.writeString(dir.resolve("broken.jrxml"),
+                "<jasperReport name=\"broken\"><nonsense/></jasperReport>");
+        String message = failure(template.toString());
+        assertFalse(message.contains("Jaspersoft Studio"), message);
+    }
+
+    /** قالب 6 المصرَّف (كان بيقول «incompatible types for field columnCount»). */
+    @Test
+    void aCompiledTemplateOfJasperReports6IsExplained() {
+        String message = failure("reports/employee-6.21.5.jasper");
+        assertTrue(message.contains("reports/employee-6.21.5.jasper") && message.contains("Compile its .jrxml again")
+                && message.contains("README"), message);
+    }
+
+    /** تقرير فرعي مصرَّف بـ 6 جوه قالب 7: بيقع وقت التعبئة مش وقت القراءة، والرسالة نفسها. */
+    @Test
+    void aCompiledSubreportOfJasperReports6IsExplained(@TempDir Path dir) throws Exception {
+        Path template = Files.writeString(dir.resolve("parent.jrxml"), """
+                <jasperReport name="parent" pageWidth="595" pageHeight="842" columnWidth="535" leftMargin="30" rightMargin="30">
+                    <title height="100">
+                        <element kind="subreport" x="0" y="0" width="535" height="100">
+                            <dataSourceExpression><![CDATA[new net.sf.jasperreports.engine.JREmptyDataSource()]]></dataSourceExpression>
+                            <expression><![CDATA["reports/employee-6.21.5.jasper"]]></expression>
+                        </element>
+                    </title>
+                </jasperReport>
+                """);
+        String message = failure(template.toString());
+        assertTrue(message.contains("parent.jrxml") && message.contains("Compile its .jrxml again"), message);
+    }
+
+    /** نفس القالب مصرَّف ومن مصدره بيدّوا نفس الورقة. */
+    @Test
+    void aCompiledTemplateGivesTheReportOfItsSource(@TempDir Path dir) throws Exception {
+        Path compiled = dir.resolve("employee.jasper");
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream("reports/employee.jrxml");
+             OutputStream out = Files.newOutputStream(compiled)) {
+            JasperCompileManager.compileReportToStream(in, out);
+        }
+        assertEquals(PdfText.of(ReportService.generate(ReportType.JASPER, request("reports/employee.jrxml"))).glyphs(),
+                PdfText.of(ReportService.generate(ReportType.JASPER, request(compiled.toString()))).glyphs());
+    }
+
+    /** كائن مش من JasperReports جوه ملف .jasper، وبيسجّل لو كوده اشتغل. */
+    private static final class NotAReport implements Serializable {
+
+        private static final long serialVersionUID = 1L;
+        private static boolean ran;
+
+        @Serial
+        private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+            ran = true;
+            in.defaultReadObject();
+        }
+    }
+
+    /**
+     * ملف .jasper مزوّر ما بيشغّلش كود (CVE-2025-10492 و CVE-2026-6009). على JasperReports 6 كان {@code readObject}
+     * بيشتغل قبل ما أي حد يشوف إن الملف مش تقرير.
+     */
+    @Test
+    void aForgedCompiledTemplateRunsNoCode(@TempDir Path dir) throws Exception {
+        Path forged = dir.resolve("forged.jasper");
+        try (ObjectOutputStream out = new ObjectOutputStream(Files.newOutputStream(forged))) {
+            out.writeObject(new NotAReport());
+        }
+        NotAReport.ran = false;
+        failure(forged.toString());
+        assertFalse(NotAReport.ran, "الكود اللي جوه الملف اشتغل");
     }
 
     /** تقرير البرنامج ملاه بنفسه بيطلع PDF يتعاين أو يتطبع. */

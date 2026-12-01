@@ -70,7 +70,7 @@ class ArabicPdfTest {
     /** قالب الاختبار ومعاه style افتراضي بالخصائص دي، يعني قالب بيسمّي خطه. */
     private static String templateWithDefaultStyle(Path dir, String fontAttributes) throws Exception {
         return templateWith(dir, "<parameter ",
-                "<style name=\"Base\" isDefault=\"true\" " + fontAttributes + "/>\n    <parameter ");
+                "<style name=\"Base\" default=\"true\" " + fontAttributes + "/>\n    <parameter ");
     }
 
     /** قالب الاختبار بعد تبديل كل {@code target} (موجود فيه مرة واحدة) باللي بعده: target، replacement، ... */
@@ -203,7 +203,7 @@ class ArabicPdfTest {
     @Test
     void theRescueKeepsOnlyTheFirstLineOfStyledText(@TempDir Path dir) throws Exception {
         String template = templateWith(dir, "height=\"36\"", "height=\"30\"",
-                "<textElement textAlignment=\"Center\">", "<textElement textAlignment=\"Center\" markup=\"styled\">");
+                "hTextAlign=\"Center\"", "hTextAlign=\"Center\" markup=\"styled\"");
 
         // سطر تاني في فقرة تانية
         String title = "تقرير الموظفين\n<style size=\"8\">ملاحظة صغيرة</style>";
@@ -263,9 +263,9 @@ class ArabicPdfTest {
         String property = suffix.isEmpty() ? ""
                 : "<property name=\"net.sf.jasperreports.text.truncate.suffix\" value=\"" + suffix + "\"/>";
         return templateWith(dir,
-                "height=\"36\"/>", "height=\"" + height + "\">" + property + "</reportElement>",
-                "<textElement textAlignment=\"Center\">",
-                "<textElement textAlignment=\"Center\"" + (styled ? " markup=\"styled\"" : "") + ">");
+                "height=\"36\"", "height=\"" + height + "\"",
+                "hTextAlign=\"Center\"", "hTextAlign=\"Center\"" + (styled ? " markup=\"styled\"" : ""),
+                "<![CDATA[$P{ReportTitle}]]></expression>", "<![CDATA[$P{ReportTitle}]]></expression>" + property);
     }
 
     /** نص الـ HTML من غير الوسوم (اللي فيها المقاسات). */

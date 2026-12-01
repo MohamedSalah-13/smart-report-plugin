@@ -15,10 +15,13 @@ updates:
       # The program brings its own JavaFX (provided scope): the library only compiles against the oldest it supports.
       - dependency-name: org.openjfx:*
         update-types: [version-update:semver-major]
-      # JasperReports 7 reads a different .jrxml format: the programs' own templates would stop loading. Moving to it
-      # is a major release of this library with the templates migrated, not a dependency bump.
+      # A major version of JasperReports can read a different .jrxml format, as 7 did: the programs' own templates would
+      # stop loading. Moving to one is a major release of this library, not a dependency bump.
       - dependency-name: net.sf.jasperreports:*
         update-types: [version-update:semver-major]
+      # jasperreports-pdf is written for OpenPDF 1.3; 2 and 3 have other packages and behaviour.
+      - dependency-name: com.github.librepdf:openpdf
+        update-types: [version-update:semver-major, version-update:semver-minor]
 
   - package-ecosystem: github-actions
     directory: /
