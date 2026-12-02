@@ -81,8 +81,8 @@ Quality and process
     was compared with 2.12.3 and is the same, but not on a printer. PR 123 changed text too: spaces no font knows, and
     an emoji in Arabic text.
 - [ ] **Maven Central (#36)** — English Javadoc, the javadoc jar, the signing profile and the workflow are done
-  (PRs 73, 75, 113). Missing: an `io.github.…` groupId (`pom.xml:9` is still `com.github.…`), the four secrets and
-  `CENTRAL_PUBLISH` (none is set). Nothing has been published — `.github/workflows/central.yml`, `RELEASING.md`
+  (PRs 73, 75, 113), and the groupId is the verified namespace `io.github.mohamedsalah-13` (2026-12-02). Missing:
+  the signing key, the four secrets and `CENTRAL_PUBLISH` (none is set). Nothing has been published — `.github/workflows/central.yml`, `RELEASING.md`
 - [ ] **Use in a real desktop program** — begun outside this repository on 2.12.2, for part of its reports only; the
   evidence is not in this repository. `docs/REVIEW.md` asks for it before 3.0 is planned.
   #38 makes it matter more: an item name that printed `?` stops the document in 3.0.0

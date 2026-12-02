@@ -4,9 +4,10 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- The coordinates JitPack serves a multi-module build under:
-         com.github.<user>.<repository>:<module>:<tag>. -->
-    <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
+    <!-- The namespace verified on central.sonatype.com, the only groupId Maven Central takes from this project.
+         JitPack ignores it and serves the modules under its own coordinates,
+         com.github.<user>.<repository>:<module>:<tag>, as before. -->
+    <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-parent</artifactId>
     <version>2.12.3</version>
     <packaging>pom</packaging>

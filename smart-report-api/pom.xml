@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
+        <groupId>io.github.mohamedsalah-13</groupId>
         <artifactId>smart-report-parent</artifactId>
         <version>2.12.3</version>
     </parent>
