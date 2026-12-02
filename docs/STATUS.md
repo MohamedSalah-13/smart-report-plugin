@@ -1,7 +1,7 @@
 # Project Status
 
-- **Last reviewed:** 2026-12-01
-- **Commit:** 7b3689b (master)
+- **Last reviewed:** 2026-12-02
+- **Commit:** bada486 (master)
 - **Summary:** 22 done · 4 in progress · 2 remaining
 
 The build and the tests were not run for the review itself. CI passed on this commit: Ubuntu and Windows, Java 21 and
@@ -117,3 +117,4 @@ languages, the code of the Egyptian e-receipt.
   3.10.2 (PR 121). Nothing moved on #36, #38 or #42.
 - 2026-12-01 (7b3689b): a character that is in no font stops the document (PR 123, #38 closed), the second breaking
   change of 3.0.0. Nothing moved on #36 or #42.
+- 2026-12-02 (bada486): only this file changed (PR 124). Nothing moved on #36 or #42, and nothing was released.
