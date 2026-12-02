@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * </ol>
  *
  * <p>This is the global font of the whole application. A document that needs another font sets its own with
- * {@link PdfDocument#font(PdfFont)}, without affecting the other documents.</p>
+ * {@link PdfOptions#withFont}, without affecting the other documents.</p>
  *
  * <p>A character that is not in the document font is looked up in two fallback fonts, in order: Liberation Sans,
  * which ships inside PDFBox itself ({@link #symbolFallback()}). It has ², ³, ½, ±, µ, ‰, ≤ and ≥, which Noto

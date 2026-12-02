@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * {@link PdfDocument#printerDpi}: الصفحة بتترسم بدقة الطابعة نفسها، وكل خط وفراغ في الباركود وكل مربع في QR لازم
+ * {@link PdfOptions#withPrinterDpi}: الصفحة بتترسم بدقة الطابعة نفسها، وكل خط وفراغ في الباركود وكل مربع في QR لازم
  * يطلع عدد صحيح من البكسلات، نفس العدد للمربع الواحد في الرمز كله.
  */
 class PrinterDotsTest {
@@ -105,7 +105,7 @@ class PrinterDotsTest {
     @ValueSource(ints = {203, 300})
     void barcodeBarsAreAWholeNumberOfDots(int dpi) throws Exception {
         String code = "SHP-2026-0042";
-        byte[] pdf = PdfDocument.rtl(Paper.ROLL_80).printerDpi(dpi).barcode(code).toBytes();
+        byte[] pdf = PdfDocument.rtl(Paper.ROLL_80).options(o -> o.withPrinterDpi(dpi)).barcode(code).toBytes();
         boolean[][] dark = render(pdf, dpi);
         List<Integer> runs = runs(barsRow(dark));
         int module = dotsOf(0.33f, dpi);
@@ -131,7 +131,7 @@ class PrinterDotsTest {
     @ValueSource(ints = {203, 300})
     void qrModulesAreAWholeNumberOfDots(int dpi) throws Exception {
         String text = "https://example.com/i/42";
-        byte[] pdf = PdfDocument.rtl(Paper.ROLL_80).printerDpi(dpi).qrCode(text).toBytes();
+        byte[] pdf = PdfDocument.rtl(Paper.ROLL_80).options(o -> o.withPrinterDpi(dpi)).qrCode(text).toBytes();
         boolean[][] dark = render(pdf, dpi);
         QrSymbol symbol = QrSymbol.encode(text);
         int module = Math.round(PdfDocument.DEFAULT_QR_MM / symbol.size() / 25.4f * dpi);
@@ -165,7 +165,7 @@ class PrinterDotsTest {
     void aBarcodeThatDoesNotFitIsRefusedNotShrunk() throws Exception {
         // 14 حرف: على 58 مم ما بيكفّوش 3 نقط، فبيطلعوا نقطتين.
         String fits = "AB-CDEF-GHIJ-K";
-        List<Integer> runs = runs(barsRow(render(PdfDocument.rtl(Paper.ROLL_58).printerDpi(203).barcode(fits)
+        List<Integer> runs = runs(barsRow(render(PdfDocument.rtl(Paper.ROLL_58).options(o -> o.withPrinterDpi(203)).barcode(fits)
                 .toBytes(), 203)));
         assertEquals(2, runs.stream().mapToInt(Integer::intValue).min().orElseThrow());
         for (int run : runs) {
@@ -173,14 +173,14 @@ class PrinterDotsTest {
         }
 
         ReportException refused = assertThrows(ReportException.class, () -> PdfDocument.rtl(Paper.ROLL_58)
-                .printerDpi(203).barcode("ABCDEFGHIJKLMNOPQRSTUVWXYZ").toBytes());
+                .options(o -> o.withPrinterDpi(203)).barcode("ABCDEFGHIJKLMNOPQRSTUVWXYZ").toBytes());
         assertTrue(refused.getMessage().contains("203 dpi"), refused.getMessage());
     }
 
     /** على 300 أضيق خط 3 نقط (0.25 مم)، مش نقطتين (0.17 مم). */
     @Test
     void barsNeverGoBelowAQuarterMillimetre() {
-        assertThrows(ReportException.class, () -> PdfDocument.rtl(Paper.ROLL_58).printerDpi(300)
+        assertThrows(ReportException.class, () -> PdfDocument.rtl(Paper.ROLL_58).options(o -> o.withPrinterDpi(300))
                 .barcode("ABCDEFGHIJKLMNOPQR").toBytes());
     }
 
@@ -188,14 +188,14 @@ class PrinterDotsTest {
     @Test
     void zeroMeansNone() throws Exception {
         PdfDocument plain = PdfDocument.rtl(Paper.A5).barcode("INV-42").qrCode("INV-42");
-        PdfDocument zero = PdfDocument.rtl(Paper.A5).printerDpi(0).barcode("INV-42").qrCode("INV-42");
+        PdfDocument zero = PdfDocument.rtl(Paper.A5).options(o -> o.withPrinterDpi(0)).barcode("INV-42").qrCode("INV-42");
         assertTrue(java.util.Arrays.deepEquals(render(plain.toBytes(), 150), render(zero.toBytes(), 150)));
     }
 
     @Test
     void invalidResolutionIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> PdfDocument.rtl(Paper.A4).printerDpi(-1));
-        assertThrows(IllegalArgumentException.class, () -> PdfDocument.rtl(Paper.A4).printerDpi(50));
-        assertThrows(IllegalArgumentException.class, () -> PdfDocument.rtl(Paper.A4).printerDpi(5000));
+        assertThrows(IllegalArgumentException.class, () -> PdfDocument.rtl(Paper.A4).options(o -> o.withPrinterDpi(-1)));
+        assertThrows(IllegalArgumentException.class, () -> PdfDocument.rtl(Paper.A4).options(o -> o.withPrinterDpi(50)));
+        assertThrows(IllegalArgumentException.class, () -> PdfDocument.rtl(Paper.A4).options(o -> o.withPrinterDpi(5000)));
     }
 }

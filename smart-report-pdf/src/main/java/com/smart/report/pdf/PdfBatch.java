@@ -43,7 +43,7 @@ import java.util.Objects;
  *
  * <p><b>Attachments and PDF/A-3:</b> the files attached to each document ({@link PdfDocument#attach}) are all in
  * the batch file. When two documents attach the same name, the later one gets its document number:
- * {@code invoice.xml} of document 2 becomes {@code invoice-2.xml}. A batch of {@link PdfDocument#pdfA3} documents is
+ * {@code invoice.xml} of document 2 becomes {@code invoice-2.xml}. A batch of {@link PdfOptions#withPdfA3} documents is
  * itself a valid PDF/A-3B file, with every attachment associated with it; the documents must all be PDF/A-3 or all
  * not, or writing the batch fails.</p>
  *
@@ -101,7 +101,7 @@ public final class PdfBatch {
     /**
      * Writes the batch to {@code out} and does not close it.
      *
-     * @throws ReportException if the documents are not on the same paper, if some are {@link PdfDocument#pdfA3}
+     * @throws ReportException if the documents are not on the same paper, if some are {@link PdfOptions#withPdfA3}
      *                         and others are not, or one of them could not be built (the
      *                         message gives its number in the batch, and the original error is the cause)
      */

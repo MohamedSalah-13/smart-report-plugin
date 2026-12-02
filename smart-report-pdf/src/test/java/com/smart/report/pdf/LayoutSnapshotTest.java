@@ -58,12 +58,12 @@ class LayoutSnapshotTest {
         Map<String, Pdf> documents = new LinkedHashMap<>();
         documents.put("a4-rtl-invoice", () -> invoice(PdfDocument.rtl(Paper.A4), true).toBytes());
         documents.put("a4-ltr-invoice", () -> invoice(PdfDocument.ltr(Paper.A4), false)
-                .style(PdfStyle.forPaper(Paper.A4).withStripes(true)).toBytes());
+                .options(o -> o.withStyle(PdfStyle.forPaper(Paper.A4).withStripes(true))).toBytes());
         documents.put("a5-rtl-statement-letterhead-every-page", () -> statement(PdfDocument.rtl(Paper.A5), 40)
-                .letterheadOnEveryPage(true).pageNumbers(PageNumbers.ALWAYS).pageFooter("صادر من نظام صفا للنقل")
+                .options(o -> o.withLetterheadOnEveryPage(true).withPageNumbers(PageNumbers.ALWAYS)).pageFooter("صادر من نظام صفا للنقل")
                 .toBytes());
         documents.put("a5-ltr-statement-ink-saver", () -> statement(PdfDocument.ltr(Paper.A5), 40)
-                .style(PdfStyle.forPaper(Paper.A5).inkSaver().withGrid(false).withStripes(true))
+                .options(o -> o.withStyle(PdfStyle.forPaper(Paper.A5).inkSaver().withGrid(false).withStripes(true)))
                 .heading("Fuel").table(t -> t.withoutHeader().column("", 2).column("", 1, Align.END)
                         .row("diesel", "1,200.00").row("oil", "150.00").totals("total", "1,350.00"))
                 .footer("Printed by Naqlat").toBytes());
@@ -80,10 +80,10 @@ class LayoutSnapshotTest {
                 .letterhead("Corner Shop").title("Receipt").space(Paper.MAX_PAGE_POINTS - 300).table(items(30))
                 .summaryTotal("Total", "300.00").footer("Thank you").toBytes());
         documents.put("a5-batch", () -> PdfBatch.of(
-                statement(PdfDocument.rtl(Paper.A5), 35).pageNumbers(PageNumbers.ALWAYS),
+                statement(PdfDocument.rtl(Paper.A5), 35).options(o -> o.withPageNumbers(PageNumbers.ALWAYS)),
                 PdfDocument.ltr(Paper.A5).letterhead("Beta Haulage").title("Short note").text("one line")
                         .signatures("Driver"),
-                PdfDocument.rtl(Paper.A5).letterhead("Gamma").letterheadOnEveryPage(true).heading("one")
+                PdfDocument.rtl(Paper.A5).letterhead("Gamma").options(o -> o.withLetterheadOnEveryPage(true)).heading("one")
                         .text("first").pageBreak().heading("two").text("second").footer("end")).toBytes());
         return documents;
     }
@@ -166,7 +166,7 @@ class LayoutSnapshotTest {
     private static PdfDocument customStyle() {
         PdfStyle style = PdfStyle.standard().scaled(1.1f).withMargin(50).withHeaderColors(0x1F4E79, 0xFFFFFF)
                 .withTotalsColors(0xFCE4D6, 0x000000).withAccentColor(0xC00000).withStripes(true);
-        return PdfDocument.ltr(Paper.A4.landscape()).style(style).letterhead("Wide Report Co.")
+        return PdfDocument.ltr(Paper.A4.landscape()).options(o -> o.withStyle(style)).letterhead("Wide Report Co.")
                 .title("Quarterly summary").field("Quarter", "Q3").field("Region", "North").field("Owner", "Mona")
                 .text("Centered note", Align.CENTER).text("Right note", Align.END)
                 .table(t -> {
@@ -179,7 +179,7 @@ class LayoutSnapshotTest {
                     t.totals("Total", "234", "78,000.00", "");
                 })
                 .qrCode("Q3-NORTH", 20, Align.END).barcode("Q3-2026", 8, Align.START)
-                .pageNumbers(PageNumbers.ALWAYS);
+                .options(o -> o.withPageNumbers(PageNumbers.ALWAYS));
     }
 
     /** أجزاء أطول من الصفحة: رأس جدول طويل بيترسم مرة، صف بيتقسم، بيان بيكمل، ومجموعة توقيع أطول من صفحة. */
@@ -209,7 +209,7 @@ class LayoutSnapshotTest {
     /** أقسام بفواصل: بعد جدول طويل، فاصلين ورا بعض، فاصل في أول المستند، وفاصل في الآخر. */
     private static PdfDocument pageBreaks() {
         PdfDocument document = PdfDocument.rtl(Paper.A5).letterhead("شركة صفا للنقل", "القاهرة")
-                .letterheadOnEveryPage(true).pageBreak().title("أقسام").footer("نهاية الكشف");
+                .options(o -> o.withLetterheadOnEveryPage(true)).pageBreak().title("أقسام").footer("نهاية الكشف");
         for (int section = 1; section <= 3; section++) {
             PdfTable table = PdfTable.create().column("اليوم", 1).column("القيمة", 1, Align.END);
             for (int row = 1; row <= (section == 2 ? 50 : 6); row++) {
@@ -234,7 +234,7 @@ class LayoutSnapshotTest {
                 .table(t -> t.column("Narrow", 1).column("Wide", 6)
                         .row("Supercalifragilisticexpialidocious-and-more-and-more", "x"))
                 .text("").space(10).signatures("", "الختم")
-                .pageNumbers(PageNumbers.NONE);
+                .options(o -> o.withPageNumbers(PageNumbers.NONE));
     }
 
     private static PdfTable items(int count) {
@@ -287,13 +287,13 @@ class LayoutSnapshotTest {
         Map<String, Map<String, Pdf>> families = new LinkedHashMap<>();
         families.put("near-end-closing-group", sweep(space -> {
             PdfDocument document = (space % 2 == 0 ? PdfDocument.ltr(Paper.A5) : PdfDocument.rtl(Paper.A5))
-                    .letterhead("Safa Haulage").letterheadOnEveryPage(space % 4 < 2).space(space)
+                    .letterhead("Safa Haulage").options(o -> o.withLetterheadOnEveryPage(space % 4 < 2)).space(space)
                     .summary("Due", "100").summary("Paid", "10").summaryTotal("Remaining", "90").space(4)
-                    .text("Ninety only").signatures("AAA", "BBB").pageNumbers(PageNumbers.NONE);
+                    .text("Ninety only").signatures("AAA", "BBB").options(o -> o.withPageNumbers(PageNumbers.NONE));
             return document::toBytes;
         }, 300, 520, 3));
         families.put("near-end-text-and-signatures", sweep(space -> PdfDocument.ltr(Paper.A5)
-                .letterhead("Safa Haulage").letterheadOnEveryPage(space % 2 == 0).space(space)
+                .letterhead("Safa Haulage").options(o -> o.withLetterheadOnEveryPage(space % 2 == 0)).space(space)
                 .text("I received the goods listed above\nin good condition").space(6).signatures("AAA", "BBB")
                 ::toBytes, 330, 520, 3));
         families.put("near-end-heading-and-table", sweep(space -> PdfDocument.rtl(Paper.A5).text("top").space(space)
@@ -309,12 +309,12 @@ class LayoutSnapshotTest {
             for (int i = 1; i <= rows; i++) {
                 table.row(i % 9 == 0 ? "row" + i + "\nsecond line" : "row" + i, String.valueOf(i));
             }
-            return PdfDocument.ltr(Paper.A5).letterhead("Safa").letterheadOnEveryPage(rows % 2 == 0)
+            return PdfDocument.ltr(Paper.A5).letterhead("Safa").options(o -> o.withLetterheadOnEveryPage(rows % 2 == 0))
                     .table(table.totals("Total", "-")).summary("Due", "100").summaryTotal("Remaining", "90")
-                    .text("Ninety only").signatures("AAA", "BBB").pageNumbers(PageNumbers.NONE)::toBytes;
+                    .text("Ninety only").signatures("AAA", "BBB").options(o -> o.withPageNumbers(PageNumbers.NONE))::toBytes;
         }, 26, 44, 1));
         families.put("near-end-page-break", sweep(space -> PdfDocument.rtl(Paper.A5).letterhead("Safa")
-                .letterheadOnEveryPage(space % 2 == 0).space(space).text("before").pageBreak().text("after")
+                .options(o -> o.withLetterheadOnEveryPage(space % 2 == 0)).space(space).text("before").pageBreak().text("after")
                 .footer("end")::toBytes, 440, 540, 5));
         families.put("roll-items", sweep(count -> PdfDocument.ltr(Paper.ROLL_80).letterhead("Corner Shop")
                 .title("Receipt").table(items(count)).summary("Paid", "100.00").summaryTotal("Change", "40.00")

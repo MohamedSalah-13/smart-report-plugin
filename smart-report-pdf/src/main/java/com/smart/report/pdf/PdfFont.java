@@ -33,7 +33,7 @@ import java.util.Objects;
  * warning is logged the first time.</p>
  *
  * <p>A character that is not in the font is looked up in the fallback fonts, as in any document (see
- * {@link PdfDocument#failOnMissingGlyphs(boolean)}).</p>
+ * {@link PdfOptions#withFailOnMissingGlyphs}).</p>
  *
  * <p>The bytes are read and checked once, at creation. The object is immutable and safe to share between
  * documents and threads, so create it once and use it in every document.</p>

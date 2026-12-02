@@ -178,7 +178,7 @@ class BarcodeTest {
     void captionFitsTheLineWithALargeFont() throws Exception {
         String code = "1234567890123456789012345678";
         PdfStyle large = PdfStyle.forPaper(Paper.ROLL_58).scaled(2);
-        PdfDocument receipt = PdfDocument.rtl(Paper.ROLL_58).style(large).barcode(code);
+        PdfDocument receipt = PdfDocument.rtl(Paper.ROLL_58).options(o -> o.withStyle(large)).barcode(code);
         Page page = only(receipt, 3f, ImageType.RGB);
         float[] ink = page.ink(0, page.height());
 
@@ -189,7 +189,7 @@ class BarcodeTest {
 
         // الكود عند بداية السطر وخطه أعرض من خطوطه: بيفضل جوّه الهامش اليمين.
         PdfStyle big = PdfStyle.forPaper(Paper.A5).scaled(2.5f);
-        PdfDocument atStart = PdfDocument.rtl(Paper.A5).style(big).barcode("SHP-2026-0042", Align.START);
+        PdfDocument atStart = PdfDocument.rtl(Paper.A5).options(o -> o.withStyle(big)).barcode("SHP-2026-0042", Align.START);
         Page start = only(atStart, 3f, ImageType.RGB);
         assertTrue(start.ink(0, start.height())[1] <= Paper.A5.width() - big.margin() + 0.5f);
         assertTrue(text(atStart).contains("SHP-2026-0042"));
@@ -234,7 +234,7 @@ class BarcodeTest {
             for (int i = 1; i <= rows; i++) {
                 table.row("row" + i);
             }
-            PdfDocument document = PdfDocument.ltr(Paper.A5).pageNumbers(PageNumbers.NONE).table(table).barcode(code, 20, Align.CENTER);
+            PdfDocument document = PdfDocument.ltr(Paper.A5).options(o -> o.withPageNumbers(PageNumbers.NONE)).table(table).barcode(code, 20, Align.CENTER);
             List<Page> pages = render(document.toBytes(), 2f, ImageType.RGB);
             float margin = PdfStyle.forPaper(Paper.A5).margin();
             for (Page page : pages) {

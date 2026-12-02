@@ -40,7 +40,7 @@ final class TablePart implements Part {
     private record RowLayout(List<List<Typesetter.Line>> cells, float height, float size, boolean split, int[] colors, boolean across) {
     }
 
-    /** الصفوف المضغوطة ({@link PdfDocument#compactRows}): سطر أقصر وحشوة نص الحشوة العادية. */
+    /** الصفوف المضغوطة ({@link PdfOptions#withCompactRows}): سطر أقصر وحشوة نص الحشوة العادية. */
     static final float COMPACT_LEADING = 1.3f;
     static final float COMPACT_PAD_Y = 1.5f;
 
@@ -318,7 +318,7 @@ final class TablePart implements Part {
 
     /** يرفع أضيق عرض لكل عمود لعرض أطول كلمة في خليته مع حشوتها، بحد أقصى نصف عرض الجدول. */
     /**
-     * حجم خط صف الإجمالي: {@link PdfDocument#totalsFontSize} لو اتحدد (في الجداول، مش الملخص اللي ليه حجمه)، وإلا خط
+     * حجم خط صف الإجمالي: {@link PdfOptions#withTotalsFontSize} لو اتحدد (في الجداول، مش الملخص اللي ليه حجمه)، وإلا خط
      * الصفوف وزيادة الجدول.
      */
     private static float totalSize(PdfTable table, Frame frame) {

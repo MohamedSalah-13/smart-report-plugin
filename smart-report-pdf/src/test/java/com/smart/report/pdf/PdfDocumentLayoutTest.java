@@ -123,7 +123,7 @@ class PdfDocumentLayoutTest {
         for (int word = 1; word <= 400; word++) {
             note.append('w').append(word).append(' ');
         }
-        Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5).pageNumbers(PageNumbers.NONE)
+        Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5).options(o -> o.withPageNumbers(PageNumbers.NONE))
                 .table(t -> t.column("Note", 1).column("Amount", 3)
                         .row("before", "4").row(note.toString().trim(), "5").row("after", "6"))
                 .toBytes());
@@ -149,7 +149,7 @@ class PdfDocumentLayoutTest {
         for (int word = 1; word <= 400; word++) {
             note.append('w').append(word).append(' ');
         }
-        Glyphs glyphs = Glyphs.of(PdfDocument.rtl(Paper.A5).pageNumbers(PageNumbers.NONE)
+        Glyphs glyphs = Glyphs.of(PdfDocument.rtl(Paper.A5).options(o -> o.withPageNumbers(PageNumbers.NONE))
                 .table(t -> t.column("Note", 1).column("Amount", 3)
                         .row("before", "AAA").totals(note.toString().trim(), "ZZZ"))
                 .toBytes());
@@ -220,7 +220,7 @@ class PdfDocumentLayoutTest {
         for (int line = 1; line <= 60; line++) {
             header.append('h').append(line).append('\n');
         }
-        Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5).pageNumbers(PageNumbers.NONE)
+        Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5).options(o -> o.withPageNumbers(PageNumbers.NONE))
                 .table(t -> t.column(header.toString().trim(), 1).column("Amount", 1).row("first", "1"))
                 .toBytes());
 
@@ -238,7 +238,7 @@ class PdfDocumentLayoutTest {
         for (int word = 1; word <= 600; word++) {
             value.append('w').append(word).append(' ');
         }
-        Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5).pageNumbers(PageNumbers.NONE)
+        Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5).options(o -> o.withPageNumbers(PageNumbers.NONE))
                 .field("Notes", value.toString().trim()).field("Plate", "1234")
                 .text("after")
                 .toBytes());
@@ -253,14 +253,14 @@ class PdfDocumentLayoutTest {
     @Test
     void singlePageIsNotNumberedUnlessAsked() throws Exception {
         assertFalse(Glyphs.of(PdfDocument.ltr(Paper.A4).title("One").toBytes()).drawn("Page 1 of 1", 1));
-        assertTrue(Glyphs.of(PdfDocument.ltr(Paper.A4).title("One").pageNumbers(PageNumbers.ALWAYS).toBytes())
+        assertTrue(Glyphs.of(PdfDocument.ltr(Paper.A4).title("One").options(o -> o.withPageNumbers(PageNumbers.ALWAYS)).toBytes())
                 .drawn("Page 1 of 1", 1));
     }
 
     /** الصفحة العربية بتترقّم بالعربي: الكلمة عربية والأرقام بترتيبها. */
     @Test
     void rightToLeftPagesAreNumberedInArabic() throws Exception {
-        byte[] pdf = PdfDocument.rtl(Paper.A4).title("تقرير").pageNumbers(PageNumbers.ALWAYS).toBytes();
+        byte[] pdf = PdfDocument.rtl(Paper.A4).title("تقرير").options(o -> o.withPageNumbers(PageNumbers.ALWAYS)).toBytes();
         try (PDDocument document = Loader.loadPDF(pdf)) {
             String text = new PDFTextStripper().getText(document);
             assertTrue(text.contains("1") && !text.contains("Page"), text);

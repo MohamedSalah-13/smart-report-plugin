@@ -31,7 +31,7 @@ final class Typesetter {
     /** عرض الكلمة مرسومة، بالوجه والحجم والكلمة: التقرير بيكرر كلماته في كل صف. */
     private final Map<String, Float> wordWidths = new HashMap<>();
 
-    /** الأرقام بتترسم ٠١٢٣ بدل 0123 ({@link PdfDocument#arabicIndicDigits}). */
+    /** الأرقام بتترسم ٠١٢٣ بدل 0123 ({@link PdfOptions#withArabicIndicDigits}). */
     private final boolean arabicDigits;
 
     Typesetter(FontSet fonts, boolean rtl) {

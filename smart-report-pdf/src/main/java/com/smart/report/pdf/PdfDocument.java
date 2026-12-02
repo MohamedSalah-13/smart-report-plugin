@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 /**
  * A PDF document built part by part, in the order the parts will appear: letterhead, title, fields, tables,
@@ -125,32 +126,14 @@ public final class PdfDocument {
     private final Paper paper;
     private final boolean rightToLeft;
     private final List<Block> blocks = new ArrayList<>();
-    private PdfStyle style;
-    private float textScale = 1f;
-    private boolean compactRows;
-    private boolean letterheadShown = true;
-    private boolean titleShown = true;
-    private boolean subtitleShown = true;
-    private PdfFont font;
-    private boolean failOnMissingGlyphs = true;
+    private PdfOptions options = PdfOptions.DEFAULT;
     private LetterheadText letterhead = LetterheadText.NONE;
     private byte[] logo;
     private String footer = "";
-    private boolean letterheadOnEveryPage;
     private String pageFooter = "";
-    private PageNumbers pageNumbers = PageNumbers.WHEN_SEVERAL;
     private String watermark = "";
     private int watermarkColor = Watermark.DEFAULT_COLOR;
-    private int printerDpi;
-    private boolean arabicIndicDigits;
     private final List<Attachment> attachments = new ArrayList<>();
-    private boolean pdfA3;
-    private java.time.LocalDateTime printedOn;
-    private String printedBy;
-    private PageNumberStyle pageNumberStyle = PageNumberStyle.WORDS;
-    /** Paper with a pre-printed letterhead: the top space in points, or negative = plain paper. */
-    private float prePrintedTop = -1;
-    private float totalsFontSize;
 
     /** How an attached file relates to the document, as PDF/A-3 names it ({@code /AFRelationship}). */
     public enum Relationship {
@@ -193,151 +176,29 @@ public final class PdfDocument {
         return new PdfDocument(paper, false);
     }
 
-    /** The page style; without it, {@link PdfStyle#forPaper(Paper)} is used. */
-    public PdfDocument style(PdfStyle style) {
-        this.style = Objects.requireNonNull(style, "style");
-        return this;
-    }
-
     /**
-     * The font of this document, instead of the global font ({@code -Dsmart.report.pdf.font} or the bundled Noto
-     * Naskh Arabic), without affecting any other document; {@code null} goes back to the global font.
-     */
-    public PdfDocument font(PdfFont font) {
-        this.font = font;
-        return this;
-    }
-
-    /**
-     * A character that is in no font (neither the document font nor the fallback fonts) stops writing the
-     * document with a {@link MissingGlyphException} that names the character, its code and the text it is in. On
-     * unless turned off; {@code false} prints {@code ?} in its place, with a warning in the log, for a document
-     * where a wrong character is better than no document. Until 3.0.0 it was off unless set.
-     */
-    public PdfDocument failOnMissingGlyphs(boolean value) {
-        this.failOnMissingGlyphs = value;
-        return this;
-    }
-
-    /**
-     * A small line under the first title with the print time: «طُبع في 2026-11-28 10:30» ("printed on ...").
-     * Together with {@link #printedBy} on the same line. {@code null} = no line.
-     */
-    public PdfDocument printedOn(java.time.LocalDateTime when) {
-        this.printedOn = when == null ? null : when.truncatedTo(java.time.temporal.ChronoUnit.MINUTES);
-        return this;
-    }
-
-    /**
-     * The user name on the print line under the first title: «بواسطة أحمد» ("by Ahmed"). {@code null} or blank =
-     * no name.
-     */
-    public PdfDocument printedBy(String user) {
-        this.printedBy = user == null || user.isBlank() ? null : user.strip();
-        return this;
-    }
-
-    /** The page number format: «صفحة 1 من 3» ({@link PageNumberStyle#WORDS}, the default) or «1 / 3». */
-    public PdfDocument pageNumberStyle(PageNumberStyle value) {
-        this.pageNumberStyle = Objects.requireNonNull(value, "value");
-        return this;
-    }
-
-    /**
-     * Paper with the shop's letterhead already printed on it. The letterhead ({@link #letterhead} and the logo) is
-     * not drawn, and on every page the content starts {@code topMm} millimetres below the margin, under the
-     * printed letterhead.
+     * How the document is written ({@link PdfOptions}): the style and the size of the text, the font, the page
+     * numbers, the printed line, pre-printed paper, the printer resolution, Arabic-Indic digits, PDF/A-3... They
+     * replace the options the document had. One set of options can serve every document of a program.
      *
-     * @throws IllegalArgumentException if negative
+     * @see #options(UnaryOperator)
      */
-    public PdfDocument prePrinted(float topMm) {
-        if (!(topMm >= 0) || Float.isInfinite(topMm)) {
-            throw new IllegalArgumentException("The top space is 0 mm or more: " + topMm);
-        }
-        this.prePrintedTop = topMm * POINTS_PER_MM;
-        return this;
-    }
-
-    /** Plain paper: the letterhead is drawn as usual (cancels {@link #prePrinted}). */
-    public PdfDocument plainPaper() {
-        this.prePrintedTop = -1;
+    public PdfDocument options(PdfOptions options) {
+        this.options = Objects.requireNonNull(options, "options");
         return this;
     }
 
     /**
-     * The font size of the totals rows in tables, separate from the row font ({@link PdfStyle#bodySize}). Zero =
-     * the same as the rows.
-     *
-     * @throws IllegalArgumentException if not zero and smaller than {@link PdfStyle#MIN_FONT_SIZE}
+     * Changes some of the options and keeps the others:
+     * {@code document.options(o -> o.withPrinterDpi(203).withCompactRows(true))}.
      */
-    public PdfDocument totalsFontSize(float points) {
-        if (points != 0 && !(points >= PdfStyle.MIN_FONT_SIZE && points <= 72)) {
-            throw new IllegalArgumentException("The totals size is 0 or " + PdfStyle.MIN_FONT_SIZE + " to 72 points: "
-                    + points);
-        }
-        this.totalsFontSize = points;
-        return this;
+    public PdfDocument options(UnaryOperator<PdfOptions> change) {
+        return options(change.apply(options));
     }
 
-    /**
-     * All the text of the document larger or smaller by one factor, on top of its style ({@link #style}, or the
-     * style of its paper): 1 = as it is. No size goes below {@link PdfStyle#MIN_FONT_SIZE}, and
-     * {@link #totalsFontSize} is in points and is not multiplied. {@link ReportLook#withTextScale} sets it for
-     * every document of a shop.
-     *
-     * @throws IllegalArgumentException if outside {@link ReportLook#MIN_TEXT_SCALE} to
-     *                                  {@link ReportLook#MAX_TEXT_SCALE}
-     */
-    public PdfDocument textScale(float factor) {
-        this.textScale = checkedTextScale(factor);
-        return this;
-    }
-
-    /**
-     * Tighter rows in the tables: less space between the lines and above and below the text, so about a fifth
-     * more rows fit on a page. For a long statement or item list where pages matter more than air. The summary
-     * under a table follows it too. Off unless set.
-     */
-    public PdfDocument compactRows(boolean value) {
-        this.compactRows = value;
-        return this;
-    }
-
-    boolean compactRows() {
-        return compactRows;
-    }
-
-    /**
-     * Whether the letterhead and the logo are drawn. With {@code false} they are left out although the document
-     * has them, and the content starts at the top margin: for a report a shop wants without its letterhead.
-     * (Paper with the letterhead already printed is {@link #prePrinted}, which also leaves its space.)
-     */
-    public PdfDocument showLetterhead(boolean value) {
-        this.letterheadShown = value;
-        return this;
-    }
-
-    /**
-     * Whether the titles ({@link #title}) are drawn. With {@code false} they are left out of the page; the first
-     * title stays the name of the file and of the print job, and the printed line moves to the top.
-     */
-    public PdfDocument showTitle(boolean value) {
-        this.titleShown = value;
-        return this;
-    }
-
-    /** Whether the lines under the title ({@link #subtitle}: the period, the filters) are drawn. */
-    public PdfDocument showSubtitle(boolean value) {
-        this.subtitleShown = value;
-        return this;
-    }
-
-    static float checkedTextScale(float factor) {
-        if (!(factor >= ReportLook.MIN_TEXT_SCALE && factor <= ReportLook.MAX_TEXT_SCALE)) {
-            throw new IllegalArgumentException("The text factor is " + ReportLook.MIN_TEXT_SCALE + " to "
-                    + ReportLook.MAX_TEXT_SCALE + ": " + factor);
-        }
-        return factor;
+    /** How the document is written; {@link PdfOptions#DEFAULT} unless set. */
+    public PdfOptions options() {
+        return options;
     }
 
     /**
@@ -352,7 +213,8 @@ public final class PdfDocument {
 
     /**
      * A file inside the PDF, with its relationship to the document. It appears in the attachments list of the PDF
-     * reader, and with {@link #pdfA3} it becomes a file "associated" with the document, as archiving requires.
+     * reader, and with {@link PdfOptions#withPdfA3} it becomes a file "associated" with the document, as archiving
+     * requires.
      *
      * @param name     the file name as it will appear: {@code "invoice.xml"}; each name only once
      * @param mimeType {@code "application/xml"}, {@code "text/xml"}...
@@ -376,66 +238,11 @@ public final class PdfDocument {
     }
 
     /**
-     * Writes the document as PDF/A-3B, the archiving format: the colour profile (sRGB) and the XMP metadata are
-     * inside it, the fonts are embedded anyway, and the attached files ({@link #attach}) are associated with the
-     * document. For an invoice that must be kept for years together with its XML. Off unless set.
-     */
-    public PdfDocument pdfA3(boolean value) {
-        this.pdfA3 = value;
-        return this;
-    }
-
-    /**
-     * Draws every number in the document with Arabic-Indic digits ({@code ١٢٣}) instead of {@code 123}: the text,
-     * the tables, the summary, the letterhead and the page numbers. The number keeps its place in the line
-     * (Arabic-Indic digits read from left to right, like Latin digits), and the comma and full stop stay as
-     * written. The content of a QR symbol, a barcode and the code written under a barcode stay Latin: the scanner
-     * and the reader need them that way. Off unless set.
-     */
-    public PdfDocument arabicIndicDigits(boolean value) {
-        this.arabicIndicDigits = value;
-        return this;
-    }
-
-    /**
-     * The resolution of the printer the document goes to (203 for the usual thermal printer, 300, 600...), so
-     * every module of a barcode and a QR symbol takes a whole number of printer dots and sits on a dot. Without it
-     * the narrowest bar is 0.33 mm, that is 2.64 dots on a 203 dpi head, so the driver decides which bar gets 2
-     * dots and which gets 3. Uneven bars are a known cause of a barcode that does not scan.
-     *
-     * <p>With the resolution set: the narrowest barcode bar is the whole number of dots closest to 0.33 mm, and a
-     * QR module is the whole number of dots closest to the requested size. Both are at least two dots, and a
-     * barcode bar is never narrower than 0.25 mm. If the symbol does not fit the line, it shrinks one dot at a time
-     * down to that limit, and then fails with a {@link ReportException} instead of shrinking to fractions of a
-     * dot. Without it (or with zero) drawing is unchanged.</p>
-     *
-     * @param dpi dots per inch, from 72 to 2400; zero = none
-     * @throws IllegalArgumentException if out of range
-     */
-    public PdfDocument printerDpi(int dpi) {
-        if (dpi != 0 && (dpi < 72 || dpi > 2400)) {
-            throw new IllegalArgumentException("The printer resolution must be between 72 and 2400 dpi, or 0 for"
-                    + " none: " + dpi);
-        }
-        this.printerDpi = dpi;
-        return this;
-    }
-
-    /**
      * A letterhead at the top of the first page: the organisation name in bold, lines under it (address,
-     * phone...), then a separator line.
+     * phone...), then a separator line. On every page with {@link PdfOptions#withLetterheadOnEveryPage}.
      */
     public PdfDocument letterhead(String name, String... lines) {
         this.letterhead = LetterheadText.of(name, lines);
-        return this;
-    }
-
-    /**
-     * The letterhead (and the logo) at the top of every page, not only the first, for long statements. A table
-     * header that continues on the new page is drawn under it.
-     */
-    public PdfDocument letterheadOnEveryPage(boolean value) {
-        this.letterheadOnEveryPage = value;
         return this;
     }
 
@@ -468,7 +275,7 @@ public final class PdfDocument {
      *   <li>Large and slanted along the page diagonal, in the middle, <b>above everything and transparent</b>: it
      *       is drawn after the page content, so it is not hidden under the background of the table header, the
      *       totals or the summary box, and the text under it stays readable. One line in the document font
-     *       ({@link #font(PdfFont)}); Arabic is shaped and runs right to left.</li>
+     *       ({@link PdfOptions#withFont}); Arabic is shaped and runs right to left.</li>
      *   <li>It shrinks to fit the paper: a long word or small paper makes the font smaller until the watermark
      *       fits inside the margins.</li>
      *   <li>On thermal paper ({@link Paper#roll()}) the watermark is horizontal, not slanted, and repeats along
@@ -603,8 +410,9 @@ public final class PdfDocument {
      * longer than the rest, the digits are under the bars as on products, and the first digit is in the blank
      * zone on the left. If it does not fit the line, the bars get narrower down to 0.264 mm (80% of the size, the
      * smallest the specification allows), and after that writing the document fails with a
-     * {@link ReportException}. With {@link #printerDpi}, every bar is a whole number of printer dots, down to two
-     * dots and 0.25 mm (0.264 mm is not a whole number of dots at 203 dpi; two dots is what label printers print).
+     * {@link ReportException}. With {@link PdfOptions#withPrinterDpi}, every bar is a whole number of printer dots,
+     * down to two dots and 0.25 mm (0.264 mm is not a whole number of dots at 203 dpi; two dots is what label
+     * printers print).
      *
      * @param heightMm the height of the bars in millimetres, without the digits
      * @throws IllegalArgumentException if not 12 or 13 digits, or the check digit is wrong, or the height is not
@@ -764,7 +572,7 @@ public final class PdfDocument {
      *       drawn after it (the end of the document, or only spaces and blank text after it) leaves no page, and
      *       no page that holds only the footer.</li>
      *   <li>The new page is like any page that long content opens: the letterhead is at its top if
-     *       {@link #letterheadOnEveryPage(boolean)} is set, and the page numbering continues («صفحة 2 من 3»,
+     *       {@link PdfOptions#withLetterheadOnEveryPage} is set, and the page numbering continues («صفحة 2 من 3»,
      *       "page 2 of 3").</li>
      *   <li>After a table that ran over several pages, the break comes after its last row (and the totals), and
      *       the table header is not repeated on the new page: the table is finished. To start each group of rows
@@ -789,11 +597,6 @@ public final class PdfDocument {
         return this;
     }
 
-    public PdfDocument pageNumbers(PageNumbers mode) {
-        this.pageNumbers = Objects.requireNonNull(mode, "mode");
-        return this;
-    }
-
     private PdfDocument add(Block block) {
         blocks.add(block);
         return this;
@@ -808,12 +611,19 @@ public final class PdfDocument {
     }
 
     PdfStyle resolvedStyle() {
-        PdfStyle base = style != null ? style : PdfStyle.forPaper(paper);
+        PdfStyle base = options.style().orElseGet(() -> PdfStyle.forPaper(paper));
+        float textScale = options.textScale();
         return textScale == 1f ? base : base.scaled(textScale);
     }
 
-    /** الأجزاء اللي بتترسم: من غير العناوين أو العناوين الفرعية لو المستند مخفيهم. */
+    boolean compactRows() {
+        return options.compactRows();
+    }
+
+    /** الأجزاء اللي بتترسم: من غير العناوين أو العناوين الفرعية لو الخيارات مخفياهم. */
     List<Block> blocks() {
+        boolean titleShown = options.titleShown();
+        boolean subtitleShown = options.subtitleShown();
         if (titleShown && subtitleShown) {
             return blocks;
         }
@@ -834,15 +644,15 @@ public final class PdfDocument {
     }
 
     String letterheadName() {
-        return letterheadShown ? letterhead.name() : "";
+        return options.letterheadShown() ? letterhead.name() : "";
     }
 
     List<String> letterheadLines() {
-        return letterheadShown ? letterhead.lines() : List.of();
+        return options.letterheadShown() ? letterhead.lines() : List.of();
     }
 
     byte[] logoBytes() {
-        return letterheadShown ? logo : null;
+        return options.letterheadShown() ? logo : null;
     }
 
     String footerText() {
@@ -850,11 +660,11 @@ public final class PdfDocument {
     }
 
     PageNumbers pageNumberMode() {
-        return pageNumbers;
+        return options.pageNumbers();
     }
 
     boolean letterheadOnEveryPage() {
-        return letterheadOnEveryPage;
+        return options.letterheadOnEveryPage();
     }
 
     String pageFooterText() {
@@ -867,6 +677,8 @@ public final class PdfDocument {
 
     /** The text of the «طُبع في ... بواسطة ...» ("printed on ... by ...") line, or {@code null} without one. */
     String printedLine() {
+        java.time.LocalDateTime printedOn = options.printedOn().orElse(null);
+        String printedBy = options.printedBy().orElse(null);
         if (printedOn == null && printedBy == null) {
             return null;
         }
@@ -882,19 +694,20 @@ public final class PdfDocument {
     }
 
     PageNumberStyle pageNumberStyleValue() {
-        return pageNumberStyle;
+        return options.pageNumberStyle();
     }
 
     boolean prePrinted() {
-        return prePrintedTop >= 0;
+        return options.prePrinted();
     }
 
+    /** The top space of pre-printed paper in points; zero on plain paper. */
     float prePrintedTop() {
-        return Math.max(0, prePrintedTop);
+        return options.prePrintedTopMm() * POINTS_PER_MM;
     }
 
     float totalsFontSize() {
-        return totalsFontSize;
+        return options.totalsFontSize();
     }
 
     List<Attachment> attachments() {
@@ -902,15 +715,15 @@ public final class PdfDocument {
     }
 
     boolean pdfA3() {
-        return pdfA3;
+        return options.pdfA3();
     }
 
     boolean arabicIndicDigits() {
-        return arabicIndicDigits;
+        return options.arabicIndicDigits();
     }
 
     int printerDpi() {
-        return printerDpi;
+        return options.printerDpi();
     }
 
     int watermarkColor() {
@@ -927,7 +740,7 @@ public final class PdfDocument {
     /** Writes the document to {@code out} and does not close it. */
     public void writeTo(OutputStream out) throws ReportException {
         Objects.requireNonNull(out, "out");
-        PageWriter.write(this, font, failOnMissingGlyphs, out);
+        PageWriter.write(this, options.font().orElse(null), options.failOnMissingGlyphs(), out);
     }
 
     /** Saves the document to a file, and creates any missing folders in its path. */

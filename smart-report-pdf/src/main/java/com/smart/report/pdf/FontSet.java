@@ -37,7 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * غير إشارته ويتقرا موجبًا. الحرف الناقص من العريض بيترسم بالعادي مع تسميك مصطنع، والناقص من
  * الاتنين بيتجرّب في Liberation Sans اللي جوّه PDFBox (² و ³ و ½ و ±) وبعده في خط النظام. اللي مش في ولا واحد
  * بيوقّف المستند بـ {@link MissingGlyphException}، أو بيتطبع علامة استفهام مع تحذير في الـ log لو المستند طالب ده
- * ({@link PdfDocument#failOnMissingGlyphs(boolean)}). المسافة ومحرف التحكم مش حرف ناقص: بيترسموا مسافة.</p>
+ * ({@link PdfOptions#withFailOnMissingGlyphs}). المسافة ومحرف التحكم مش حرف ناقص: بيترسموا مسافة.</p>
  */
 final class FontSet implements Closeable {
 

@@ -250,7 +250,7 @@ public final class PdfLabels {
         return this;
     }
 
-    /** Printer resolution, as in {@link PdfDocument#printerDpi}: every bar is a whole number of its dots. 0 = off. */
+    /** Printer resolution, as in {@link PdfOptions#withPrinterDpi}: every bar is a whole number of its dots. 0 = off. */
     public PdfLabels printerDpi(int dpi) {
         if (dpi != 0 && (dpi < 72 || dpi > 2400)) {
             throw new IllegalArgumentException("The printer resolution must be between 72 and 2400 dpi, or 0: " + dpi);

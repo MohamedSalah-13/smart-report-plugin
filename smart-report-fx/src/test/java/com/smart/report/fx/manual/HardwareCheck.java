@@ -321,7 +321,7 @@ public final class HardwareCheck {
         String ean = "4006381333931";
         String qr = "INV-42-" + DocumentCode.DEFAULT.length();
         String document = DocumentCode.DEFAULT.encode(1, 1751);
-        PdfDocument sheet = PdfDocument.ltr(paper).printerDpi(thermal != null ? dpi : 0)
+        PdfDocument sheet = PdfDocument.ltr(paper).options(o -> o.withPrinterDpi(thermal != null ? dpi : 0))
                 .title("Scanner check").text("1. Code 128").barcode(code128)
                 .text("2. EAN-13").ean13(ean)
                 .text("3. QR").qrCode(qr)

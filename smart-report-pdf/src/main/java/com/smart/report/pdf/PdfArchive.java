@@ -33,7 +33,7 @@ import java.util.TimeZone;
 import java.util.TreeMap;
 
 /**
- * الملفات المرفقة ({@link PdfDocument#attach}) و PDF/A-3B ({@link PdfDocument#pdfA3}): بيتحطوا على الـ PDF بعد ما
+ * الملفات المرفقة ({@link PdfDocument#attach}) و PDF/A-3B ({@link PdfOptions#withPdfA3}): بيتحطوا على الـ PDF بعد ما
  * صفحاته تترسم وقبل ما يتكتب.
  */
 final class PdfArchive {

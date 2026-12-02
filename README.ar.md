@@ -19,10 +19,11 @@
 
 ### 3.0.0
 
-تغييران قد يوقفان برنامجًا مكتوبًا لـ 2.x: اقرأ [الترقية من 2.x](#الترقية-من-2x) قبل الترقية.
+ثلاثة تغييرات قد توقف برنامجًا مكتوبًا لـ 2.x: اقرأ [الترقية من 2.x](#الترقية-من-2x) قبل الترقية.
 
 - **تغيير:** وحدة `smart-report-jasper` تأتي الآن بـ JasperReports 7.1.1، وفيه إصلاح ثغرتين معروفتين في الإصدار 6: كان ملف `.jasper` مزوَّر يستطيع تشغيل كود خاص به. لكنه لا يقرأ قوالب الإصدار 6، والتقرير الذي لم يُحوَّل قالبه يفشل برسالة تسمّي القالب. حوّل القوالب أولًا كما في [نقل القوالب لـ JasperReports 7](#نقل-القوالب-لـ-jasperreports-7)، وابقَ على 2.12.x حتى تنتهي. باقي الوحدات غير متأثرة.
-- **تغيير:** الحرف الذي ليس في أي خط يوقف الـ PDF بدل طباعة `?`. الخطأ يذكر الحرف والنص الذي فيه، ونافذة المعاينة تعرضهما. و`failOnMissingGlyphs(false)` يطبع `?` كما كان. التفاصيل في [الخط](#الخط).
+- **تغيير:** الحرف الذي ليس في أي خط يوقف الـ PDF بدل طباعة `?`. الخطأ يذكر الحرف والنص الذي فيه، ونافذة المعاينة تعرضهما. و`withFailOnMissingGlyphs(false)` يطبع `?` كما كان. التفاصيل في [الخط](#الخط).
+- **تغيير:** طريقة كتابة المستند (دقة الطابعة، وPDF/A-3، والخط، والأرقام العربية، وترقيم الصفحات، وحجم النص...) انتقلت من `PdfDocument` إلى `PdfOptions`، والبرنامج يقدر يحددها مرة واحدة لكل مستنداته: `document.options(o -> o.withPrinterDpi(203))`. و`PdfDocument` بقي للمحتوى. التفاصيل في [الخيارات (`PdfOptions`)](#الخيارات-pdfoptions).
 - **إصلاح:** المسافة التي لا يعرفها أي خط، والـ tab أو السطر الجديد في اسم صنف الملصق، لم تعد تُطبع `?`؛ والإيموجي في نص عربي لم يعد يُطبع `??`.
 
 ### 2.12.3
@@ -49,7 +50,7 @@
 
 ### 2.11.2
 
-- **إصلاح:** دفعة `PdfBatch` من فواتير PDF/A-3 صارت ملف PDF/A-3B صحيحًا، وفيها XML كل فاتورة. التفاصيل في [فاتورة للأرشفة](#فاتورة-للأرشفة-pdfa-3-ومعاها-xml-الفاتورة-الإلكترونية-pdfa3-وattach).
+- **إصلاح:** دفعة `PdfBatch` من فواتير PDF/A-3 صارت ملف PDF/A-3B صحيحًا، وفيها XML كل فاتورة. التفاصيل في [فاتورة للأرشفة](#فاتورة-للأرشفة-pdfa-3-ومعاها-xml-الفاتورة-الإلكترونية-withpdfa3-وattach).
 
 ### 2.11.1
 
@@ -60,8 +61,8 @@
 - **جديد:** إعداد طباعة لكل نوع مستند مع شاشة إعدادات جاهزة، ونداء واحد يطبع أو يعاين أو يحفظ كما يقول الإعداد. التفاصيل في [إعداد الطباعة لكل نوع مستند](#إعداد-الطباعة-لكل-نوع-مستند-printsettings).
 - **جديد:** فاتورة جاهزة (بثلاثة أشكال، أو إيصال على اللفة)، وكشف حساب، وسند. التفاصيل في [مستندات جاهزة](#مستندات-جاهزة-فاتورة-وإيصال-وكشف-حساب-وسند).
 - **جديد:** ملصقات الأصناف وباركود EAN-13، وخطوط الباركود بعدد صحيح من نقاط الطابعة الحرارية. التفاصيل في [EAN-13 وملصقات الأصناف](#ean-13-وملصقات-الأصناف-ean13-وpdflabels).
-- **جديد:** PDF/A-3 وبداخله XML الفاتورة الإلكترونية. التفاصيل في [فاتورة للأرشفة](#فاتورة-للأرشفة-pdfa-3-ومعاها-xml-الفاتورة-الإلكترونية-pdfa3-وattach).
-- **جديد:** شكل للتقارير يختاره المحل مرة واحدة، والمبالغ السالبة بالأحمر، وصورة ختم، والأرقام العربية. التفاصيل في [الشكل](#الشكل-pdfstyle) و[الأرقام العربية](#الأرقام-العربية-arabicindicdigits).
+- **جديد:** PDF/A-3 وبداخله XML الفاتورة الإلكترونية. التفاصيل في [فاتورة للأرشفة](#فاتورة-للأرشفة-pdfa-3-ومعاها-xml-الفاتورة-الإلكترونية-withpdfa3-وattach).
+- **جديد:** شكل للتقارير يختاره المحل مرة واحدة، والمبالغ السالبة بالأحمر، وصورة ختم، والأرقام العربية. التفاصيل في [الشكل](#الشكل-pdfstyle) و[الأرقام العربية](#الأرقام-العربية-witharabicindicdigits).
 - **جديد:** طباعة مدى من الصفحات وعلى الوجهين، ودرج النقدية، وعنوان أو صفحة جديدة لكل مجموعة. التفاصيل في [الطباعة](#الطباعة-pdfprinter).
 - **جديد:** عملات أكثر ومبالغ سالبة في التفقيط، وكود مستند يُقرأ بالماسح، ورموز QR كصور. التفاصيل في [التفقيط](#التفقيط-amountinwords).
 - **تغيير:** نسخ الإيصال على اللفة تخرج مقصوصة كل نسخة وحدها، وتوثيق الواجهة العامة صار بالإنجليزية.
@@ -255,7 +256,7 @@ Voucher.builder(true) /* .title("سند قبض")، .party، .amount، .amountInW
   ```
 
   </div>
-- كل واحد بيرجّع `PdfDocument`، فتقدر تزوّد علامة مائية أو `ReportLook` أو `pdfA3` قبل `toBytes()`. عناوين الأعمدة
+- كل واحد بيرجّع `PdfDocument`، فتقدر تزوّد علامة مائية أو `ReportLook` أو `PdfOptions` قبل `toBytes()`. عناوين الأعمدة
   حسب اللغة وتتغير بـ `headers(...)`.
 
 ### التفقيط (`AmountInWords`)
@@ -315,13 +316,13 @@ AmountInWords.arabic(new BigDecimal("-150"), AmountInWords.Currency.EGP, AmountI
 <div dir="ltr">
 
 ```java
-document.letterheadOnEveryPage(true)                              // الترويسة (والشعار) أعلى كل صفحة
+document.options(o -> o.withLetterheadOnEveryPage(true))          // الترويسة (والشعار) أعلى كل صفحة
         .pageFooter("صادر من نظام نقلات - ت: 0100 000 0000");      // سطر صغير أسفل كل صفحة
 ```
 
 </div>
 
-- `letterheadOnEveryPage(true)`: للكشوف الطويلة؛ والجدول اللي بيكمل على صفحة جديدة رأسه بييجي تحت الترويسة.
+- `withLetterheadOnEveryPage(true)`: للكشوف الطويلة؛ والجدول اللي بيكمل على صفحة جديدة رأسه بييجي تحت الترويسة.
 - `pageFooter(text)`: فوق رقم الصفحة في كل صفحة، حتى لو المستند صفحة واحدة. غير `footer(text)` اللي هو جملة
   ختامية بتترسم مرة واحدة بعد آخر جزء.
 - `signatures(...)`: الخانات بتفضل مع بعض، ومع الملخص اللي قبلها (وأي نص بينهم زي التفقيط): لو ما كفّاهاش
@@ -346,7 +347,7 @@ document.title("كشف حساب عربية")
   طول) ما بيعملش حاجة. والصفحة اللي الفاصل بيفتحها بتفضل بس لو اترسم فيها حاجة، فالفاصل اللي مفيش بعده غير أجزاء
   ما بترسمش (مسافات، نص فاضي زي ملاحظات ما اتكتبتش، فواصل تانية، أو آخر المستند في حلقة بتضيف قسم وفاصل) ما
   بيسيبش صفحة، ولا حتى صفحة فيها التذييل لوحده.
-- الصفحة الجديدة زي أي صفحة بيفتحها المحتوى: الترويسة في أعلاها مع `letterheadOnEveryPage(true)`، وترقيم
+- الصفحة الجديدة زي أي صفحة بيفتحها المحتوى: الترويسة في أعلاها مع `withLetterheadOnEveryPage(true)`، وترقيم
   الصفحات بيكمل («صفحة 2 من 3»).
 - بعد جدول كمل على كذا صفحة، الفاصل بييجي بعد آخر صف فيه والإجمالي، ورأس الجدول ما بيتكررش في الصفحة الجديدة:
   الجدول خلص. عشان كل مجموعة صفوف تبدأ في صفحة، اعمل جدول لكل مجموعة وبينهم فاصل.
@@ -499,7 +500,7 @@ receipt.qrCode(qr, 45, Align.CENTER);    // رمز المرحلة الثانية
   بالنسبة للقارئ. على 45 مم المربع 0.45 لـ 0.5 مم (حوالي 4 نقط)، والرمز بمنطقته الفاضية (حوالي 49 مم) لسه بيكفي
   في لفة 58 مم (السطر 52 مم) وفي لفة 80 مم.
 
-### فاتورة للأرشفة: PDF/A-3 ومعاها XML الفاتورة الإلكترونية (`pdfA3` و`attach`)
+### فاتورة للأرشفة: PDF/A-3 ومعاها XML الفاتورة الإلكترونية (`withPdfA3` و`attach`)
 
 رمز QR على الصفحة للي العميل بيمسحه؛ والملف اللي بيتحفظ سنين لازم يشيل XML الفاتورة الإلكترونية الموقّع كمان
 (v2.11.0):
@@ -510,12 +511,12 @@ receipt.qrCode(qr, 45, Align.CENTER);    // رمز المرحلة الثانية
 PdfDocument invoice = PdfDocument.rtl(Paper.A4)
         /* ... الفاتورة ... */
         .attach("invoice.xml", signedXml, "application/xml")   // العلاقة Data من غير ما تتحدد
-        .pdfA3(true);                                            // PDF/A-3B
+        .options(o -> o.withPdfA3(true));                        // PDF/A-3B
 ```
 
 </div>
 
-- `pdfA3(true)` بيكتب PDF/A-3B، صيغة الأرشفة: ملف ألوان sRGB وبيانات XMP مطابقة لعنوان المستند وتواريخه. الخطوط
+- `withPdfA3(true)` بيكتب PDF/A-3B، صيغة الأرشفة: ملف ألوان sRGB وبيانات XMP مطابقة لعنوان المستند وتواريخه. الخطوط
   مضمّنة أصلًا. وناتج المكتبة بيعدّي veraPDF، المدقق المرجعي، بالنص العربي والجداول ورموز QR والباركود والأختام
   الشفافة والعلامة المائية.
 - `attach(name, bytes, mimeType)` بيحط ملف جوّه الـ PDF: القارئ بيعرضه في قائمة المرفقات، ومع PDF/A-3 بيبقى مرتبط
@@ -523,7 +524,7 @@ PdfDocument invoice = PdfDocument.rtl(Paper.A4)
   و`SUPPLEMENT` و`UNSPECIFIED`).
 - `PdfBatch` من فواتير PDF/A-3 (فواتير اليوم في ملف واحد) بيطلع هو كمان PDF/A-3B، وXML كل فاتورة مرتبط بالملف.
   ولو مستندين فيهم مرفق بنفس الاسم، الاتنين بيفضلوا: التاني بياخد رقم مستنده (`invoice-2.xml`). ومستندات الدفعة
-  لازم تبقى كلها `pdfA3` أو ولا واحد.
+  لازم تبقى كلها PDF/A-3 أو ولا واحد.
 
 ### باركود (Code 128)
 
@@ -553,7 +554,7 @@ document.barcode(waybillNumber, 15, Align.START);     // 15 مم، عند بدا
 <div dir="ltr">
 
 ```java
-PdfDocument receipt = PdfDocument.rtl(Paper.ROLL_80).printerDpi(203);   // أو 300، 600...
+PdfDocument receipt = PdfDocument.rtl(Paper.ROLL_80).options(o -> o.withPrinterDpi(203));   // أو 300، 600...
 ```
 
 </div>
@@ -561,7 +562,7 @@ PdfDocument receipt = PdfDocument.rtl(Paper.ROLL_80).printerDpi(203);   // أو 
 - أضيق خط بيبقى أقرب عدد نقط لـ 0.33 مم (3 على 203، و 4 على 300)، ومربع QR أقرب عدد للمقاس المطلوب. لو الرمز ما
   كفّاش بيقل نقطة نقطة، لحد نقطتين ومش أقل من 0.25 مم للخطوط؛ وبعد كده بيفشل بـ `ReportException` بدل ما يصغر
   لكسور.
-- من غيرها، أو بـ `printerDpi(0)`، ما فيش حاجة بتتغير.
+- من غيرها، أو بـ `withPrinterDpi(0)`، ما فيش حاجة بتتغير.
 
 ### EAN-13 وملصقات الأصناف (`ean13` و`PdfLabels`)
 
@@ -577,7 +578,7 @@ document.ean13("4006381333931", 15, Align.START); // 13 رقم: خانة الت�
 </div>
 
 - خطوط 0.33 مم (الحجم الأساسي)، والخطوط الحارسة أطول، والأرقام تحتها، وأول رقم في المنطقة الفاضية على الشمال.
-  بتضيق لحد 0.264 مم (80%، أقل ما المواصفة بتسمح بيه) عشان تكفي، وبعدها `ReportException`. ومع `printerDpi` كل خط
+  بتضيق لحد 0.264 مم (80%، أقل ما المواصفة بتسمح بيه) عشان تكفي، وبعدها `ReportException`. ومع `withPrinterDpi` كل خط
   عدد صحيح من نقط الطابعة، لحد نقطتين و 0.25 مم (v2.11.1): الـ 0.264 مم مش عدد صحيح من النقط على 203، والنقطتين هو
   اللي طابعات الملصقات بتطبعه، فالـ EAN-13 بيكفّي ملصق 40 مم.
 - رقم 13 خانة تحققه غلط بيترفض: رقم اتكتب غلط بيطبع كود منتج تاني.
@@ -681,14 +682,14 @@ document.image(Path.of("signature.png"), 40, Align.START);
 - الصورة (PNG أو JPEG؛ شفافية PNG بتفضل، فالختم ما بيغطيش اللي تحته) ما بتتقسمش: بتتنقل كلها للصفحة الجاية، وبتصغر
   بنفس شكلها لو أعرض من السطر أو أطول من صفحة.
 
-### الأرقام العربية (`arabicIndicDigits`)
+### الأرقام العربية (`withArabicIndicDigits`)
 
 للمستندات الرسمية اللي بتكتب الأرقام `١٢٣` (v2.11.0):
 
 <div dir="ltr">
 
 ```java
-PdfDocument.rtl(Paper.A4).arabicIndicDigits(true)        // التقرير العام: PdfReportProvider.ARABIC_INDIC_DIGITS
+PdfDocument.rtl(Paper.A4).options(o -> o.withArabicIndicDigits(true))   // التقرير العام: PdfReportProvider.ARABIC_INDIC_DIGITS
 ```
 
 </div>
@@ -697,6 +698,47 @@ PdfDocument.rtl(Paper.A4).arabicIndicDigits(true)        // التقرير ال�
   سطره (الأرقام العربية بتتقري من الشمال لليمين زي اللاتينية)، وعلامة السالب والفاصلة والنقطة زي ما اتكتبوا.
 - اللي الماسح بيقراه بيفضل لاتيني: محتوى رمز QR والباركود، والكود المكتوب تحت الباركود، وأرقام EAN-13.
 
+### الخيارات (`PdfOptions`)
+
+`PdfDocument` فيه اللي المستند بيقوله؛ و`PdfOptions` فيه هيتكتب إزاي (3.0.0). مجموعة خيارات واحدة تنفع لكل
+مستندات البرنامج، والمستند يقدر يغيّر خيار ويسيب الباقي زي ما هو:
+
+<div dir="ltr">
+
+```java
+PdfOptions shop = PdfOptions.DEFAULT
+        .withPrinterDpi(203)                    // نقط طابعة صحيحة للباركود ورموز QR
+        .withArabicIndicDigits(true);           // ١٢٣ بدل 123
+
+PdfDocument receipt = PdfDocument.rtl(Paper.ROLL_80).options(shop).title("إيصال");
+PdfDocument statement = PdfDocument.rtl(Paper.A4).options(shop.withCompactRows(true)).title("كشف حساب");
+statement.options(o -> o.withLetterheadOnEveryPage(true));   // خيار زيادة؛ والباقي زي ما هو
+```
+
+</div>
+
+| الخيار | بيعمل إيه |
+|---|---|
+| `withStyle(PdfStyle)` | شكل الصفحة؛ من غيره شكل الورقة ([الشكل](#الشكل-pdfstyle)) |
+| `withTextScale(factor)` | كل النص أكبر أو أصغر، من 0.7 لـ 1.6 |
+| `withCompactRows(true)` | صفوف جداول مضغوطة، حوالي خُمس زيادة في الصفحة |
+| `withTotalsFontSize(points)` | صفوف الإجمالي بحجم خاص بيها |
+| `withPageNumbers(PageNumbers)` و`withPageNumberStyle(...)` | إمتى الصفحات تترقم، و«صفحة 1 من 3» أو «1 / 3» |
+| `withLetterheadOnEveryPage(true)` | الترويسة أعلى كل صفحة ([في كل صفحة](#في-كل-صفحة)) |
+| `withPrePrinted(topMm)` و`withPlainPaper()` | ورق الترويسة مطبوعة عليه من الأول |
+| `withLetterheadShown` و`withTitleShown` و`withSubtitleShown` | يشيل جزء حتى لو المستند فيه |
+| `withPrintedOn(time)` و`withPrintedBy(user)` | «طُبع في ... بواسطة ...» تحت العنوان |
+| `withFont(PdfFont)` و`withFailOnMissingGlyphs(false)` | خط المستند الخاص، و`?` للحرف الناقص ([الخط](#الخط)) |
+| `withArabicIndicDigits(true)` | الأرقام `١٢٣` ([الأرقام العربية](#الأرقام-العربية-witharabicindicdigits)) |
+| `withPrinterDpi(203)` | نقط طابعة صحيحة ([باركود](#باركود-code-128)) |
+| `withPdfA3(true)` | PDF/A-3B، صيغة الأرشفة ([فاتورة للأرشفة](#فاتورة-للأرشفة-pdfa-3-ومعاها-xml-الفاتورة-الإلكترونية-withpdfa3-وattach)) |
+
+- `options(PdfOptions)` بيحط خيارات المستند مكان اللي كانت؛ و`options(o -> ...)` بيغيّر شوية ويسيب الباقي.
+  و`options()` بيقراها.
+- `ReportLook.applyTo` بيحط خيارات شكل المحل (الشكل، وحجم النص، وترقيم الصفحات...) ويسيب الباقي، زي دقة الطابعة
+  أو PDF/A-3.
+- `PdfOptions` ما بيتغيرش بعد ما يتعمل، وأي خيار جديد في المكتبة بيبقى دالة فيه، مش في `PdfDocument`.
+
 ### الشكل (`PdfStyle`)
 
 من غير تحديد، الشكل بيتاخد حسب الورقة (`PdfStyle.forPaper`): خط وهوامش أصغر على A5. للتعديل:
@@ -704,13 +746,13 @@ PdfDocument.rtl(Paper.A4).arabicIndicDigits(true)        // التقرير ال�
 <div dir="ltr">
 
 ```java
-document.style(PdfStyle.forPaper(Paper.A4)
+document.options(o -> o.withStyle(PdfStyle.forPaper(Paper.A4)
         .withHeaderColors(0x2C3E50, 0xFFFFFF)   // رأس جدول غامق بخط أبيض
         .withStripes(true)                      // تلوين الصفوف المتبادلة
-        .withMargin(28f));
+        .withMargin(28f)));
 
-document.style(PdfStyle.forPaper(Paper.A5).inkSaver());   // بلا أي تعبئة: خطوط بدل الخلفيات
-document.style(PdfStyle.forPaper(Paper.A4).withColorSet(ColorSet.NAVY));   // مجموعة ألوان جاهزة (v2.11.0)
+document.options(o -> o.withStyle(PdfStyle.forPaper(Paper.A5).inkSaver()));   // بلا أي تعبئة: خطوط بدل الخلفيات
+document.options(o -> o.withStyle(PdfStyle.forPaper(Paper.A4).withColorSet(ColorSet.NAVY)));   // مجموعة ألوان جاهزة (v2.11.0)
 ```
 
 </div>
@@ -753,9 +795,10 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // معا�
 
   </div>
 - `decode` بيقرا بتسامح: قيمة كتبتها نسخة تانية ما توقفش الطباعة، والجزء اللي ما يتقريش بياخد الافتراضي.
-- كل جزء خيار في المستند كمان: `PdfStyle.withColorSet`، و`PdfDocument.pageNumberStyle`، و`printedOn(time)`
-  و`printedBy(user)`، و`prePrinted(topMm)` (من غير ترويسة ولا شعار، والمسافة في كل صفحة) أو `plainPaper()`،
-  و`totalsFontSize(points)` و`textScale(factor)`. و`PdfStyle` مكوّناته زي ما هي، زي ما RELEASING.md بيطلب.
+- كل جزء خيار لمستند واحد كمان ([`PdfOptions`](#الخيارات-pdfoptions)): `PdfStyle.withColorSet`،
+  و`withPageNumberStyle`، و`withPrintedOn(time)` و`withPrintedBy(user)`، و`withPrePrinted(topMm)` (من غير ترويسة ولا
+  شعار، والمسافة في كل صفحة) أو `withPlainPaper()`، و`withTotalsFontSize(points)` و`withTextScale(factor)`.
+  و`PdfStyle` مكوّناته زي ما هي، زي ما RELEASING.md بيطلب.
 - `withBaseColor(0xRRGGBB)` بياخد لون واحد للبرنامج نفسه، زي لون العلامة من منتقي ألوان، بدل مجموعة جاهزة: رأس
   الجدول بيتملي بيه، والإجمالي والصفوف المظللة درجات فاتحة منه، والنص والخطوط بياخدوه بعد ما يغمق لحد ما يتقري.
   فأي لون بيدّي صفحة تتقري، حتى الأصفر الفاتح. بيتحفظ `colors=#0a4a3b`؛ و`PdfStyle.withBaseColor` نفس الشيء
@@ -764,10 +807,10 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // معا�
   `withReportParts(letterhead, title, subtitle)` بيشيل الجزء حتى لو البرنامج ضافه، و`withClosingLine(shown,
   "شكرا لتعاملكم")` بيقفل سطر الختام أو بيحط جملة المحل مكان جملة البرنامج. الفواتير والإيصالات والسندات
   بتفضل على `applyTo`، فعنوانها وترويستها ما بيتخفوش. و`look.sampleReport(paper, rtl, user)` معاينة حية للاختيارات
-  دي، زي `sample` للفاتورة. ولمستند واحد: `showLetterhead(false)` و`showTitle(false)`
-  و`showSubtitle(false)`.
+  دي، زي `sample` للفاتورة. ولمستند واحد: `withLetterheadShown(false)` و`withTitleShown(false)`
+  و`withSubtitleShown(false)` في خياراته.
 - `withCompactRows(true)` بيضغط صفوف الجداول (مسافة أقل بين السطور وحوالين النص) من غير ما يغيّر الخط: قائمة
-  300 صف بتاخد 7 صفحات A4 بدل 9. للكشوف وقوائم الأصناف الطويلة؛ و`PdfDocument.compactRows(true)` لمستند واحد.
+  300 صف بتاخد 7 صفحات A4 بدل 9. للكشوف وقوائم الأصناف الطويلة؛ و`document.options(o -> o.withCompactRows(true))` لمستند واحد.
 - `withTextScale` نسبة واحدة لكل النص في كل ورقة، صفحة أو لفة، وفي المستندات الجاهزة (الفاتورة والإيصال والكشف
   والسند): المحل بيطلب «أكبر» أو «أصغر»، مش ست أحجام. بتضرب أحجام شكل المستند، وما بتنزلش عن 6 نقط؛ وحجم
   الإجمالي بالنقطة وما بيتضربش. والشكل المحفوظ قبل كده مفيهوش نسبة وبيتطبع زي ما كان.
@@ -1004,14 +1047,15 @@ preview.print(settings, "sale-receipt", p -> p.withMode(OutputMode.PREVIEW), own
 1. الخاصية `smart.report.pdf.font` (واختياريًا `smart.report.pdf.font.bold`) — مسار ملف `.ttf`.
 2. مورد على الـ classpath اسمه `fonts/report-font.ttf` (و`fonts/report-font-bold.ttf`).
 
-**خط لمستند واحد.** `font(PdfFont)` بيدي مستندًا واحدًا خطه الخاص، وكل مستند تاني بيفضل على خط البرنامج:
+**خط لمستند واحد.** `PdfOptions.withFont(PdfFont)` بيدي مستندًا واحدًا خطه الخاص، وكل مستند تاني بيفضل على خط
+البرنامج:
 
 ```java
 // اعمله مرة واستخدمه على طول: الملفات بتتقرا وتتفحص هنا.
 PdfFont amiri = PdfFont.of(Path.of("fonts/Amiri-Regular.ttf"), Path.of("fonts/Amiri-Bold.ttf"));
 
 PdfDocument.rtl(Paper.A4)
-        .font(amiri)
+        .options(o -> o.withFont(amiri))
         .title("فاتورة ضريبية")
         // ...
         .save(Path.of("invoice.pdf"));
@@ -1047,14 +1091,15 @@ try {
 
 - ده في كل مستند: المستندات الجاهزة (`Invoice` و`AccountStatement`...) والتقرير العام و`PdfLabels`. وفي `PdfBatch`
   بيبقى سبب الخطأ، والخطأ نفسه بيسمّي المستند.
-- **عشان يتطبع `?`**، لما حرف غلط أحسن من مفيش مستند: `.failOnMissingGlyphs(false)` على الـ `PdfDocument` (واللي راجع
-  من مستند جاهز كمان: `invoice.toPdf(paper, layout).failOnMissingGlyphs(false)`) أو على الـ `PdfLabels`، و
-  `.parameter(PdfReportProvider.FAIL_ON_MISSING_GLYPHS, false)` في التقرير العام.
+- **عشان يتطبع `?`**، لما حرف غلط أحسن من مفيش مستند: `withFailOnMissingGlyphs(false)` في خيارات الـ `PdfDocument`
+  (واللي راجع من مستند جاهز كمان: `invoice.toPdf(paper, layout).options(o -> o.withFailOnMissingGlyphs(false))`)،
+  و`.failOnMissingGlyphs(false)` على الـ `PdfLabels`، و`.parameter(PdfReportProvider.FAIL_ON_MISSING_GLYPHS, false)`
+  في التقرير العام.
 - **اللي بيقف مع الخط اللي جاي مع المكتبة**: الإيموجي، و`✔ ✓ ☎ ★`، و`①`، و`℃`، ورموز `₺ ₹ ₽ ₸`، والصيني وأي كتابة مش
   في Liberation Sans. أما حروف العربي كلها، وحروف اللاتيني واليوناني والسيريلي والعبري المستعملة النهارده،
   و`€ £ ﷼ ₿ ™ № × …`، والرموز اللي فوق، فبتترسم.
 - **النتيجة بتفرق من جهاز لجهاز** بس في الحرف اللي مش في خط المستند ولا في Liberation Sans: بيعدّي على الجهاز اللي فيه
-  خط نظام بيرسمه، فممكن يطبع على ويندوز ويقف على سيرفر فاضي. اختار خط فيه الحرف (`PdfDocument.font`)، أو امنعه وقت
+  خط نظام بيرسمه، فممكن يطبع على ويندوز ويقف على سيرفر فاضي. اختار خط فيه الحرف (`PdfOptions.withFont`)، أو امنعه وقت
   إدخال البيانات.
 
 > العربي بيتظبط تلقائيًا قبل الرسم: الحروف بتتوصّل ببعضها وبتترتب من اليمين لليسار، مع دمج لام-ألف،
@@ -1377,6 +1422,26 @@ report parameters (`$P{...}`). القوالب المصرَّفة بتتخزّن 
   `failOnMissingGlyphs(true)`: بقى هو الافتراضي.
 - المسافة اللي ولا خط يعرفها (U+2028 و U+3000...) والـ tab أو السطر الجديد في اسم صنف الملصق كانوا بيتطبعوا `?`؛ دلوقتي
   مسافة، و U+2028 في مستند سطر جديد. والإيموجي في نص عربي كان بيتطبع `??`؛ دلوقتي حرف واحد.
+- **طريقة كتابة المستند انتقلت لـ [`PdfOptions`](#الخيارات-pdfoptions)**، والدوال اللي في الجدول اتشالت من
+  `PdfDocument`؛ والـ compiler بيسمّي كل نداء. كل واحدة بقت الدالة اللي بنفس الاسم وقبلها `with`، جوّه
+  `options(o -> ...)`: `document.printerDpi(203).compactRows(true)` بقت
+  `document.options(o -> o.withPrinterDpi(203).withCompactRows(true))`. والبرنامج اللي بيحط نفس الخيارات على كل
+  مستند يقدر يحطها في `PdfOptions` واحد ويديه لـ `options(...)`.
+
+  <div dir="ltr">
+
+  | 2.x, on `PdfDocument` | 3.0.0, on `PdfOptions` |
+  |---|---|
+  | `style`, `font`, `failOnMissingGlyphs`, `textScale`, `compactRows`, `totalsFontSize` | `withStyle`, `withFont`, `withFailOnMissingGlyphs`, `withTextScale`, `withCompactRows`, `withTotalsFontSize` |
+  | `pageNumbers`, `pageNumberStyle`, `letterheadOnEveryPage` | `withPageNumbers`, `withPageNumberStyle`, `withLetterheadOnEveryPage` |
+  | `prePrinted`, `plainPaper`, `printedOn`, `printedBy` | `withPrePrinted`, `withPlainPaper`, `withPrintedOn`, `withPrintedBy` |
+  | `showLetterhead`, `showTitle`, `showSubtitle` | `withLetterheadShown`, `withTitleShown`, `withSubtitleShown` |
+  | `arabicIndicDigits`, `printerDpi`, `pdfA3` | `withArabicIndicDigits`, `withPrinterDpi`, `withPdfA3` |
+
+  </div>
+
+  و`ReportLook.applyTo` والمستندات الجاهزة و`PdfLabels` و`PdfBatch` و`PdfPrinter` و`PdfPreview` بيتنادوا زي الأول.
+  فرق واحد: `withStyle(null)` بيرجّع شكل الورقة، و`style(null)` كان بيرمي خطأ.
 
 ## الترقية من 1.0
 

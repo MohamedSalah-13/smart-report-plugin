@@ -17,10 +17,11 @@ A Java library for reports and printing, added to any project as a dependency:
 
 ### 3.0.0
 
-Two changes can stop a program written for 2.x: read [Upgrading from 2.x](#upgrading-from-2x) before upgrading.
+Three changes can stop a program written for 2.x: read [Upgrading from 2.x](#upgrading-from-2x) before upgrading.
 
 - **Changed:** `smart-report-jasper` brings JasperReports 7.1.1, which fixes two known vulnerabilities of version 6: a forged `.jasper` could run code of its own. It does not read templates of version 6, and a report whose template is not converted fails with a message that names it. Convert them first, as in [Moving templates to JasperReports 7](#moving-templates-to-jasperreports-7), and stay on 2.12.x until then. The other modules are not affected.
-- **Changed:** a character that is in no font stops the PDF instead of printing `?`. The error names the character and the text it is in, and the preview window shows them. `failOnMissingGlyphs(false)` prints `?` as before. See [Font](#font).
+- **Changed:** a character that is in no font stops the PDF instead of printing `?`. The error names the character and the text it is in, and the preview window shows them. `withFailOnMissingGlyphs(false)` prints `?` as before. See [Font](#font).
+- **Changed:** how a document is written (the printer resolution, PDF/A-3, the font, Arabic-Indic digits, the page numbers, the text size...) moved from `PdfDocument` to `PdfOptions`, which one program can set once for all its documents: `document.options(o -> o.withPrinterDpi(203))`. `PdfDocument` keeps the content. See [Options (`PdfOptions`)](#options-pdfoptions).
 - **Fixed:** a space no font knows, and a tab or a line break in a label's item name, no longer print `?`; an emoji in Arabic text no longer prints `??`.
 
 ### 2.12.3
@@ -47,7 +48,7 @@ Two changes can stop a program written for 2.x: read [Upgrading from 2.x](#upgra
 
 ### 2.11.2
 
-- **Fixed:** a `PdfBatch` of PDF/A-3 invoices is a valid PDF/A-3B file, with every invoice's XML in it. See [An archivable invoice](#an-archivable-invoice-pdfa-3-with-the-e-invoice-xml-pdfa3-attach).
+- **Fixed:** a `PdfBatch` of PDF/A-3 invoices is a valid PDF/A-3B file, with every invoice's XML in it. See [An archivable invoice](#an-archivable-invoice-pdfa-3-with-the-e-invoice-xml-withpdfa3-attach).
 
 ### 2.11.1
 
@@ -58,8 +59,8 @@ Two changes can stop a program written for 2.x: read [Upgrading from 2.x](#upgra
 - **New:** print settings per kind of document, with a ready settings pane, and one call that prints, previews or saves as they say. See [Print settings per kind of document](#print-settings-per-kind-of-document-printsettings).
 - **New:** ready-made invoice (three layouts, or a receipt on a roll), account statement and voucher. See [Ready-made documents](#ready-made-documents-invoice-receipt-statement-voucher).
 - **New:** item labels and EAN-13 barcodes, and barcodes in whole printer dots for thermal printers. See [EAN-13 and item labels](#ean-13-and-item-labels-ean13-pdflabels).
-- **New:** PDF/A-3 with the e-invoice XML inside the file. See [An archivable invoice](#an-archivable-invoice-pdfa-3-with-the-e-invoice-xml-pdfa3-attach).
-- **New:** a report look a shop sets once, negative amounts in red, a stamp image, and Arabic-Indic digits. See [Style](#style-pdfstyle) and [Arabic-Indic digits](#arabic-indic-digits-arabicindicdigits).
+- **New:** PDF/A-3 with the e-invoice XML inside the file. See [An archivable invoice](#an-archivable-invoice-pdfa-3-with-the-e-invoice-xml-withpdfa3-attach).
+- **New:** a report look a shop sets once, negative amounts in red, a stamp image, and Arabic-Indic digits. See [Style](#style-pdfstyle) and [Arabic-Indic digits](#arabic-indic-digits-witharabicindicdigits).
 - **New:** page ranges and two-sided printing, the cash drawer, and a header or a new page per group. See [Printing](#printing-pdfprinter).
 - **New:** more currencies and negative amounts in `AmountInWords`, a scannable document code, and QR codes as images. See [Amount in words](#amount-in-words-amountinwords).
 - **Changed:** copies on a thermal roll come out cut apart, and the public API is documented in English.
@@ -242,7 +243,7 @@ Voucher.builder(true) /* .title("سند قبض"), .party, .amount, .amountInWord
           .result("صافي الربح", "106,000.00", "84,500.00")
           .build().toPdf(Paper.A4);
   ```
-- Each returns a `PdfDocument`, so a watermark, a `ReportLook` or `pdfA3` can still be added before `toBytes()`.
+- Each returns a `PdfDocument`, so a watermark, a `ReportLook` or `PdfOptions` can still be added before `toBytes()`.
   Column headings follow the language and can be changed (`headers(...)`).
 
 ### Amount in words (`AmountInWords`)
@@ -295,11 +296,11 @@ AmountInWords.english(new BigDecimal("-150"), AmountInWords.EnglishCurrency.EGP,
 ### On every page
 
 ```java
-document.letterheadOnEveryPage(true)                              // the letterhead (and logo) on top of every page
+document.options(o -> o.withLetterheadOnEveryPage(true))          // the letterhead (and logo) on top of every page
         .pageFooter("صادر من نظام نقلات - ت: 0100 000 0000");      // a small line at the bottom of every page
 ```
 
-- `letterheadOnEveryPage(true)`: for long statements; a table that continues on a new page has its header under the letterhead.
+- `withLetterheadOnEveryPage(true)`: for long statements; a table that continues on a new page has its header under the letterhead.
 - `pageFooter(text)`: above the page number on every page, including a single page. `footer(text)` is different:
   a closing sentence drawn once after the last part.
 - `signatures(...)`: the boxes stay together, and stay with the summary before them (and any text between, such as
@@ -322,7 +323,7 @@ document.title("كشف حساب عربية")
   blank, other breaks, or the end of the document in a loop that adds a section and a break) leaves no page, not
   even one for the footer alone.
 - The new page is like any page the content opens: the letterhead is on top of it with
-  `letterheadOnEveryPage(true)`, and the page numbers carry on ("Page 2 of 3").
+  `withLetterheadOnEveryPage(true)`, and the page numbers carry on ("Page 2 of 3").
 - After a table that ran over several pages, the break comes after its last row and totals, and the table header
   is not repeated on the new page: the table has ended. To start each group of rows on its own page, make a table
   per group with a break between them.
@@ -456,7 +457,7 @@ receipt.qrCode(qr, 45, Align.CENTER);    // a phase 2 code is denser: give it 45
   for a scanner. At 45 mm a module is 0.45 to 0.5 mm (about 4 dots), and the code with its quiet zone (about 49 mm)
   still fits the 58 mm roll (52 mm of line) as well as the 80 mm one.
 
-### An archivable invoice: PDF/A-3 with the e-invoice XML (`pdfA3`, `attach`)
+### An archivable invoice: PDF/A-3 with the e-invoice XML (`withPdfA3`, `attach`)
 
 The QR on the page covers what the customer scans; the file kept for years should carry the signed XML of the
 e-invoice too (v2.11.0):
@@ -465,10 +466,10 @@ e-invoice too (v2.11.0):
 PdfDocument invoice = PdfDocument.rtl(Paper.A4)
         /* ... the invoice ... */
         .attach("invoice.xml", signedXml, "application/xml")   // relationship Data by default
-        .pdfA3(true);                                            // PDF/A-3B
+        .options(o -> o.withPdfA3(true));                        // PDF/A-3B
 ```
 
-- `pdfA3(true)` writes PDF/A-3B, the archive format: an sRGB output intent and XMP metadata matching the document's
+- `withPdfA3(true)` writes PDF/A-3B, the archive format: an sRGB output intent and XMP metadata matching the document's
   title and dates. The fonts are embedded already. Output from the library passes veraPDF, the reference validator,
   with Arabic text, tables, QR codes, barcodes, transparent stamps and the watermark.
 - `attach(name, bytes, mimeType)` embeds a file. The reader shows it in its attachments list, and with PDF/A-3 it is
@@ -476,7 +477,7 @@ PdfDocument invoice = PdfDocument.rtl(Paper.A4)
   (`SOURCE`, `DATA`, `ALTERNATIVE`, `SUPPLEMENT`, `UNSPECIFIED`).
 - A `PdfBatch` of PDF/A-3 invoices (the day's invoices in one file) is itself PDF/A-3B, with every document's XML
   associated with it. Two documents that attach the same name keep both files: the later one gets its document
-  number (`invoice-2.xml`). The documents in a batch must be all `pdfA3` or none.
+  number (`invoice-2.xml`). The documents in a batch must be all PDF/A-3 or none.
 
 ### Barcode (Code 128)
 
@@ -501,13 +502,13 @@ and others 3, and uneven bars are a known cause of labels that do not scan. Tell
 resolution and every bar and QR module becomes a whole number of dots, placed on the printer's dot grid:
 
 ```java
-PdfDocument receipt = PdfDocument.rtl(Paper.ROLL_80).printerDpi(203);   // or 300, 600...
+PdfDocument receipt = PdfDocument.rtl(Paper.ROLL_80).options(o -> o.withPrinterDpi(203));   // or 300, 600...
 ```
 
 - The narrowest bar becomes the whole number of dots nearest to 0.33 mm (3 at 203 dpi, 4 at 300), and a QR module
   the nearest to the size asked for. If the symbol does not fit, it loses one dot at a time, down to 2 dots and no
   less than 0.25 mm for bars; below that it fails with a `ReportException` instead of shrinking to fractions.
-- Without it, or with `printerDpi(0)`, nothing changes.
+- Without it, or with `withPrinterDpi(0)`, nothing changes.
 
 ### EAN-13 and item labels (`ean13`, `PdfLabels`)
 
@@ -520,7 +521,7 @@ document.ean13("4006381333931", 15, Align.START); // 13 digits: the check digit 
 
 - 0.33 mm bars (the standard size) with the longer guard bars and the digits under them, the first digit in the
   left quiet zone. It narrows down to 0.264 mm (80%, the smallest the standard allows) to fit, then fails with a
-  `ReportException`. With `printerDpi` every bar is a whole number of printer dots, down to two dots and 0.25 mm
+  `ReportException`. With `withPrinterDpi` every bar is a whole number of printer dots, down to two dots and 0.25 mm
   (v2.11.1): 0.264 mm is not a whole number of dots at 203 dpi, and two dots is what label printers print, so an
   EAN-13 fits a 40 mm label.
 - A 13-digit number with a wrong check digit is rejected: a mistyped number would print another product's code.
@@ -611,12 +612,12 @@ document.image(Path.of("signature.png"), 40, Align.START);
 - An image (PNG or JPEG; PNG transparency is kept, so a stamp does not hide what is under it) never splits: it
   moves whole to the next page, and shrinks, keeping its shape, when it is wider than the line or taller than a page.
 
-### Arabic-Indic digits (`arabicIndicDigits`)
+### Arabic-Indic digits (`withArabicIndicDigits`)
 
 For official documents that write numbers as `١٢٣` (v2.11.0):
 
 ```java
-PdfDocument.rtl(Paper.A4).arabicIndicDigits(true)        // the generic report: PdfReportProvider.ARABIC_INDIC_DIGITS
+PdfDocument.rtl(Paper.A4).options(o -> o.withArabicIndicDigits(true))   // the generic report: PdfReportProvider.ARABIC_INDIC_DIGITS
 ```
 
 - Every number the document draws changes: text, tables, fields, the summary, the letterhead and the page numbers.
@@ -625,18 +626,55 @@ PdfDocument.rtl(Paper.A4).arabicIndicDigits(true)        // the generic report: 
 - What a scanner reads stays Latin: the content of a QR code and a barcode, the code written under a barcode, and
   the digits of an EAN-13.
 
+### Options (`PdfOptions`)
+
+`PdfDocument` holds what the document says; `PdfOptions` holds how it is written (3.0.0). One set of options can
+serve every document of a program, and a document can change one option and keep the others:
+
+```java
+PdfOptions shop = PdfOptions.DEFAULT
+        .withPrinterDpi(203)                    // whole printer dots for barcodes and QR codes
+        .withArabicIndicDigits(true);           // ١٢٣ instead of 123
+
+PdfDocument receipt = PdfDocument.rtl(Paper.ROLL_80).options(shop).title("إيصال");
+PdfDocument statement = PdfDocument.rtl(Paper.A4).options(shop.withCompactRows(true)).title("كشف حساب");
+statement.options(o -> o.withLetterheadOnEveryPage(true));   // one more option; the others stay
+```
+
+| Option | What it does |
+|---|---|
+| `withStyle(PdfStyle)` | the page style; without it, the style of the paper ([Style](#style-pdfstyle)) |
+| `withTextScale(factor)` | all the text larger or smaller, 0.7 to 1.6 |
+| `withCompactRows(true)` | tighter table rows, about a fifth more on a page |
+| `withTotalsFontSize(points)` | the totals rows in their own size |
+| `withPageNumbers(PageNumbers)`, `withPageNumberStyle(...)` | when the pages are numbered, and "Page 1 of 3" or "1 / 3" |
+| `withLetterheadOnEveryPage(true)` | the letterhead on top of every page ([On every page](#on-every-page)) |
+| `withPrePrinted(topMm)`, `withPlainPaper()` | paper with the letterhead already printed on it |
+| `withLetterheadShown`, `withTitleShown`, `withSubtitleShown` | leave a part out although the document has it |
+| `withPrintedOn(time)`, `withPrintedBy(user)` | "Printed on ... by ..." under the title |
+| `withFont(PdfFont)`, `withFailOnMissingGlyphs(false)` | the document's own font, and `?` for a missing character ([Font](#font)) |
+| `withArabicIndicDigits(true)` | numbers as `١٢٣` ([Arabic-Indic digits](#arabic-indic-digits-witharabicindicdigits)) |
+| `withPrinterDpi(203)` | whole printer dots ([Barcode](#barcode-code-128)) |
+| `withPdfA3(true)` | PDF/A-3B, the archive format ([PDF/A-3](#an-archivable-invoice-pdfa-3-with-the-e-invoice-xml-withpdfa3-attach)) |
+
+- `options(PdfOptions)` replaces the document's options; `options(o -> ...)` changes some and keeps the rest.
+  `options()` reads them.
+- `ReportLook.applyTo` sets the options of the shop's look (the style, the text size, the page numbers...) and
+  keeps the others, such as the printer resolution or PDF/A-3.
+- `PdfOptions` is immutable, and a new option of the library is a method there, not on `PdfDocument`.
+
 ### Style (`PdfStyle`)
 
 With nothing set, the style follows the paper (`PdfStyle.forPaper`): a smaller font and margins on A5. To change it:
 
 ```java
-document.style(PdfStyle.forPaper(Paper.A4)
+document.options(o -> o.withStyle(PdfStyle.forPaper(Paper.A4)
         .withHeaderColors(0x2C3E50, 0xFFFFFF)   // a dark table header with white text
         .withStripes(true)                      // alternate rows shaded
-        .withMargin(28f));
+        .withMargin(28f)));
 
-document.style(PdfStyle.forPaper(Paper.A5).inkSaver());   // no fills at all: rules instead of backgrounds
-document.style(PdfStyle.forPaper(Paper.A4).withColorSet(ColorSet.NAVY));   // a finished colour set (v2.11.0)
+document.options(o -> o.withStyle(PdfStyle.forPaper(Paper.A5).inkSaver()));   // no fills at all: rules instead of backgrounds
+document.options(o -> o.withStyle(PdfStyle.forPaper(Paper.A4).withColorSet(ColorSet.NAVY)));   // a finished colour set (v2.11.0)
 ```
 
 **The look a shop sets once** (v2.11.0). `ReportLook` holds what a "report appearance" settings screen offers,
@@ -671,10 +709,10 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // a live 
   ```
 - `decode` reads tolerantly: a value written by another version never stops a print, and a part that cannot be
   read takes the default.
-- Each part is a document option of its own too: `PdfStyle.withColorSet`, `PdfDocument.pageNumberStyle`,
-  `printedOn(time)` and `printedBy(user)`, `prePrinted(topMm)` (no letterhead or logo, and the space on every page)
-  or `plainPaper()`, `totalsFontSize(points)` and `textScale(factor)`. `PdfStyle` keeps its components, as
-  RELEASING.md asks.
+- Each part is an option of one document too ([`PdfOptions`](#options-pdfoptions)): `PdfStyle.withColorSet`,
+  `withPageNumberStyle`, `withPrintedOn(time)` and `withPrintedBy(user)`, `withPrePrinted(topMm)` (no letterhead or
+  logo, and the space on every page) or `withPlainPaper()`, `withTotalsFontSize(points)` and
+  `withTextScale(factor)`. `PdfStyle` keeps its components, as RELEASING.md asks.
 - `withBaseColor(0xRRGGBB)` takes one colour of the program's own, such as a brand colour from a colour picker,
   instead of a ready set: the header is filled with it, the totals and striped rows take light tints of it, and
   text and lines take it darkened until it reads. Any colour gives a readable page, a pale yellow too. It is
@@ -684,10 +722,10 @@ PdfPreview.of(look.sample(Paper.A4, true, "أحمد")).show(owner);   // a live 
   added it, and `withClosingLine(shown, "Thank you")` switches the closing line off or replaces the program's
   sentence with the shop's. Invoices, receipts and vouchers keep `applyTo`, so their title and letterhead are
   never hidden. `look.sampleReport(paper, rtl, user)` previews these choices live, as `sample` does for an invoice.
-  One document: `showLetterhead(false)`, `showTitle(false)`, `showSubtitle(false)`.
+  One document: `withLetterheadShown(false)`, `withTitleShown(false)`, `withSubtitleShown(false)` in its options.
 - `withCompactRows(true)` tightens the table rows (less space between lines and around the text) without
   changing the font: a 300-row list takes 7 pages of A4 instead of 9. For long statements and item lists;
-  `PdfDocument.compactRows(true)` does it for one document.
+  `document.options(o -> o.withCompactRows(true))` does it for one document.
 - `withTextScale` is one factor for all the text of every paper, a page and a roll, and of the ready documents
   (invoice, receipt, statement, voucher): a shop asks for "larger" or "smaller", not for six sizes. It multiplies
   the sizes of the document's style, never below 6 points; the totals size is in points and is not multiplied.
@@ -912,15 +950,15 @@ computer with no setup. To change it for the whole program, in this order:
 1. The `smart.report.pdf.font` property (and optionally `smart.report.pdf.font.bold`) — the path of a `.ttf` file.
 2. A classpath resource named `fonts/report-font.ttf` (and `fonts/report-font-bold.ttf`).
 
-**A font for one document.** `font(PdfFont)` gives one document its own font; every other document keeps the
-program's font:
+**A font for one document.** `PdfOptions.withFont(PdfFont)` gives one document its own font; every other document
+keeps the program's font:
 
 ```java
 // Make it once and reuse it: the files are read and checked here.
 PdfFont amiri = PdfFont.of(Path.of("fonts/Amiri-Regular.ttf"), Path.of("fonts/Amiri-Bold.ttf"));
 
 PdfDocument.rtl(Paper.A4)
-        .font(amiri)
+        .options(o -> o.withFont(amiri))
         .title("فاتورة ضريبية")
         // ...
         .save(Path.of("invoice.pdf"));
@@ -957,15 +995,16 @@ try {
 
 - It holds for every document, the ready ones (`Invoice`, `AccountStatement`...), the generic report and `PdfLabels`.
   In a `PdfBatch` it is the cause of the exception, which names the document.
-- **Print `?` instead**, where a wrong character is better than no document: `.failOnMissingGlyphs(false)` on the
-  `PdfDocument` (also the one a ready document gives: `invoice.toPdf(paper, layout).failOnMissingGlyphs(false)`) or on
+- **Print `?` instead**, where a wrong character is better than no document: `withFailOnMissingGlyphs(false)` in the
+  options of the `PdfDocument` (also the one a ready document gives:
+  `invoice.toPdf(paper, layout).options(o -> o.withFailOnMissingGlyphs(false))`), `.failOnMissingGlyphs(false)` on
   the `PdfLabels`, and `.parameter(PdfReportProvider.FAIL_ON_MISSING_GLYPHS, false)` in the generic report.
 - **What fails with the bundled font**: emoji, `✔ ✓ ☎ ★`, `①`, `℃`, the signs `₺ ₹ ₽ ₸`, Chinese and other scripts
   Liberation Sans does not have. All Arabic letters, the Latin, Greek, Cyrillic and Hebrew letters in use today,
   `€ £ ﷼ ₿ ™ № × …` and the symbols above are drawn.
 - **It depends on the computer** only for a character that is neither in the document's font nor in Liberation Sans:
   it passes where a system font has it, so it can print on a Windows desktop and fail on a bare server. Choose a font
-  that has the character (`PdfDocument.font`), or remove it where the data is entered.
+  that has the character (`PdfOptions.withFont`), or remove it where the data is entered.
 
 > Arabic is prepared automatically before drawing: letters are joined and ordered right to left, with the
 > lam-alef ligature, and letters such as ڤ, چ, گ, پ, ک and ی join as well. This is the work of `ArabicTextShaper`, and it needs no extra dependency (no ICU4J or
@@ -1262,9 +1301,25 @@ printing".
 - **A character that is in no font stops the PDF** instead of printing `?`: an emoji in an item name, for example
   ([what fails, and how to print `?` as before](#font)). Before upgrading a shop, look in its log for
   `No PDF font has a glyph for`, the warning of 2.x: each is a document that will fail. Show the user the character
-  and the text of the `MissingGlyphException`, and call `failOnMissingGlyphs(true)` no more: it is the default.
+  and the text of the `MissingGlyphException`, and drop `failOnMissingGlyphs(true)`: it is the default.
 - A space no font knows (U+2028, U+3000...) and a tab or a line break in a label's item name printed `?`; they are a
   space now, and U+2028 in a document is a line break. An emoji in Arabic text printed `??`; it is one character now.
+- **How a document is written moved to [`PdfOptions`](#options-pdfoptions)**, and the methods below are gone from
+  `PdfDocument`; the compiler names each call. Each becomes the method of the same name with `with` in front, inside
+  `options(o -> ...)`: `document.printerDpi(203).compactRows(true)` is
+  `document.options(o -> o.withPrinterDpi(203).withCompactRows(true))`. A program that sets the same options on
+  every document can keep them in one `PdfOptions` and pass it to `options(...)`.
+
+  | 2.x, on `PdfDocument` | 3.0.0, on `PdfOptions` |
+  |---|---|
+  | `style`, `font`, `failOnMissingGlyphs`, `textScale`, `compactRows`, `totalsFontSize` | `withStyle`, `withFont`, `withFailOnMissingGlyphs`, `withTextScale`, `withCompactRows`, `withTotalsFontSize` |
+  | `pageNumbers`, `pageNumberStyle`, `letterheadOnEveryPage` | `withPageNumbers`, `withPageNumberStyle`, `withLetterheadOnEveryPage` |
+  | `prePrinted`, `plainPaper`, `printedOn`, `printedBy` | `withPrePrinted`, `withPlainPaper`, `withPrintedOn`, `withPrintedBy` |
+  | `showLetterhead`, `showTitle`, `showSubtitle` | `withLetterheadShown`, `withTitleShown`, `withSubtitleShown` |
+  | `arabicIndicDigits`, `printerDpi`, `pdfA3` | `withArabicIndicDigits`, `withPrinterDpi`, `withPdfA3` |
+
+  `ReportLook.applyTo`, the ready documents, `PdfLabels`, `PdfBatch`, `PdfPrinter` and `PdfPreview` are called as
+  before. One difference: `withStyle(null)` goes back to the style of the paper, where `style(null)` threw.
 
 ## Upgrading from 1.0
 

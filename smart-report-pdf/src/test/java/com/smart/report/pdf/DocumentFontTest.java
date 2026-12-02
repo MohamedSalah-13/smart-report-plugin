@@ -63,7 +63,7 @@ class DocumentFontTest {
 
     @Test
     void documentDrawsItsTextWithItsOwnFont() throws Exception {
-        byte[] pdf = PdfDocument.ltr(Paper.A5).font(liberation()).title("Invoice").text("Total 120").toBytes();
+        byte[] pdf = PdfDocument.ltr(Paper.A5).options(PdfOptions.DEFAULT.withFont(liberation())).title("Invoice").text("Total 120").toBytes();
 
         List<Drawn> glyphs = drawn(pdf);
         assertFalse(glyphs.isEmpty());
@@ -98,7 +98,7 @@ class DocumentFontTest {
                     case 1 -> notoBold;
                     default -> null;
                 };
-                fonts.add(pool.submit(() -> fontOf(drawn(PdfDocument.ltr(Paper.A5).font(font)
+                fonts.add(pool.submit(() -> fontOf(drawn(PdfDocument.ltr(Paper.A5).options(o -> o.withFont(font))
                         .text("Total 120").toBytes()), "1")));
             }
             for (int i = 0; i < fonts.size(); i++) {
@@ -121,13 +121,13 @@ class DocumentFontTest {
         Path regular = Files.write(dir.resolve("regular.ttf"), bundled("NotoNaskhArabic-Bold.ttf"));
         Path bold = Files.write(dir.resolve("bold.ttf"), bundled("NotoNaskhArabic-Regular.ttf"));
 
-        List<Drawn> glyphs = drawn(PdfDocument.rtl(Paper.A5).font(PdfFont.of(regular, bold))
+        List<Drawn> glyphs = drawn(PdfDocument.rtl(Paper.A5).options(PdfOptions.DEFAULT.withFont(PdfFont.of(regular, bold)))
                 .title("فاتورة").text("رقم 120").toBytes());
         assertEquals("NotoNaskhArabic-Regular", fontName(fontOf(glyphs, "ﻓ")));
         assertEquals("NotoNaskhArabic-Bold", fontName(fontOf(glyphs, "1")));
 
         // من غير ملف عريض: العنوان من الملف العادي (بتسميك مصطنع).
-        glyphs = drawn(PdfDocument.rtl(Paper.A5).font(PdfFont.of(regular)).title("فاتورة").toBytes());
+        glyphs = drawn(PdfDocument.rtl(Paper.A5).options(PdfOptions.DEFAULT.withFont(PdfFont.of(regular))).title("فاتورة").toBytes());
         assertEquals("NotoNaskhArabic-Bold", fontName(fontOf(glyphs, "ﻓ")));
     }
 
@@ -135,7 +135,7 @@ class DocumentFontTest {
     @Test
     void arabicIsStillShapedAndRightToLeftInADocumentFont() throws Exception {
         PdfFont font = PdfFont.of(bundled("NotoNaskhArabic-Bold.ttf"));
-        List<Drawn> glyphs = drawn(PdfDocument.rtl(Paper.A5).font(font).text("مرحبا 2026").toBytes());
+        List<Drawn> glyphs = drawn(PdfDocument.rtl(Paper.A5).options(o -> o.withFont(font)).text("مرحبا 2026").toBytes());
 
         Drawn meem = glyph(glyphs, "ﻣ"); // م في أول الكلمة
         Drawn alef = glyph(glyphs, "ﺎ"); // ا في آخرها
@@ -162,7 +162,7 @@ class DocumentFontTest {
     @Test
     void missingCharacterIsPrintedAsQuestionMarkWhenTheDocumentAsksForIt() throws Exception {
         withoutSystemFont();
-        byte[] pdf = PdfDocument.rtl(Paper.A5).failOnMissingGlyphs(false).text("رقم الصنف 中 12").toBytes();
+        byte[] pdf = PdfDocument.rtl(Paper.A5).options(o -> o.withFailOnMissingGlyphs(false)).text("رقم الصنف 中 12").toBytes();
 
         assertTrue(drawn(pdf).stream().anyMatch(glyph -> glyph.text().equals("?")));
     }
@@ -187,7 +187,7 @@ class DocumentFontTest {
     @Test
     void strictModeNamesTheArabicLetterBehindAShapedForm() throws Exception {
         withoutSystemFont();
-        PdfDocument document = PdfDocument.rtl(Paper.A5).font(liberation()).failOnMissingGlyphs(true)
+        PdfDocument document = PdfDocument.rtl(Paper.A5).options(PdfOptions.DEFAULT.withFont(liberation()).withFailOnMissingGlyphs(true))
                 .text("فاتورة");
 
         // أول حرف ناقص بترتيب الرسم، يعني من آخر الكلمة: ة (U+0629) في صورتها المنفصلة (U+FE93).
@@ -201,7 +201,7 @@ class DocumentFontTest {
 
     @Test
     void strictModeDoesNotFailWhenAFallbackDrawsTheCharacter() throws Exception {
-        assertTrue(PdfDocument.rtl(Paper.A5).failOnMissingGlyphs(true).text("12 م³").toBytes().length > 0);
+        assertTrue(PdfDocument.rtl(Paper.A5).options(o -> o.withFailOnMissingGlyphs(true)).text("12 م³").toBytes().length > 0);
     }
 
     /** كل مستند جاهز صارم من غير ما يطلب، والبرنامج يقدر يرجّع '?' على المستند اللي رجع له. */
@@ -223,7 +223,7 @@ class DocumentFontTest {
             withoutSystemFont();
             assertEquals("中", assertThrows(MissingGlyphException.class,
                     () -> entry.getValue().get().toBytes()).character());
-            assertTrue(drawn(entry.getValue().get().failOnMissingGlyphs(false).toBytes()).stream()
+            assertTrue(drawn(entry.getValue().get().options(o -> o.withFailOnMissingGlyphs(false)).toBytes()).stream()
                     .anyMatch(glyph -> glyph.text().equals("?")));
         }));
     }
@@ -244,7 +244,7 @@ class DocumentFontTest {
         parts.put("signatures", document -> document.signatures("中"));
         parts.put("footer", document -> document.footer("中"));
         parts.put("watermark", document -> document.watermark("中"));
-        parts.put("printed by", document -> document.title("a").printedBy("中"));
+        parts.put("printed by", document -> document.title("a").options(o -> o.withPrintedBy("中")));
         return parts.entrySet().stream().map(part -> DynamicTest.dynamicTest(part.getKey(), () -> {
             withoutSystemFont();
             PdfDocument document = part.getValue().apply(PdfDocument.rtl(Paper.A4).text("نص"));
@@ -367,7 +367,7 @@ class DocumentFontTest {
         List<Drawn> glyphs = drawn(PdfDocument.rtl(Paper.A5).text(text).toBytes());
         assertTrue(glyphs.stream().noneMatch(glyph -> glyph.text().equals("?")), glyphs.toString());
         glyph(glyphs, "©");
-        assertTrue(PdfDocument.rtl(Paper.A5).failOnMissingGlyphs(true).text(text).toBytes().length > 0);
+        assertTrue(PdfDocument.rtl(Paper.A5).options(o -> o.withFailOnMissingGlyphs(true)).text(text).toBytes().length > 0);
         assertTrue(FontSet.ignorable(0xFE0F) && FontSet.ignorable(0x200D) && FontSet.ignorable(0xE0001));
         assertFalse(FontSet.ignorable(0x0600), "علامة الرقم العربية (Cf) ليها شكل");
     }
@@ -384,7 +384,7 @@ class DocumentFontTest {
         ((AtomicReference<byte[]>) fallback.get(null)).set(bundled("NotoNaskhArabic-Regular.ttf"));
         FontSet.ARABIC_WARNED.remove("LiberationSans");
 
-        byte[] pdf = PdfDocument.rtl(Paper.A5).font(liberation()).failOnMissingGlyphs(true)
+        byte[] pdf = PdfDocument.rtl(Paper.A5).options(PdfOptions.DEFAULT.withFont(liberation()).withFailOnMissingGlyphs(true))
                 .text("فاتورة 120").toBytes();
 
         assertEquals("NotoNaskhArabic-Regular", fontName(fontOf(drawn(pdf), "ﻓ")));
@@ -424,7 +424,7 @@ class DocumentFontTest {
         java.util.Arrays.fill(bytes, (byte) 0);
 
         assertEquals("LiberationSans", font.name());
-        assertEquals("LiberationSans", fontName(fontOf(drawn(PdfDocument.ltr(Paper.A5).font(font)
+        assertEquals("LiberationSans", fontName(fontOf(drawn(PdfDocument.ltr(Paper.A5).options(o -> o.withFont(font))
                 .text("Total").toBytes()), "T")));
     }
 

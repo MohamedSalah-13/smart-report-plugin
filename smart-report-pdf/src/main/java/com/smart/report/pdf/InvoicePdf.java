@@ -88,11 +88,12 @@ public final class InvoicePdf {
     private static PdfDocument page(Invoice invoice, Paper paper, InvoiceLayout layout) {
         PdfDocument document = start(invoice, paper);
         PdfStyle base = PdfStyle.forPaper(paper);
-        document.style(switch (layout) {
+        PdfStyle style = switch (layout) {
             case ECONOMY -> base.inkSaver().withGrid(false);
             case MODERN -> base.withColorSet(ColorSet.NAVY).withStripes(true).withGrid(false);
             case DETAILED -> base.withGrid(true);
-        });
+        };
+        document.options(o -> o.withStyle(style));
         boolean detailed = layout == InvoiceLayout.DETAILED;
         boolean codes = detailed && invoice.lines().stream().anyMatch(line -> !line.code().isBlank());
         boolean units = invoice.lines().stream().anyMatch(line -> !line.unit().isBlank());
@@ -149,7 +150,7 @@ public final class InvoicePdf {
      */
     private static PdfDocument receipt(Invoice invoice, Paper paper) {
         PdfDocument document = start(invoice, paper);
-        document.style(PdfStyle.forPaper(paper).withGrid(false).withStripes(false));
+        document.options(o -> o.withStyle(PdfStyle.forPaper(paper).withGrid(false).withStripes(false)));
         String[] h = invoice.headers();
         PdfTable table = PdfTable.create().column(h[0], 3f).column(h[3], 1.5f, Align.END);
         for (InvoiceLine line : invoice.lines()) {

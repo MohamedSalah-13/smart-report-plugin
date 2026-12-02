@@ -228,6 +228,30 @@
                         <includes>
                             <include>com.smart.report</include>
                         </includes>
+                        <!-- The deliberate break of 3.0.0 (#129): the writing options of PdfDocument moved to
+                             PdfOptions. Only these methods are let go, so the rest of the API is still checked.
+                             Remove the list once api.baseline.version is v3.0.0. -->
+                        <excludes>
+                            <exclude>com.smart.report.pdf.PdfDocument#style(com.smart.report.pdf.PdfStyle)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#font(com.smart.report.pdf.PdfFont)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#failOnMissingGlyphs(boolean)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#printedOn(java.time.LocalDateTime)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#printedBy(java.lang.String)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#pageNumberStyle(com.smart.report.pdf.PageNumberStyle)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#pageNumbers(com.smart.report.pdf.PageNumbers)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#prePrinted(float)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#plainPaper()</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#totalsFontSize(float)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#textScale(float)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#compactRows(boolean)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#showLetterhead(boolean)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#showTitle(boolean)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#showSubtitle(boolean)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#letterheadOnEveryPage(boolean)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#arabicIndicDigits(boolean)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#printerDpi(int)</exclude>
+                            <exclude>com.smart.report.pdf.PdfDocument#pdfA3(boolean)</exclude>
+                        </excludes>
                         <onlyModified>true</onlyModified>
                         <breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>
                         <skipPomModules>true</skipPomModules>

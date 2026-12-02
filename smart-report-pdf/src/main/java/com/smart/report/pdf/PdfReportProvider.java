@@ -65,13 +65,13 @@ public final class PdfReportProvider implements ReportProvider {
     public static final String RIGHT_TO_LEFT = "smart.report.pdf.rightToLeft";
     /**
      * Key in {@code ReportRequest.parameters()}: a {@link PdfFont} for this report instead of the global font
-     * ({@link PdfDocument#font(PdfFont)}).
+     * ({@link PdfOptions#withFont}).
      */
     public static final String FONT = "smart.report.pdf.documentFont";
     /**
      * Key in {@code ReportRequest.parameters()}: {@code Boolean.FALSE} (or its text) = a character that is in no
      * font prints as {@code ?}. Without it, and with any other value, the report throws a
-     * {@link MissingGlyphException} ({@link PdfDocument#failOnMissingGlyphs(boolean)}).
+     * {@link MissingGlyphException} ({@link PdfOptions#withFailOnMissingGlyphs}).
      */
     public static final String FAIL_ON_MISSING_GLYPHS = "smart.report.pdf.failOnMissingGlyphs";
     /**
@@ -81,7 +81,7 @@ public final class PdfReportProvider implements ReportProvider {
     public static final String NEGATIVE_IN_RED = "smart.report.pdf.negativeInRed";
     /**
      * Key in {@code ReportRequest.parameters()}: {@code Boolean.TRUE} = all numbers in Arabic-Indic digits
-     * ({@code ١٢٣}), as in {@link PdfDocument#arabicIndicDigits}.
+     * ({@code ١٢٣}), as in {@link PdfOptions#withArabicIndicDigits}.
      */
     public static final String ARABIC_INDIC_DIGITS = "smart.report.pdf.arabicIndicDigits";
 
@@ -104,9 +104,10 @@ public final class PdfReportProvider implements ReportProvider {
         }
         boolean rightToLeft = TextDirection.rightToLeft(request, RIGHT_TO_LEFT);
         PdfDocument document = rightToLeft ? PdfDocument.rtl(paper) : PdfDocument.ltr(paper);
-        document.font(font(request.parameters().get(FONT)))
-                .failOnMissingGlyphs(!isFalse(request.parameters().get(FAIL_ON_MISSING_GLYPHS)))
-                .arabicIndicDigits(isTrue(request.parameters().get(ARABIC_INDIC_DIGITS)));
+        document.options(PdfOptions.DEFAULT
+                .withFont(font(request.parameters().get(FONT)))
+                .withFailOnMissingGlyphs(!isFalse(request.parameters().get(FAIL_ON_MISSING_GLYPHS)))
+                .withArabicIndicDigits(isTrue(request.parameters().get(ARABIC_INDIC_DIGITS))));
         if (request.title() != null && !request.title().isBlank()) {
             document.title(singleLine(request.title()));
         }
