@@ -1,5 +1,43 @@
 # Changelog
 
+## [3.0.0] - Unreleased
+
+### Upgrade notes
+- `smart-report-jasper` brings JasperReports 7.1.1, which does not read templates of version 6. A report whose
+  `.jrxml` or `.jasper` is not converted fails with a message that names the template, where JasperReports said only
+  "Unable to load report". Convert them first, as the README says ("Moving templates to JasperReports 7"), and stay
+  on 2.12.x until then. The other modules are not affected. (#37)
+- A character that is in no font stops the document with a `MissingGlyphException` instead of printing `?`: an emoji
+  in an item name stops the receipt until it is corrected. This holds for every document, the generic report and
+  `PdfLabels`. To print `?` as before: `withFailOnMissingGlyphs(false)` in the options of the document,
+  `failOnMissingGlyphs(false)` on the labels, or `FAIL_ON_MISSING_GLYPHS` set to `false` in the generic report. (#38)
+- How a document is written moved from `PdfDocument` to `PdfOptions`. Its 19 methods for it, such as
+  `printerDpi(203)`, `font(font)` or `showTitle(false)`, are now `options(o -> o.withPrinterDpi(203))` and so on; the
+  README has the whole table ("Upgrading from 2.x"). A program that calls them is changed and compiled again.
+  `withStyle(null)` goes back to the style of the paper, where `style(null)` threw. (#129)
+
+### Added
+- `PdfOptions`: the options of how a document is written, in one set that cannot change. A program can keep one for
+  all its documents and give it with `document.options(shop)`, or change part of a document's with
+  `document.options(o -> o.withCompactRows(true))`. `ReportLook.applyTo` changes only the options of the look, so
+  the printer resolution, PDF/A-3 or Arabic-Indic digits that a program set before it stay. (#129)
+- `MissingGlyphException` names the character and the text it is in (`character()`, `text()`). The preview window
+  and the look pane show both, where they only said that the document could not be prepared. (#38)
+
+### Changed
+- The library's own groupId is `io.github.mohamedsalah-13`, the one it will have on Maven Central. JitPack still
+  serves it as `com.github.MohamedSalah-13.smart-report-plugin`, so a program that takes it from JitPack changes only
+  the version.
+
+### Fixed
+- `smart-report-jasper` no longer has the two vulnerabilities of JasperReports 6 that 2.12.3 named (CVE-2025-10492
+  and CVE-2026-6009): a forged `.jasper` could run code of its own, and JasperReports 7 refuses it before any of it
+  runs. (#37)
+- A space that no font knows (U+2028, U+205F, U+3000) printed `?`. It is a space now, and U+2028 or U+2029 in a
+  document starts a new line. (#38)
+- A tab or a line break in the item name of a label printed `?`. It is a space now. (#38)
+- An emoji in Arabic text printed `??`: putting the text in right-to-left order split it in two. (#38)
+
 ## [2.12.3] - 2026-12-01
 
 ### Fixed
