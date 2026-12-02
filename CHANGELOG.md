@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.0.0] - Unreleased
+## [3.0.0] - 2026-12-02
 
 ### Upgrade notes
 - `smart-report-jasper` brings JasperReports 7.1.1, which does not read templates of version 6. A report whose
