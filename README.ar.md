@@ -116,7 +116,7 @@
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v2.12.3</version>
+    <version>v3.0.0</version>
 </dependency>
 ```
 

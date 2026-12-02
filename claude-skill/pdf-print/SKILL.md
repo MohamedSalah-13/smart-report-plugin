@@ -62,8 +62,11 @@ documents, labels and EAN-13, `printerDpi`, PDF/A-3, `ReportLook`, cell styles, 
 page ranges and duplex, the cash drawer, `ofPdf`, `DocumentCode`, `SymbolImage` and the new `AmountInWords`
 currencies, `v2.11.0`; text size, an own colour, compact rows and report parts in the look, `ReportLookPane`,
 `PrintersPane` and the drawer setting, `TableViewReport`, the line discount, `FinancialStatement`, `ShiftReport`,
-the wider statement and the module path, `v2.12.0`. A program on an older tag that needs one of these
-moves to the newest tag.
+the wider statement and the module path, `v2.12.0`; `PdfOptions` and `MissingGlyphException`, `v3.0.0`. A program
+on an older tag that needs one of these moves to the newest tag. `v3.0.0` breaks programs of 2.x: it takes
+JasperReports 7, stops a document at a character no font has, and moves the writing options to `PdfOptions` (below).
+Moving to it means the changes of "Upgrading from 2.x" in the README, and a program with Jasper templates of version
+6 stays on `v2.12.x` until they are converted.
 
 **How a document is written** - the printer resolution, PDF/A-3, the font, Arabic-Indic digits, the style, the text
 size, compact rows, the page numbers, the letterhead on every page, the printed line, pre-printed paper - is
@@ -94,13 +97,13 @@ form of the tag the program is on; this file shows the `v3.0.0` form. `PdfLabels
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v2.12.3</version>
+    <version>v3.0.0</version>
 </dependency>
 <!-- Only for a JavaFX program that wants the preview window. JavaFX itself is the program's own. -->
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-fx</artifactId>
-    <version>v2.12.3</version>
+    <version>v3.0.0</version>
 </dependency>
 ```
 
