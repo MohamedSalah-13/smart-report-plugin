@@ -15,6 +15,14 @@ A Java library for reports and printing, added to any project as a dependency:
 
 ## What's New
 
+### 3.0.0
+
+Two changes can stop a program written for 2.x: read [Upgrading from 2.x](#upgrading-from-2x) before upgrading.
+
+- **Changed:** `smart-report-jasper` brings JasperReports 7.1.1, which fixes two known vulnerabilities of version 6: a forged `.jasper` could run code of its own. It does not read templates of version 6, and a report whose template is not converted fails with a message that names it. Convert them first, as in [Moving templates to JasperReports 7](#moving-templates-to-jasperreports-7), and stay on 2.12.x until then. The other modules are not affected.
+- **Changed:** a character that is in no font stops the PDF instead of printing `?`. The error names the character and the text it is in, and the preview window shows them. `failOnMissingGlyphs(false)` prints `?` as before. See [Font](#font).
+- **Fixed:** a space no font knows, and a tab or a line break in a label's item name, no longer print `?`; an emoji in Arabic text no longer prints `??`.
+
 ### 2.12.3
 
 - **Fixed:** `smart-report-jasper` brings Jackson 2.18.11, which fixes 16 known vulnerabilities of the version it brought before. The other modules are not affected. Load only Jasper templates you trust: see [JasperReports](#jasperreports-a-visually-designed-template).
