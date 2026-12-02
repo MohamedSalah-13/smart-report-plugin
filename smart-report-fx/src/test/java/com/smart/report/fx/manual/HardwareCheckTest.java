@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -21,6 +22,10 @@ class HardwareCheckTest {
 
     private static final List<String> PRINTERS = List.of("Microsoft Print to PDF", "HP LaserJet", "XP-80C",
             "Xprinter XP-330B");
+
+    /** What the printers list: the office ones A4 and A5, the receipt and label printers neither. */
+    private static final HardwareCheck.Papers PAPERS = (printer, paper) ->
+            Optional.of(printer.equals("HP LaserJet") || printer.equals("Microsoft Print to PDF"));
 
     private static String arabicDigits(String digits) {
         StringBuilder out = new StringBuilder();
@@ -36,7 +41,7 @@ class HardwareCheckTest {
         ByteArrayOutputStream console = new ByteArrayOutputStream();
         HardwareCheck check = new HardwareCheck(
                 new ByteArrayInputStream(String.join("\n", answers).concat("\n").getBytes(StandardCharsets.UTF_8)),
-                new PrintStream(console, true, StandardCharsets.UTF_8), folder, true, PRINTERS);
+                new PrintStream(console, true, StandardCharsets.UTF_8), folder, true, PRINTERS, PAPERS);
         Path report = check.run();
         return new Run(check, Files.readString(report, StandardCharsets.UTF_8), console.toString(StandardCharsets.UTF_8));
     }
@@ -54,10 +59,11 @@ class HardwareCheckTest {
                 "y",
                 // B. one receipt came out, cut: a failure, with a note
                 "1", "y", "only one came out",
-                // C. a "y" is not a scan and is asked again; the document code arrives in Arabic-Indic digits
-                "y", "SHP-2026-0042", "4006381333931", "WRONG", arabicDigits(documentCode),
-                // D. drawer on pin 2 and pin 5
-                "y", "n", "the drawer is on pin 2",
+                // C. a scanner is plugged in; a "y" is not a scan and is asked again; the document code arrives in
+                // Arabic-Indic digits
+                "y", "y", "SHP-2026-0042", "4006381333931", "WRONG", arabicDigits(documentCode),
+                // D. the drawer does not open on pin 2, then opens on pin 5
+                "n", "y",
                 // E. roll labels on the label printer (number 4), 40x25, two across, off by 1 mm right, then fine
                 "4", "40x25", "2", "n", "1 0.5", "y",
                 // F. sheet labels
@@ -82,9 +88,13 @@ class HardwareCheckTest {
         assertTrue(text.contains("EAN-13 | pass"), text);
         assertTrue(text.contains("QR | fail | read \"WRONG\""), text);
         assertTrue(text.contains("document code | pass"), "Arabic-Indic digits are accepted: " + text);
-        assertTrue(text.contains("PIN_5 | fail | the drawer is on pin 2"), text);
+        assertTrue(text.contains("| D. Cash drawer: the pin that opens it | pass | opens on PIN_5 |"), text);
+        assertTrue(run.console().contains("drawer pulse on PIN_2") && run.console().contains("drawer pulse on PIN_5"),
+                run.console());
         assertTrue(text.contains("40.0x25.0 mm, 2 across, offset x -1.0 y -0.5 mm"), text);
         assertTrue(text.contains("H. Preview window: pages and both sides | skipped"), text);
+        assertTrue(text.contains("I. Which papers each printer lists - HP LaserJet | info | A4 yes  A5 yes"), text);
+        assertTrue(text.contains("I. Which papers each printer lists - XP-80C | info | A4 NO  A5 NO"), text);
         assertTrue(text.contains("J. Watermark left out when the text is copied | fail | Edge kept the word"), text);
         assertTrue(text.contains("K. Grouped Excel report opened in Excel | pass"), text);
 
@@ -95,6 +105,49 @@ class HardwareCheckTest {
         }
         assertEquals(0, run.check().results().stream().filter(r -> r.outcome().equals("error")).count(),
                 () -> run.check().results().toString());
+        // A Windows console prints Arabic as "????": the watermark word of J could not be read in it.
+        assertTrue(run.console().chars().noneMatch(c -> c >= 0x0600 && c <= 0x06FF), run.console());
+    }
+
+    @Test
+    void aPrinterThatCannotDoTheJobIsQuestioned(@TempDir Path folder) throws Exception {
+        Run run = run(folder, List.of(
+                // the label printer as the office printer: it lists no A4, so "n" and HP instead
+                "4", "n", "2",
+                // HP again as the receipt printer: it is the office printer, so "n" and XP-80C instead
+                "2", "n", "3", "80", "203",
+                // C. no scanner
+                "c", "n", "q"));
+
+        assertTrue(run.console().contains("Xprinter XP-330B does not list A4 paper"), run.console());
+        assertTrue(run.console().contains("HP LaserJet is already the office printer"), run.console());
+        assertTrue(run.report().contains("Office printer: `HP LaserJet`"), run.report());
+        assertTrue(run.report().contains("Receipt printer: `XP-80C`"), run.report());
+        assertTrue(run.report().contains("| C. Scanner: Code 128, EAN-13, QR and the document code | skipped | no scanner |"),
+                run.report());
+        assertFalse(Files.exists(folder.resolve("hardware-check-scanner-codes.pdf")), "nothing printed for no scanner");
+    }
+
+    @Test
+    void aPrinterWithoutA4IsKeptOnlyWhenAsked(@TempDir Path folder) throws Exception {
+        Run run = run(folder, List.of("4", "y", "", "q"));
+        assertTrue(run.report().contains("Office printer: `Xprinter XP-330B`"), run.report());
+    }
+
+    @Test
+    void theDrawerIsNotPulsedAgainOnceItOpened(@TempDir Path folder) throws Exception {
+        Run run = run(folder, List.of("", "3", "80", "203", "d", "y", "q"));
+        assertTrue(run.report().contains("| D. Cash drawer: the pin that opens it | pass | opens on PIN_2 |"),
+                run.report());
+        assertFalse(run.console().contains("PIN_5"), run.console());
+    }
+
+    @Test
+    void aDrawerThatOpensOnNeitherPinFails(@TempDir Path folder) throws Exception {
+        Run run = run(folder, List.of("", "3", "80", "203", "d", "n", "n", "no cable", "q"));
+        assertTrue(run.report().contains(
+                "| D. Cash drawer: the pin that opens it | fail | opened on neither PIN_2 nor PIN_5; no cable |"),
+                run.report());
     }
 
     @Test

@@ -31,8 +31,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Scanner;
 import java.util.concurrent.CountDownLatch;
+import java.util.function.Function;
 
 /**
  * The checks the automated tests cannot make (issue #42), run by hand on real printers, a scanner and a cash drawer.
@@ -58,6 +60,11 @@ public final class HardwareCheck {
         void drawer(String printer, PdfPrinter.DrawerPin pin) throws ReportException;
     }
 
+    /** Whether a printer lists a paper: the system's answer, or the test's. Empty when it cannot tell. */
+    interface Papers {
+        Optional<Boolean> declares(String printer, Paper paper);
+    }
+
     record Result(String check, String outcome, String note) {
     }
 
@@ -72,6 +79,7 @@ public final class HardwareCheck {
     private final boolean dryRun;
     /** The printers to choose from: the computer's, or the test's. */
     private final List<String> printers;
+    private final Papers papers;
     private final List<Result> results = new ArrayList<>();
     private String office;
     private String thermal;
@@ -81,11 +89,17 @@ public final class HardwareCheck {
     private boolean javaFxStarted;
 
     HardwareCheck(InputStream input, PrintStream out, Path folder, boolean dryRun, List<String> printers) {
+        this(input, out, folder, dryRun, printers, HardwareCheck::systemDeclares);
+    }
+
+    HardwareCheck(InputStream input, PrintStream out, Path folder, boolean dryRun, List<String> printers,
+            Papers papers) {
         this.in = new Scanner(input, StandardCharsets.UTF_8);
         this.out = out;
         this.folder = folder;
         this.dryRun = dryRun;
         this.printers = List.copyOf(printers);
+        this.papers = papers;
         this.output = dryRun ? new Output() {
             @Override
             public void print(byte[] pdf, String printer, Paper paper, PrintOptions options, String name)
@@ -121,13 +135,21 @@ public final class HardwareCheck {
         System.out.println("Report written to " + report);
     }
 
+    private static Optional<Boolean> systemDeclares(String printer, Paper paper) {
+        try {
+            return Optional.of(PdfPrinter.declaresPaper(printer, paper));
+        } catch (ReportException e) {
+            return Optional.empty();
+        }
+    }
+
     /** Runs the setup and the menu; returns the report file. */
     Path run() throws IOException {
         out.println("smart-report hardware check" + (dryRun ? " (dry run: nothing is sent to a printer)" : ""));
         out.println("Answer y (yes), n (no) or s (skip). An empty answer means skip.");
         setup();
         String[] names = {"Office printer: an Arabic A4 invoice", "Receipt printer: two copies of a receipt",
-                "Scanner: Code 128, EAN-13, QR and the document code", "Cash drawer: pin 2 and pin 5",
+                "Scanner: Code 128, EAN-13, QR and the document code", "Cash drawer: the pin that opens it",
                 "Labels on a roll, and the offset", "Labels on an A4 sheet",
                 "Office printer: pages 2-3 on both sides (code)", "Preview window: pages and both sides",
                 "Which papers each printer lists", "Watermark left out when the text is copied",
@@ -169,8 +191,16 @@ public final class HardwareCheck {
         for (int i = 0; i < printers.size(); i++) {
             out.printf("  %d. %s%n", i + 1, printers.get(i));
         }
-        office = pickPrinter("The office (A4) printer, by number or name", printers);
-        thermal = pickPrinter("The receipt (thermal) printer, by number or name", printers);
+        // A 2026-12-02 run took the label printer for both: its A4 "passes" and its receipt said nothing of the
+        // receipt printer. Both choices are questioned now.
+        office = pickPrinter("The office (A4) printer, by number or name", printers,
+                chosen -> papers.declares(chosen, Paper.A4).orElse(true) ? null
+                        : chosen + " does not list A4 paper, so an A4 page cannot come out on it. Without an A4"
+                        + " printer, press Enter for none: its checks are then skipped, not passed.");
+        thermal = pickPrinter("The receipt printer (the one with the receipt roll, not labels), by number or name",
+                printers, chosen -> chosen.equals(office)
+                        ? chosen + " is already the office printer; the receipt checks need the receipt roll."
+                        : null);
         if (thermal != null) {
             String width = ask("Its roll: 80 or 58 mm [80]");
             roll = width.startsWith("58") ? Paper.ROLL_58 : Paper.ROLL_80;
@@ -183,11 +213,16 @@ public final class HardwareCheck {
         }
     }
 
+    private String pickPrinter(String question, List<String> printers) {
+        return pickPrinter(question, printers, chosen -> null);
+    }
+
     /**
      * A printer from the list, by its number or its name; {@code null} for none. Anything else is asked again (a
-     * stray "y" was once taken for a printer name).
+     * stray "y" was once taken for a printer name). A printer that writes a file, or one that {@code doubt} names a
+     * reason against, is taken only after a "y".
      */
-    private String pickPrinter(String question, List<String> printers) {
+    private String pickPrinter(String question, List<String> printers, Function<String, String> doubt) {
         while (true) {
             String answer = ask(question + " (empty = none)").strip();
             if (answer.isEmpty()) {
@@ -211,8 +246,11 @@ public final class HardwareCheck {
                 }
                 continue;
             }
-            if (virtual(chosen)) {
-                out.println("  " + chosen + " does not print on paper: the paper checks only make a file with it.");
+            String warning = virtual(chosen)
+                    ? chosen + " does not print on paper: the paper checks only make a file with it."
+                    : doubt.apply(chosen);
+            if (warning != null) {
+                out.println("  " + warning);
                 if (!ask("Use it anyway? (y/n)").strip().toLowerCase(Locale.ROOT).startsWith("y")) {
                     continue;
                 }
@@ -315,6 +353,11 @@ public final class HardwareCheck {
             skip(check, "no printer chosen");
             return;
         }
+        // Without a scanner there was no way out but typing something, which counted as four failures.
+        if (!ask("Is a barcode scanner plugged in? (y/n)").strip().toLowerCase(Locale.ROOT).startsWith("y")) {
+            skip(check, "no scanner");
+            return;
+        }
         String printer = thermal != null ? thermal : office;
         Paper paper = thermal != null ? roll : Paper.A5;
         String code128 = "SHP-2026-0042";
@@ -366,16 +409,27 @@ public final class HardwareCheck {
             skip(check, "no receipt printer chosen");
             return;
         }
+        // A drawer is wired to one pin, so the other one never opens it: the first pin that does is the answer, and
+        // the check fails only when neither does.
+        List<String> tried = new ArrayList<>();
         for (PdfPrinter.DrawerPin pin : PdfPrinter.DrawerPin.values()) {
             try {
                 output.drawer(thermal, pin);
-                verdict(check + " - " + pin, "Did the drawer open on " + pin + "?");
             } catch (ReportException e) {
                 out.println("  " + e.getMessage());
-                results.add(new Result(check + " - " + pin, "fail", e.getMessage()));
+                results.add(new Result(check, "fail", pin + ": " + e.getMessage()));
                 return;
             }
+            String outcome = outcome(ask("Did the drawer open on " + pin + "? (y/n/s)"));
+            if (!outcome.equals("fail")) {
+                results.add(new Result(check, outcome, outcome.equals("pass") ? "opens on " + pin : ""));
+                return;
+            }
+            tried.add(pin.name());
         }
+        String note = ask("What went wrong? (one line)").strip();
+        results.add(new Result(check, "fail",
+                "opened on neither " + String.join(" nor ", tried) + (note.isEmpty() ? "" : "; " + note)));
     }
 
     private PdfLabels labels(PdfLabels labels) {
@@ -496,14 +550,11 @@ public final class HardwareCheck {
     }
 
     private void declaredPapers(String check) {
-        for (String printer : PdfPrinter.printerNames()) {
+        for (String printer : printers) {
             StringBuilder line = new StringBuilder();
             for (Paper paper : new Paper[]{Paper.A4, Paper.A5}) {
-                try {
-                    line.append(paper.name()).append(PdfPrinter.declaresPaper(printer, paper) ? " yes  " : " NO  ");
-                } catch (ReportException e) {
-                    line.append(paper.name()).append(" ?  ");
-                }
+                line.append(paper.name()).append(papers.declares(printer, paper)
+                        .map(declared -> declared ? " yes  " : " NO  ").orElse(" ?  "));
             }
             out.println("  " + printer + ": " + line.toString().strip());
             results.add(new Result(check + " - " + printer, "info", line.toString().strip()));
@@ -516,7 +567,9 @@ public final class HardwareCheck {
                 .watermark("صورة").toBytes());
         out.println("  Open " + file + " in Acrobat Reader and in a browser.");
         out.println("  Select all the text (Ctrl+A), copy it (Ctrl+C) and paste it into Notepad.");
-        verdict(check, "Was the pasted text WITHOUT the watermark word «صورة» in both readers?");
+        // No Arabic here: a Windows console shows it as "????", and the word to look for could not be read.
+        out.println("  The page has two lines of text and one large light word written across it, the watermark.");
+        verdict(check, "Did the pasted text have the two lines only, WITHOUT the large word, in both readers?");
     }
 
     private void groupedExcel(String check) throws ReportException, IOException {
