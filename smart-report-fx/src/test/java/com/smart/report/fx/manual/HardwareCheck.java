@@ -35,11 +35,13 @@ import java.util.Optional;
 import java.util.Scanner;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * The checks the automated tests cannot make (issue #42), run by hand on real printers, a scanner and a cash drawer.
  * Each check prints something, then asks what came out. A scan is checked by itself: the scanner types what it
- * reads into this console. At the end a Markdown report is written to post on the issue.
+ * reads into this console. At the end a Markdown report is written to post on the issue, in English and in Arabic
+ * (two files; the questions stay in English, since a Windows console shows Arabic as "????").
  *
  * <p>Run it from the repository root (see docs/HARDWARE-CHECK.md):</p>
  * <pre>
@@ -65,8 +67,24 @@ public final class HardwareCheck {
         Optional<Boolean> declares(String printer, Paper paper);
     }
 
-    record Result(String check, String outcome, String note) {
+    /** A text of the report in English and in Arabic; what the tester types goes into both as it is. */
+    record Text(String en, String ar) {
+        static Text same(String text) {
+            return new Text(text, text);
+        }
+
+        Text plus(String en, String ar) {
+            return new Text(this.en + en, this.ar + ar);
+        }
     }
+
+    record Result(Text check, String outcome, Text note) {
+    }
+
+    static final String REPORT = "hardware-check-report.md";
+    static final String ARABIC_REPORT = "hardware-check-report.ar.md";
+    private static final Text NO_OFFICE = new Text("no office printer chosen", "مفيش طابعة مكتب متختارة");
+    private static final Text NO_RECEIPT = new Text("no receipt printer chosen", "مفيش طابعة إيصالات متختارة");
 
     /** A row of the grouped Excel check; public, because the report reads its properties by reflection. */
     public record Line(String customer, String item, BigDecimal amount) {
@@ -133,6 +151,7 @@ public final class HardwareCheck {
         Path report = new HardwareCheck(System.in, System.out, folder, dryRun, PdfPrinter.printerNames()).run();
         System.out.println();
         System.out.println("Report written to " + report);
+        System.out.println("The same in Arabic: " + report.resolveSibling(ARABIC_REPORT));
     }
 
     private static Optional<Boolean> systemDeclares(String printer, Paper paper) {
@@ -148,18 +167,26 @@ public final class HardwareCheck {
         out.println("smart-report hardware check" + (dryRun ? " (dry run: nothing is sent to a printer)" : ""));
         out.println("Answer y (yes), n (no) or s (skip). An empty answer means skip.");
         setup();
-        String[] names = {"Office printer: an Arabic A4 invoice", "Receipt printer: two copies of a receipt",
-                "Scanner: Code 128, EAN-13, QR and the document code", "Cash drawer: the pin that opens it",
-                "Labels on a roll, and the offset", "Labels on an A4 sheet",
-                "Office printer: pages 2-3 on both sides (code)", "Preview window: pages and both sides",
-                "Which papers each printer lists", "Watermark left out when the text is copied",
-                "Grouped Excel report opened in Excel"};
+        Text[] names = {
+                new Text("Office printer: an Arabic A4 invoice", "طابعة المكتب: فاتورة A4 عربية"),
+                new Text("Receipt printer: two copies of a receipt", "طابعة الإيصالات: نسختين من الإيصال"),
+                new Text("Scanner: Code 128, EAN-13, QR and the document code",
+                        "الماسح: Code 128 و EAN-13 و QR وكود المستند"),
+                new Text("Cash drawer: the pin that opens it", "درج النقدية: السن اللي بيفتحه"),
+                new Text("Labels on a roll, and the offset", "ملصقات على لفة، والزحزحة"),
+                new Text("Labels on an A4 sheet", "ملصقات على ورقة A4"),
+                new Text("Office printer: pages 2-3 on both sides (code)",
+                        "طابعة المكتب: الصفحات 2-3 على الوجهين (من الكود)"),
+                new Text("Preview window: pages and both sides", "نافذة المعاينة: الصفحات والوجهين"),
+                new Text("Which papers each printer lists", "المقاسات اللي كل طابعة بتعلنها"),
+                new Text("Watermark left out when the text is copied", "العلامة المائية ما بتتنسخش مع النص"),
+                new Text("Grouped Excel report opened in Excel", "تقرير Excel بمجموعات مفتوح في Excel")};
         while (true) {
             out.println();
             for (int i = 0; i < names.length; i++) {
                 String prefix = (char) ('A' + i) + ".";
-                boolean done = results.stream().anyMatch(r -> r.check().startsWith(prefix));
-                out.printf("  %s. %s%s%n", (char) ('A' + i), names[i], done ? "  [done]" : "");
+                boolean done = results.stream().anyMatch(r -> r.check().en().startsWith(prefix));
+                out.printf("  %s. %s%s%n", (char) ('A' + i), names[i].en(), done ? "  [done]" : "");
             }
             out.println("  all. Run every check in order    q. Write the report and quit");
             String choice = ask("Check").toUpperCase(Locale.ROOT);
@@ -265,10 +292,10 @@ public final class HardwareCheck {
         return name.contains("pdf") || name.contains("xps") || name.contains("onenote") || name.contains("fax");
     }
 
-    private void runCheck(char letter, String name) {
+    private void runCheck(char letter, Text name) {
         out.println();
-        out.println("== " + letter + ". " + name);
-        String check = letter + ". " + name;
+        out.println("== " + letter + ". " + name.en());
+        Text check = new Text(letter + ". " + name.en(), letter + ". " + name.ar());
         try {
             switch (letter) {
                 case 'A' -> officeInvoice(check);
@@ -286,10 +313,10 @@ public final class HardwareCheck {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            results.add(new Result(check, "error", "interrupted"));
+            results.add(new Result(check, "error", new Text("interrupted", "اتقطع")));
         } catch (ReportException | IOException | RuntimeException e) {
             out.println("  Failed: " + e.getMessage());
-            results.add(new Result(check, "error", e.getClass().getSimpleName() + ": " + e.getMessage()));
+            results.add(new Result(check, "error", Text.same(e.getClass().getSimpleName() + ": " + e.getMessage())));
         }
     }
 
@@ -310,9 +337,9 @@ public final class HardwareCheck {
                 .build();
     }
 
-    private void officeInvoice(String check) throws ReportException {
+    private void officeInvoice(Text check) throws ReportException {
         if (office == null) {
-            skip(check, "no office printer chosen");
+            skip(check, NO_OFFICE);
             return;
         }
         byte[] pdf = invoice(true).toPdf(Paper.A4, InvoiceLayout.DETAILED).toBytes();
@@ -320,9 +347,9 @@ public final class HardwareCheck {
         verdict(check, "Is the Arabic joined and right to left, the table whole, and nothing cut at the edges?");
     }
 
-    private void receiptCopies(String check) throws ReportException {
+    private void receiptCopies(Text check) throws ReportException {
         if (thermal == null) {
-            skip(check, "no receipt printer chosen");
+            skip(check, NO_RECEIPT);
             return;
         }
         // At a till the receipt must leave within a moment of the sale: the time to build it and hand both copies to
@@ -334,28 +361,30 @@ public final class HardwareCheck {
         // Two questions, not one: «no» to "two receipts, cut apart?" did not say which part failed.
         String count = ask("How many receipts came out? (a number; empty = skip)").strip();
         if (count.isEmpty()) {
-            results.add(new Result(check, "skipped", ""));
+            results.add(new Result(check, "skipped", Text.same("")));
             return;
         }
         boolean cut = ask("Was each one cut off on its own (not one long strip)? (y/n)").strip()
                 .toLowerCase(Locale.ROOT).startsWith("y");
         boolean ok = count.equals("2") && cut;
-        String note = count + " receipt(s), " + (cut ? "cut apart" : "not cut apart");
+        Text note = new Text(count + " receipt(s), " + (cut ? "cut apart" : "not cut apart"),
+                count + " إيصال، " + (cut ? "كل واحد مقصوص لوحده" : "مش مقصوصين لوحدهم"));
         if (!ok) {
-            String more = ask("Anything else to note? (one line, empty = no)");
-            note = more.isBlank() ? note : note + "; " + more.strip();
+            String more = ask("Anything else to note? (one line, empty = no)").strip();
+            note = more.isEmpty() ? note : note.plus("; " + more, "؛ " + more);
         }
-        results.add(new Result(check, ok ? "pass" : "fail", note + "; built and queued in " + millis + " ms"));
+        results.add(new Result(check, ok ? "pass" : "fail", note.plus("; built and queued in " + millis + " ms",
+                "؛ اتعمل واتبعت للطابعة في " + millis + " مللي ثانية")));
     }
 
-    private void scanner(String check) throws ReportException {
+    private void scanner(Text check) throws ReportException {
         if (thermal == null && office == null) {
-            skip(check, "no printer chosen");
+            skip(check, new Text("no printer chosen", "مفيش طابعة متختارة"));
             return;
         }
         // Without a scanner there was no way out but typing something, which counted as four failures.
         if (!ask("Is a barcode scanner plugged in? (y/n)").strip().toLowerCase(Locale.ROOT).startsWith("y")) {
-            skip(check, "no scanner");
+            skip(check, new Text("no scanner", "مفيش ماسح"));
             return;
         }
         String printer = thermal != null ? thermal : office;
@@ -372,14 +401,15 @@ public final class HardwareCheck {
         output.print(sheet.toBytes(), printer, paper, PrintOptions.DEFAULT, "scanner-codes");
         out.println("  Do NOT type an answer here: click in this window so it has the keyboard, then SCAN each code.");
         out.println("  The scanner types what it reads and presses Enter. Press Enter alone if a code does not scan.");
-        scan(check + " - Code 128", "Scan code 1 (Code 128) now", code128);
-        scan(check + " - EAN-13", "Scan code 2 (EAN-13) now", ean);
-        scan(check + " - QR", "Scan code 3 (QR) now", qr);
+        scan(check.plus(" - Code 128", " - Code 128"), "Scan code 1 (Code 128) now", code128);
+        scan(check.plus(" - EAN-13", " - EAN-13"), "Scan code 2 (EAN-13) now", ean);
+        scan(check.plus(" - QR", " - QR"), "Scan code 3 (QR) now", qr);
         String read = readScan("Scan code 4 (document code) now");
         boolean ok = DocumentCode.DEFAULT.parse(read).map(found -> found.type() == 1 && found.number() == 1751)
                 .orElse(false);
-        results.add(new Result(check + " - document code", ok ? "pass" : "fail",
-                "read \"" + read + "\"" + (ok ? " → type 1, number 1751" : "")));
+        results.add(new Result(check.plus(" - document code", " - كود المستند"), ok ? "pass" : "fail",
+                new Text("read \"" + read + "\"" + (ok ? " → type 1, number 1751" : ""),
+                        "اتقرا \"" + read + "\"" + (ok ? "، يعني نوع 1 ورقم 1751" : ""))));
         out.println(ok ? "  OK" : "  Not the code: read \"" + read + "\"");
     }
 
@@ -397,39 +427,50 @@ public final class HardwareCheck {
         return read;
     }
 
-    private void scan(String check, String question, String expected) {
+    private void scan(Text check, String question, String expected) {
         String read = readScan(question);
         boolean ok = read.strip().equals(expected);
-        results.add(new Result(check, ok ? "pass" : "fail", "read \"" + read + "\", expected \"" + expected + "\""));
+        results.add(new Result(check, ok ? "pass" : "fail", new Text(
+                "read \"" + read + "\", expected \"" + expected + "\"",
+                "اتقرا \"" + read + "\"، والمتوقع \"" + expected + "\"")));
         out.println(ok ? "  OK" : "  Not the same: expected " + expected);
     }
 
-    private void drawer(String check) throws ReportException {
+    private void drawer(Text check) throws ReportException {
         if (thermal == null) {
-            skip(check, "no receipt printer chosen");
+            skip(check, NO_RECEIPT);
             return;
         }
         // A drawer is wired to one pin, so the other one never opens it: the first pin that does is the answer, and
         // the check fails only when neither does.
-        List<String> tried = new ArrayList<>();
+        List<PdfPrinter.DrawerPin> tried = new ArrayList<>();
         for (PdfPrinter.DrawerPin pin : PdfPrinter.DrawerPin.values()) {
             try {
                 output.drawer(thermal, pin);
             } catch (ReportException e) {
                 out.println("  " + e.getMessage());
-                results.add(new Result(check, "fail", pin + ": " + e.getMessage()));
+                results.add(new Result(check, "fail", Text.same(pin + ": " + e.getMessage())));
                 return;
             }
             String outcome = outcome(ask("Did the drawer open on " + pin + "? (y/n/s)"));
             if (!outcome.equals("fail")) {
-                results.add(new Result(check, outcome, outcome.equals("pass") ? "opens on " + pin : ""));
+                results.add(new Result(check, outcome, outcome.equals("pass")
+                        ? new Text("opens on " + pin, "بيتفتح على السن " + number(pin)) : Text.same("")));
                 return;
             }
-            tried.add(pin.name());
+            tried.add(pin);
         }
         String note = ask("What went wrong? (one line)").strip();
-        results.add(new Result(check, "fail",
-                "opened on neither " + String.join(" nor ", tried) + (note.isEmpty() ? "" : "; " + note)));
+        Text neither = new Text(
+                "opened on neither " + tried.stream().map(Enum::name).collect(Collectors.joining(" nor ")),
+                "ما اتفتحش على " + tried.stream().map(pin -> "السن " + number(pin))
+                        .collect(Collectors.joining(" ولا ")));
+        results.add(new Result(check, "fail", note.isEmpty() ? neither : neither.plus("; " + note, "؛ " + note)));
+    }
+
+    /** The number of a pin, {@code 2} for {@code PIN_2}. */
+    private static String number(PdfPrinter.DrawerPin pin) {
+        return pin.name().substring(pin.name().indexOf('_') + 1);
     }
 
     private PdfLabels labels(PdfLabels labels) {
@@ -438,11 +479,11 @@ public final class HardwareCheck {
         return labels;
     }
 
-    private void rollLabels(String check) throws ReportException {
+    private void rollLabels(Text check) throws ReportException {
         String printer = pickPrinter("The label printer (number or name; empty = the receipt printer)", printers);
         printer = printer != null ? printer : thermal;
         if (printer == null) {
-            skip(check, "no label printer");
+            skip(check, new Text("no label printer", "مفيش طابعة ملصقات"));
             return;
         }
         String size = ask("Label size in mm, width x height [40x25]");
@@ -461,8 +502,11 @@ public final class HardwareCheck {
             output.print(labels.toBytes(), printer, labels.paper(), PrintOptions.DEFAULT, "roll-labels-" + attempt);
             String answer = ask("Is each label inside its paper label, and do the barcodes scan? (y/n/s)");
             if (!answer.toLowerCase(Locale.ROOT).startsWith("n")) {
-                results.add(new Result(check, outcome(answer), String.format(Locale.ROOT,
-                        "%sx%s mm, %d across, offset x %.1f y %.1f mm", width, height, across, x, y)));
+                results.add(new Result(check, outcome(answer), new Text(
+                        String.format(Locale.ROOT, "%sx%s mm, %d across, offset x %.1f y %.1f mm",
+                                width, height, across, x, y),
+                        String.format(Locale.ROOT, "%sx%s مم، %d في العرض، الزحزحة x %.1f y %.1f مم",
+                                width, height, across, x, y))));
                 return;
             }
             String shift = ask("How far off is the print, in mm: right down (e.g. 1.5 -0.5; empty = give up)");
@@ -477,12 +521,14 @@ public final class HardwareCheck {
                 break;
             }
         }
-        results.add(new Result(check, "fail", String.format(Locale.ROOT, "last offset x %.1f y %.1f mm", x, y)));
+        results.add(new Result(check, "fail", new Text(
+                String.format(Locale.ROOT, "last offset x %.1f y %.1f mm", x, y),
+                String.format(Locale.ROOT, "آخر زحزحة x %.1f y %.1f مم", x, y))));
     }
 
-    private void sheetLabels(String check) throws ReportException {
+    private void sheetLabels(Text check) throws ReportException {
         if (office == null) {
-            skip(check, "no office printer chosen");
+            skip(check, NO_OFFICE);
             return;
         }
         String layout = ask("Columns x rows on the A4 sheet [3x8]");
@@ -512,9 +558,9 @@ public final class HardwareCheck {
         return document;
     }
 
-    private void pageRange(String check) throws ReportException {
+    private void pageRange(Text check) throws ReportException {
         if (office == null) {
-            skip(check, "no office printer chosen");
+            skip(check, NO_OFFICE);
             return;
         }
         output.print(fourPages().toBytes(), office, Paper.A4,
@@ -522,9 +568,9 @@ public final class HardwareCheck {
         verdict(check, "Did one sheet come out, with PAGE 2 on the front and PAGE 3 on the back?");
     }
 
-    private void previewWindow(String check) throws InterruptedException {
+    private void previewWindow(Text check) throws InterruptedException {
         if (dryRun) {
-            skip(check, "needs the window: not in a dry run");
+            skip(check, new Text("needs the window: not in a dry run", "محتاجة النافذة، فما بتتعملش في التجربة"));
             return;
         }
         out.println("  The preview window opens. Type 2-3 in Pages, tick Both sides, choose the office printer,");
@@ -549,19 +595,22 @@ public final class HardwareCheck {
         verdict(check, "Did one sheet come out, with PAGE 2 on the front and PAGE 3 on the back?");
     }
 
-    private void declaredPapers(String check) {
+    private void declaredPapers(Text check) {
         for (String printer : printers) {
             StringBuilder line = new StringBuilder();
+            StringBuilder arabic = new StringBuilder();
             for (Paper paper : new Paper[]{Paper.A4, Paper.A5}) {
-                line.append(paper.name()).append(papers.declares(printer, paper)
-                        .map(declared -> declared ? " yes  " : " NO  ").orElse(" ?  "));
+                Optional<Boolean> declared = papers.declares(printer, paper);
+                line.append(paper.name()).append(declared.map(yes -> yes ? " yes  " : " NO  ").orElse(" ?  "));
+                arabic.append(paper.name()).append(declared.map(yes -> yes ? " أيوه  " : " لأ  ").orElse(" ؟  "));
             }
             out.println("  " + printer + ": " + line.toString().strip());
-            results.add(new Result(check + " - " + printer, "info", line.toString().strip()));
+            results.add(new Result(check.plus(" - " + printer, " - " + printer), "info",
+                    new Text(line.toString().strip(), arabic.toString().strip())));
         }
     }
 
-    private void watermark(String check) throws ReportException, IOException {
+    private void watermark(Text check) throws ReportException, IOException {
         Path file = folder.resolve("hardware-check-watermark.pdf");
         write(file, PdfDocument.rtl(Paper.A4).title("نسخة للعميل").text("هذه الصفحة عليها علامة مائية.")
                 .watermark("صورة").toBytes());
@@ -572,7 +621,7 @@ public final class HardwareCheck {
         verdict(check, "Did the pasted text have the two lines only, WITHOUT the large word, in both readers?");
     }
 
-    private void groupedExcel(String check) throws ReportException, IOException {
+    private void groupedExcel(Text check) throws ReportException, IOException {
         List<Line> lines = List.of(new Line("Ahmed", "Bolt", new BigDecimal("10")),
                 new Line("Ahmed", "Nut", new BigDecimal("5")), new Line("Mona", "Screw", new BigDecimal("7")),
                 new Line("Omar", "Washer", new BigDecimal("3")));
@@ -595,13 +644,13 @@ public final class HardwareCheck {
         return in.hasNextLine() ? in.nextLine() : "";
     }
 
-    private void verdict(String check, String question) {
+    private void verdict(Text check, String question) {
         String answer = ask(question + " (y/n/s)");
         String note = "";
         if (answer.toLowerCase(Locale.ROOT).startsWith("n")) {
             note = ask("What went wrong? (one line)");
         }
-        results.add(new Result(check, outcome(answer), note));
+        results.add(new Result(check, outcome(answer), Text.same(note)));
     }
 
     private static String outcome(String answer) {
@@ -609,8 +658,8 @@ public final class HardwareCheck {
         return a.startsWith("y") ? "pass" : a.startsWith("n") ? "fail" : "skipped";
     }
 
-    private void skip(String check, String why) {
-        out.println("  Skipped: " + why);
+    private void skip(Text check, Text why) {
+        out.println("  Skipped: " + why.en());
         results.add(new Result(check, "skipped", why));
     }
 
@@ -622,24 +671,55 @@ public final class HardwareCheck {
         }
     }
 
+    /** Writes the report in English and in Arabic, side by side; returns the English one. */
     private Path writeReport() throws IOException {
+        String when = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+        String java = "Java " + System.getProperty("java.version");
+        String system = System.getProperty("os.name") + ' ' + System.getProperty("os.version");
+
         StringBuilder md = new StringBuilder();
-        md.append("## Hardware check, ").append(LocalDateTime.now().format(DateTimeFormatter.ofPattern(
-                "yyyy-MM-dd HH:mm"))).append(dryRun ? " (dry run)" : "").append("\n\n");
-        md.append("- Java ").append(System.getProperty("java.version")).append(", ")
-                .append(System.getProperty("os.name")).append(' ').append(System.getProperty("os.version"))
-                .append("\n");
+        md.append("## Hardware check, ").append(when).append(dryRun ? " (dry run)" : "").append("\n\n");
+        md.append("- ").append(java).append(", ").append(system).append("\n");
         md.append("- Office printer: ").append(office == null ? "none" : "`" + office + "`").append("\n");
         md.append("- Receipt printer: ").append(thermal == null ? "none" : "`" + thermal + "`, " + roll.name()
                 + ", " + dpi + " dpi").append("\n\n");
         md.append("| Check | Result | Note |\n|---|---|---|\n");
         for (Result result : results) {
-            md.append("| ").append(result.check()).append(" | ").append(result.outcome()).append(" | ")
-                    .append(result.note().replace("|", "\\|")).append(" |\n");
+            row(md, result.check().en(), result.outcome(), result.note().en());
         }
-        Path file = folder.resolve("hardware-check-report.md");
+
+        StringBuilder ar = new StringBuilder();
+        ar.append("## فحص الأجهزة، ").append(when).append(dryRun ? " (تجربة من غير طباعة)" : "").append("\n\n");
+        ar.append("- ").append(java).append("، ").append(system).append("\n");
+        ar.append("- طابعة المكتب: ").append(office == null ? "مفيش" : "`" + office + "`").append("\n");
+        ar.append("- طابعة الإيصالات: ").append(thermal == null ? "مفيش" : "`" + thermal + "`، " + roll.name()
+                + "، " + dpi + " dpi").append("\n\n");
+        ar.append("| الفحص | النتيجة | ملاحظة |\n|---|---|---|\n");
+        for (Result result : results) {
+            row(ar, result.check().ar(), arabic(result.outcome()), result.note().ar());
+        }
+
+        Files.writeString(folder.resolve(ARABIC_REPORT), ar.toString(), StandardCharsets.UTF_8);
+        Path file = folder.resolve(REPORT);
         Files.writeString(file, md.toString(), StandardCharsets.UTF_8);
         return file;
+    }
+
+    private static void row(StringBuilder md, String check, String outcome, String note) {
+        md.append("| ").append(check).append(" | ").append(outcome).append(" | ").append(note.replace("|", "\\|"))
+                .append(" |\n");
+    }
+
+    /** The result as the Arabic report says it. */
+    private static String arabic(String outcome) {
+        return switch (outcome) {
+            case "pass" -> "نجح";
+            case "fail" -> "فشل";
+            case "skipped" -> "اتخطّى";
+            case "info" -> "معلومة";
+            case "error" -> "خطأ";
+            default -> outcome;
+        };
     }
 
     /** For the automated test: the results so far. */

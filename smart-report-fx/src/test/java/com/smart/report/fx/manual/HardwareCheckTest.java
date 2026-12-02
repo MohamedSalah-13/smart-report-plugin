@@ -35,7 +35,7 @@ class HardwareCheckTest {
         return out.toString();
     }
 
-    private record Run(HardwareCheck check, String report, String console) {}
+    private record Run(HardwareCheck check, String report, String arabic, String console) {}
 
     private static Run run(Path folder, List<String> answers) throws Exception {
         ByteArrayOutputStream console = new ByteArrayOutputStream();
@@ -43,7 +43,10 @@ class HardwareCheckTest {
                 new ByteArrayInputStream(String.join("\n", answers).concat("\n").getBytes(StandardCharsets.UTF_8)),
                 new PrintStream(console, true, StandardCharsets.UTF_8), folder, true, PRINTERS, PAPERS);
         Path report = check.run();
-        return new Run(check, Files.readString(report, StandardCharsets.UTF_8), console.toString(StandardCharsets.UTF_8));
+        assertEquals(HardwareCheck.REPORT, report.getFileName().toString());
+        return new Run(check, Files.readString(report, StandardCharsets.UTF_8),
+                Files.readString(folder.resolve(HardwareCheck.ARABIC_REPORT), StandardCharsets.UTF_8),
+                console.toString(StandardCharsets.UTF_8));
     }
 
     @Test
@@ -110,6 +113,43 @@ class HardwareCheckTest {
     }
 
     @Test
+    void theReportIsAlsoWrittenInArabic(@TempDir Path folder) throws Exception {
+        Run run = run(folder, List.of("2", "3", "80", "203", "all",
+                // A. invoice; B. one receipt, cut, with a note typed in English
+                "y", "1", "y", "only one came out",
+                // C. scanner: Code 128 read, EAN-13 wrong, QR and the document code not read
+                "y", "SHP-2026-0042", "123", "", "",
+                // D. opens on pin 2; E. the receipt printer, fine; F. sheet labels; G. pages
+                "y", "", "40x25", "1", "y", "3x8", "y", "y",
+                // J. watermark; K. Excel
+                "y", "n", "the totals stayed"));
+
+        String arabic = run.arabic();
+        assertTrue(arabic.startsWith("## فحص الأجهزة، "), arabic);
+        assertTrue(arabic.contains("(تجربة من غير طباعة)"), arabic);
+        assertTrue(arabic.contains("- طابعة المكتب: `HP LaserJet`"), arabic);
+        assertTrue(arabic.contains("- طابعة الإيصالات: `XP-80C`، 80mm، 203 dpi"), arabic);
+        assertTrue(arabic.contains("| الفحص | النتيجة | ملاحظة |"), arabic);
+        assertTrue(arabic.contains("| A. طابعة المكتب: فاتورة A4 عربية | نجح |"), arabic);
+        assertTrue(arabic.contains("| B. طابعة الإيصالات: نسختين من الإيصال | فشل | 1 إيصال، كل واحد مقصوص لوحده؛"
+                + " only one came out؛ اتعمل واتبعت للطابعة في "), arabic);
+        assertTrue(arabic.contains("| C. الماسح: Code 128 و EAN-13 و QR وكود المستند - Code 128 | نجح |"), arabic);
+        assertTrue(arabic.contains("- EAN-13 | فشل | اتقرا \"123\"، والمتوقع \"4006381333931\" |"), arabic);
+        assertTrue(arabic.contains("- كود المستند | فشل | اتقرا \"\" |"), arabic);
+        assertTrue(arabic.contains("| D. درج النقدية: السن اللي بيفتحه | نجح | بيتفتح على السن 2 |"), arabic);
+        assertTrue(arabic.contains("| E. ملصقات على لفة، والزحزحة | نجح | 40.0x25.0 مم، 1 في العرض، الزحزحة x 0.0 y 0.0 مم |"),
+                arabic);
+        assertTrue(arabic.contains("| H. نافذة المعاينة: الصفحات والوجهين | اتخطّى |"), arabic);
+        assertTrue(arabic.contains("| I. المقاسات اللي كل طابعة بتعلنها - XP-80C | معلومة | A4 لأ  A5 لأ |"), arabic);
+        assertTrue(arabic.contains("| I. المقاسات اللي كل طابعة بتعلنها - HP LaserJet | معلومة | A4 أيوه  A5 أيوه |"),
+                arabic);
+        assertTrue(arabic.contains("| J. العلامة المائية ما بتتنسخش مع النص | نجح |"), arabic);
+        assertTrue(arabic.contains("| K. تقرير Excel بمجموعات مفتوح في Excel | فشل | the totals stayed |"), arabic);
+        assertEquals(run.report().lines().filter(line -> line.startsWith("| ")).count(),
+                arabic.lines().filter(line -> line.startsWith("| ")).count(), "كل سطر في التقرير الإنجليزي له سطر في العربي");
+    }
+
+    @Test
     void aPrinterThatCannotDoTheJobIsQuestioned(@TempDir Path folder) throws Exception {
         Run run = run(folder, List.of(
                 // the label printer as the office printer: it lists no A4, so "n" and HP instead
@@ -126,6 +166,8 @@ class HardwareCheckTest {
         assertTrue(run.report().contains("| C. Scanner: Code 128, EAN-13, QR and the document code | skipped | no scanner |"),
                 run.report());
         assertFalse(Files.exists(folder.resolve("hardware-check-scanner-codes.pdf")), "nothing printed for no scanner");
+        assertTrue(run.arabic().contains("| C. الماسح: Code 128 و EAN-13 و QR وكود المستند | اتخطّى | مفيش ماسح |"),
+                run.arabic());
     }
 
     @Test
@@ -148,6 +190,7 @@ class HardwareCheckTest {
         assertTrue(run.report().contains(
                 "| D. Cash drawer: the pin that opens it | fail | opened on neither PIN_2 nor PIN_5; no cable |"),
                 run.report());
+        assertTrue(run.arabic().contains("| فشل | ما اتفتحش على السن 2 ولا السن 5؛ no cable |"), run.arabic());
     }
 
     @Test
