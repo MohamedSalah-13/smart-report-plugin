@@ -1,12 +1,13 @@
 # Project Status
 
 - **Last reviewed:** 2026-12-02
-- **Commit:** bada486 (master)
+- **Commit:** bd970b3 (master)
 - **Summary:** 22 done · 4 in progress · 2 remaining
 
-The build and the tests were not run for the review itself. CI passed on this commit: Ubuntu and Windows, Java 21 and
-25. Of the 33 GitHub issues, 31 are closed (all as completed) and 2 are open. No pull request is open, `master` is the
-only branch, and the code has no TODO, FIXME, disabled test or unimplemented method.
+`./mvnw verify` passed on 9d8a5eb, the commit of PR 127, and so did CI: Ubuntu and Windows, Java 21 and 25. CI on the
+merge commit was still running at review time. Of the 33 GitHub issues, 31 are closed (all as completed) and 2 are
+open. No pull request is open; besides `master`, GitHub still has the branch of PR 127, `build/central-groupid`, which
+is merged. The code has no TODO, FIXME, disabled test or unimplemented method.
 
 ## Done
 
@@ -61,11 +62,12 @@ Quality and process
 - [ ] **Release 3.0.0** — master carries two changes that break a program of 2.x, so the next release is 3.0.0:
   JasperReports 7, which needs every template of version 6 converted, and #38, which stops a document that 2.x printed
   with `?`. The poms are still 2.12.3, and neither the API check nor the release skill stops a 2.12.4: a fix for 2.12
-  needs a branch from the tag `v2.12.3`. `README.md` already says "from `v3.0.0`" — `pom.xml:11`, PRs 119 and 123.
-  Missing:
+  needs a branch from the tag `v2.12.3`. `README.md` already says "from `v3.0.0`", and "What's New" of both READMEs
+  has a 3.0.0 section (PR 126) — `pom.xml:12`, PRs 119, 123 and 126. It is also the first release that goes to Maven
+  Central (below). Missing:
   - Convert a real template with Jaspersoft Studio 7 and compare its paper: the one step of the guide nobody has tried.
   - The hardware check (#42), since PRs 117 and 123 changed code that draws.
-  - A 3.0.0 entry in "What's New" of both READMEs: the newest one is 2.12.3. "Upgrading from 2.x" is written.
+  - A 3.0.0 entry in `CHANGELOG.md`: the newest one is 2.12.3.
   - `docs/REVIEW.md` asks for use in a real program first.
 - [ ] **Manual checks on real devices (#42)** — the tool and its guide are ready; no full run exists, #42 has no
   comment and none of its 10 boxes is ticked. The only run known is a local one of 2026-11-28 20:51, before the input
@@ -80,9 +82,17 @@ Quality and process
   - The next release must run the check: PR 117 changed the code that draws letterheads and Code 128. What it draws
     was compared with 2.12.3 and is the same, but not on a printer. PR 123 changed text too: spaces no font knows, and
     an emoji in Arabic text.
-- [ ] **Maven Central (#36)** — English Javadoc, the javadoc jar, the signing profile and the workflow are done
-  (PRs 73, 75, 113), and the groupId is the verified namespace `io.github.mohamedsalah-13` (2026-12-02). Missing:
-  the signing key, the four secrets and `CENTRAL_PUBLISH` (none is set). Nothing has been published — `.github/workflows/central.yml`, `RELEASING.md`
+- [ ] **Maven Central (#36)** — everything before the first release is done; nothing has been published —
+  `.github/workflows/central.yml`, `RELEASING.md` ("Maven Central")
+  - Done before: English Javadoc, the javadoc jar, the signing profile and the workflow (PRs 73, 75, 113).
+  - Done on 2026-12-02: the account on central.sonatype.com and its verified namespace `io.github.mohamedsalah-13`,
+    now the groupId (PR 127; JitPack still serves `com.github.MohamedSalah-13.smart-report-plugin`, checked on
+    9d8a5eb); the signing key `1F68443EC4023430`, on keyserver.ubuntu.com; the four secrets; and `CENTRAL_PUBLISH`
+    set to `true`, so every `v*` tag now uploads.
+  - Missing: the first upload, on `v3.0.0`. It is also the first use of `MAVEN_GPG_KEY`, whose content GitHub does
+    not show. Then Publish on central.sonatype.com, and the Central coordinates in both READMEs and
+    `claude-skill/pdf-print/SKILL.md` (`RELEASING.md`, step 6). #36 closes once a release can be downloaded from
+    Central.
 - [ ] **Use in a real desktop program** — begun outside this repository on 2.12.2, for part of its reports only; the
   evidence is not in this repository. `docs/REVIEW.md` asks for it before 3.0 is planned.
   #38 makes it matter more: an item name that printed `?` stops the document in 3.0.0
@@ -99,7 +109,6 @@ languages, the code of the Egyptian e-receipt.
 
 - 2.12.2 changed the preview window's toolbar (PR 112). Its layout has a test, but no hardware check is recorded for
   the release. Was it run, or not needed because only the layout changed?
-- Is publishing on Maven Central still wanted? What is left needs the maintainer's own account, key and secrets.
 - Dependabot alerts are disabled on the repository, so a known vulnerability does not show by itself. Turn them on?
 - Does 3.0.0 take the split of `PdfDocument` too, or only what master has now (Jasper 7 and #38)?
 - Dependabot stored `mvnw.cmd` with CRLF in PR 120, against `.gitattributes`, and may do so again with the next wrapper.
@@ -118,3 +127,6 @@ languages, the code of the Egyptian e-receipt.
 - 2026-12-01 (7b3689b): a character that is in no font stops the document (PR 123, #38 closed), the second breaking
   change of 3.0.0. Nothing moved on #36 or #42.
 - 2026-12-02 (bada486): only this file changed (PR 124). Nothing moved on #36 or #42, and nothing was released.
+- 2026-12-02 (bd970b3): Maven Central set up up to the first release (#36): account, namespace, groupId (PR 127),
+  signing key, secrets and `CENTRAL_PUBLISH`, which answers the open question whether Central is still wanted. "What's
+  New" of 3.0.0 written (PR 126). Nothing moved on #42, and nothing was released.
