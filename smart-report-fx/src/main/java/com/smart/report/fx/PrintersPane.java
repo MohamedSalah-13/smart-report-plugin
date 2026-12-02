@@ -124,7 +124,7 @@ public final class PrintersPane {
         Paper paper = paperOf(role);
         PdfDocument page = rightToLeft ? PdfDocument.rtl(paper) : PdfDocument.ltr(paper);
         // اسم الطابعة من نظام التشغيل: حرف غريب فيه ما يمنعش صفحة التجربة.
-        page.failOnMissingGlyphs(false).title(texts.testTitle())
+        page.options(o -> o.withFailOnMissingGlyphs(false)).title(texts.testTitle())
                 .field(texts.role(), roleName(role))
                 .field(texts.printer(), printer)
                 .field(texts.paper(), paper.name())

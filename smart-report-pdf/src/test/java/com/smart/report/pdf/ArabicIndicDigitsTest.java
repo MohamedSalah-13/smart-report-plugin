@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** {@link PdfDocument#arabicIndicDigits}: كل رقم بيترسم ١٢٣، في نفس مكانه، والرموز لاتيني. */
+/** {@link PdfOptions#withArabicIndicDigits}: كل رقم بيترسم ١٢٣، في نفس مكانه، والرموز لاتيني. */
 class ArabicIndicDigitsTest {
 
     private static String text(byte[] pdf) throws Exception {
@@ -30,7 +30,7 @@ class ArabicIndicDigitsTest {
     }
 
     private static PdfDocument invoice(boolean arabic) {
-        PdfDocument document = PdfDocument.rtl(Paper.A5).arabicIndicDigits(arabic)
+        PdfDocument document = PdfDocument.rtl(Paper.A5).options(o -> o.withArabicIndicDigits(arabic))
                 .letterhead("شركة النور", "ت: 0100 000 0000")
                 .title("فاتورة رقم 1751")
                 .field("التاريخ", "2026-11-28")
@@ -80,7 +80,7 @@ class ArabicIndicDigitsTest {
         for (int i = 0; i < 80; i++) {
             table.row("يوم", "5");
         }
-        String text = text(PdfDocument.rtl(Paper.A5).arabicIndicDigits(true).table(table).toBytes());
+        String text = text(PdfDocument.rtl(Paper.A5).options(o -> o.withArabicIndicDigits(true)).table(table).toBytes());
         assertTrue(text.contains("١") && text.contains("٢"), text);
         assertFalse(text.chars().anyMatch(c -> c >= '0' && c <= '9'), text);
     }
@@ -88,7 +88,7 @@ class ArabicIndicDigitsTest {
     /** الماسح محتاج لاتيني: محتوى QR والباركود والكود تحته زي ما هم. */
     @Test
     void symbolsStayLatin() throws Exception {
-        byte[] pdf = PdfDocument.rtl(Paper.ROLL_80).arabicIndicDigits(true).text("إيصال 42")
+        byte[] pdf = PdfDocument.rtl(Paper.ROLL_80).options(o -> o.withArabicIndicDigits(true)).text("إيصال 42")
                 .barcode("SHP-2026-0042").qrCode("INV-42").ean13("4006381333931").toBytes();
         String text = text(pdf);
         assertTrue(text.contains("٤٢"), text);

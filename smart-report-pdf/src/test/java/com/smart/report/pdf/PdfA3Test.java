@@ -95,7 +95,7 @@ class PdfA3Test {
                 .image(stamp(), 25, Align.END)
                 .watermark("صورة")
                 .attach("invoice.xml", xml, "application/xml")
-                .pdfA3(true);
+                .options(o -> o.withPdfA3(true));
     }
 
     @Test
@@ -107,14 +107,14 @@ class PdfA3Test {
     /** الفحص بيشتغل فعلًا: نفس المستند من غير {@code pdfA3} بيفشل. */
     @Test
     void theSameDocumentWithoutPdfA3Fails() throws Exception {
-        ValidationResult result = validate(invoice().pdfA3(false).toBytes());
+        ValidationResult result = validate(invoice().options(o -> o.withPdfA3(false)).toBytes());
         assertTrue(!result.isCompliant(), "a plain PDF must not pass");
         assertTrue(failures(result).contains("6.6") || failures(result).contains("6.2"), failures(result));
     }
 
     @Test
     void aReceiptOnARollIsValidToo() throws Exception {
-        byte[] pdf = PdfDocument.rtl(Paper.ROLL_80).title("إيصال").text("شكرا لزيارتكم").pdfA3(true).toBytes();
+        byte[] pdf = PdfDocument.rtl(Paper.ROLL_80).title("إيصال").text("شكرا لزيارتكم").options(o -> o.withPdfA3(true)).toBytes();
         ValidationResult result = validate(pdf);
         assertTrue(result.isCompliant(), failures(result));
     }
@@ -197,7 +197,7 @@ class PdfA3Test {
 
     @Test
     void aBatchMixingPdfA3AndPlainDocumentsIsRefused() throws Exception {
-        PdfBatch batch = PdfBatch.of(invoice(), invoice().pdfA3(false));
+        PdfBatch batch = PdfBatch.of(invoice(), invoice().options(o -> o.withPdfA3(false)));
         com.smart.report.ReportException error = assertThrows(com.smart.report.ReportException.class,
                 batch::toBytes);
         assertTrue(error.getMessage().contains("document 2 is not"), error.getMessage());

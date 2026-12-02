@@ -87,7 +87,7 @@ public final class ReportLook {
                     + totalsFontSize);
         }
         this.totalsFontSize = totalsFontSize;
-        this.textScale = PdfDocument.checkedTextScale(textScale);
+        this.textScale = PdfOptions.checkedTextScale(textScale);
         if (baseColor > 0xFFFFFF) {
             throw new IllegalArgumentException("A colour is 0x000000 to 0xFFFFFF: " + baseColor);
         }
@@ -179,7 +179,7 @@ public final class ReportLook {
                 totalsFontSize, factor, baseColor, compactRows, report);
     }
 
-    /** Tighter table rows in every document, to fit more on a page ({@link PdfDocument#compactRows}). */
+    /** Tighter table rows in every document, to fit more on a page ({@link PdfOptions#withCompactRows}). */
     public ReportLook withCompactRows(boolean value) {
         return new ReportLook(colors, inkSaver, grid, stripes, pageNumbers, printedDate, printedUser, prePrintedTopMm,
                 totalsFontSize, textScale, baseColor, value, report);
@@ -291,10 +291,10 @@ public final class ReportLook {
     }
 
     /**
-     * Applies the look to the document: a {@link PdfDocument#style} that suits its paper, with the colours; the page
-     * number style; the printed line with the current time; the pre-printed paper; the totals size; and the
-     * text factor. Returns the
-     * same document.
+     * Applies the look to the document's {@link PdfDocument#options options}: a {@link PdfOptions#withStyle style}
+     * that suits its paper, with the colours; the page number style; the printed line with the current time; the
+     * pre-printed paper; the totals size; the text factor; and compact rows. The other options of the document
+     * (the printer resolution, the font, PDF/A-3...) stay as the program set them. Returns the same document.
      *
      * @param user the user name for the printed line; {@code null} = without it
      */
@@ -303,14 +303,15 @@ public final class ReportLook {
         PdfStyle paper = PdfStyle.forPaper(document.paper());
         PdfStyle style = (baseColor < 0 ? paper.withColorSet(colors) : paper.withBaseColor(baseColor))
                 .withGrid(grid).withStripes(stripes);
-        document.style(inkSaver ? style.inkSaver() : style)
-                .pageNumberStyle(pageNumbers)
-                .printedOn(printedDate ? LocalDateTime.now() : null)
-                .printedBy(printedUser ? user : null)
-                .totalsFontSize(totalsFontSize)
-                .textScale(textScale)
-                .compactRows(compactRows);
-        return prePrinted() ? document.prePrinted(prePrintedTopMm) : document.plainPaper();
+        PdfOptions options = document.options()
+                .withStyle(inkSaver ? style.inkSaver() : style)
+                .withPageNumberStyle(pageNumbers)
+                .withPrintedOn(printedDate ? LocalDateTime.now() : null)
+                .withPrintedBy(printedUser ? user : null)
+                .withTotalsFontSize(totalsFontSize)
+                .withTextScale(textScale)
+                .withCompactRows(compactRows);
+        return document.options(prePrinted() ? options.withPrePrinted(prePrintedTopMm) : options.withPlainPaper());
     }
 
     /**
@@ -322,10 +323,10 @@ public final class ReportLook {
      * @param user the user name for the printed line; {@code null} = without it
      */
     public PdfDocument applyToReport(PdfDocument document, String user) {
-        applyTo(document, user)
-                .showLetterhead(report.letterhead())
-                .showTitle(report.title())
-                .showSubtitle(report.subtitle());
+        applyTo(document, user).options(options -> options
+                .withLetterheadShown(report.letterhead())
+                .withTitleShown(report.title())
+                .withSubtitleShown(report.subtitle()));
         if (!report.closing()) {
             document.footer("");
         } else if (!report.closingText().isEmpty()) {
@@ -354,7 +355,7 @@ public final class ReportLook {
                 .title(rightToLeft ? "فاتورة بيع 1751" : "Sales invoice 1751")
                 .field(rightToLeft ? "العميل" : "Customer", rightToLeft ? "أحمد علي" : "Ahmed Ali")
                 .table(table)
-                .pageNumbers(paper.roll() ? PageNumbers.NONE : PageNumbers.ALWAYS);
+                .options(o -> o.withPageNumbers(paper.roll() ? PageNumbers.NONE : PageNumbers.ALWAYS));
         return applyTo(document, user);
     }
 
@@ -381,7 +382,7 @@ public final class ReportLook {
                 .subtitle(rightToLeft ? "من 2026-11-01 إلى 2026-11-30" : "From 2026-11-01 to 2026-11-30")
                 .table(table)
                 .footer(rightToLeft ? "تم إنشاء هذا التقرير بواسطة البرنامج" : "This report was made by the program")
-                .pageNumbers(paper.roll() ? PageNumbers.NONE : PageNumbers.ALWAYS);
+                .options(o -> o.withPageNumbers(paper.roll() ? PageNumbers.NONE : PageNumbers.ALWAYS));
         return applyToReport(document, user);
     }
 

@@ -82,7 +82,7 @@ public final class AccountStatement {
         Objects.requireNonNull(paper, "paper");
         PdfDocument document = rightToLeft ? PdfDocument.rtl(paper) : PdfDocument.ltr(paper);
         letterhead.writeTo(document);
-        document.style(PdfStyle.forPaper(paper).withGrid(!paper.roll()));
+        document.options(o -> o.withStyle(PdfStyle.forPaper(paper).withGrid(!paper.roll())));
         if (!title.isBlank()) {
             document.title(title);
         }

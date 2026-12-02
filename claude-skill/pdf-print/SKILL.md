@@ -65,6 +65,14 @@ currencies, `v2.11.0`; text size, an own colour, compact rows and report parts i
 the wider statement and the module path, `v2.12.0`. A program on an older tag that needs one of these
 moves to the newest tag.
 
+**How a document is written** - the printer resolution, PDF/A-3, the font, Arabic-Indic digits, the style, the text
+size, compact rows, the page numbers, the letterhead on every page, the printed line, pre-printed paper - is
+`PdfOptions` from `v3.0.0`: `document.options(o -> o.withPrinterDpi(203).withCompactRows(true))`, or one
+`PdfOptions` the program keeps for all its documents, passed to `document.options(shop)`. Up to `v2.12.x` each was a
+method of `PdfDocument` with the same name and no `with`: `document.printerDpi(203).compactRows(true)`. Write the
+form of the tag the program is on; this file shows the `v3.0.0` form. `PdfLabels` keeps its own `printerDpi`,
+`font` and `failOnMissingGlyphs`.
+
 ```xml
 <repositories>
     <!-- Named so that it is asked before JitPack: JitPack answers some coordinates it does not have with an
@@ -165,8 +173,8 @@ What each part is:
   statement, or `table.cellStyle((row, column, text) -> ... ? CellStyle.bold() : CellStyle.PLAIN)`; the generic
   report takes `.parameter(PdfReportProvider.NEGATIVE_IN_RED, true)`. Do not prefix numbers with symbols to
   mark them.
-- **Arabic-Indic digits** (`١٢٣`) for the whole document (from `v2.11.0`): `.arabicIndicDigits(true)` on
-  `PdfDocument`, or `.parameter(PdfReportProvider.ARABIC_INDIC_DIGITS, true)`. Do not convert digits in the
+- **Arabic-Indic digits** (`١٢٣`) for the whole document (from `v2.11.0`): `withArabicIndicDigits(true)` in the
+  document's options, or `.parameter(PdfReportProvider.ARABIC_INDIC_DIGITS, true)`. Do not convert digits in the
   program's strings: bidi ordering works on Latin digits, and codes must stay Latin for the scanner.
 - **A stamp or signature image** in the body (from `v2.11.0`): `document.image(pngBytes, widthMm, Align.END)` or
   `image(path, widthMm, align)`; it keeps its shape, never splits, and moves whole to the next page.
@@ -175,7 +183,7 @@ What each part is:
 - `summary(label, value)` lines and one `summaryTotal(label, value)` - the figure the reader looks for.
 - `footer(text)` - a closing sentence drawn once, after the last part; and page numbers by themselves once
   there is more than one page.
-- `letterheadOnEveryPage(true)` - the letterhead (and logo) on top of every page, for long statements; a table
+- `withLetterheadOnEveryPage(true)` in the options - the letterhead (and logo) on top of every page, for long statements; a table
   that continues has its header under it. Without it the letterhead is on the first page only.
 - `pageFooter(text)` - a small line at the bottom of **every** page, above the page number (the company's
   address or a "printed from" line). Not the same as `footer`.
@@ -187,7 +195,7 @@ What each part is:
 - `pageBreak()` - the next part starts on a new page (from `v2.9.0`): an annex after a
   statement, a section per truck in one report. It never leaves a blank page: at the top of a page (nothing
   drawn yet below the letterhead) it does nothing, and the page it opens is kept only if something is drawn on
-  it, so a loop may add a section and a break each time, and a break before notes that turn out empty is fine. The new page has the letterhead only with `letterheadOnEveryPage(true)`,
+  it, so a loop may add a section and a break each time, and a break before notes that turn out empty is fine. The new page has the letterhead only with `withLetterheadOnEveryPage(true)`,
   and the page numbers carry on. On a thermal roll it does nothing (a receipt is one page). Several customers'
   or drivers' statements are **not** one document with breaks - their page numbers would run on from one to
   the next - but a `PdfBatch` (see "Variants").
@@ -228,7 +236,8 @@ What each part is:
   call `PdfPrinter.openCashDrawer(settings)` at the till (it does nothing when no drawer is fitted), and use the
   ready `PrintersPane.of(settings).paper("thermal", Paper.ROLL_80).build()` for the printers screen: role
   printers, a missing-printer mark, a test page and the drawer with its test button. Do not write that screen.
-- **On a thermal printer, give the document its resolution** (from `v2.11.0`): `.printerDpi(203)` (or 300...).
+- **On a thermal printer, give the document its resolution** (from `v2.11.0`):
+  `.options(o -> o.withPrinterDpi(203))` (or 300...).
   Every bar and QR module then is a whole number of printer dots on the dot grid; without it a 0.33 mm bar is
   2.64 dots and the driver makes bars uneven. A symbol that cannot fit with at least 2 dots (and 0.25 mm for bars)
   throws a `ReportException` from `toBytes`/`save`.
@@ -250,9 +259,9 @@ What each part is:
   empty for anything that is not such a code, and accepts Arabic-Indic digits. Digits only, never letters: an
   Arabic keyboard layout turns a scanned Latin letter into an Arabic one. Store nothing: compute it again on reprint.
 - **An archivable invoice** (from `v2.11.0`): `.attach("invoice.xml", signedXmlBytes, "application/xml")` puts
-  the e-invoice XML inside the PDF, and `.pdfA3(true)` writes PDF/A-3B (it passes veraPDF). Use both when the
-  program must keep the invoice file for years; do not build PDF/A with another library. A `PdfBatch` of such
-  invoices is PDF/A-3B too (from `v2.11.2`); the batch must be all `pdfA3` or none, and a repeated attachment
+  the e-invoice XML inside the PDF, and `.options(o -> o.withPdfA3(true))` writes PDF/A-3B (it passes veraPDF). Use
+  both when the program must keep the invoice file for years; do not build PDF/A with another library. A `PdfBatch`
+  of such invoices is PDF/A-3B too (from `v2.11.2`); the batch must be all PDF/A-3 or none, and a repeated attachment
   name gets its document number (`invoice-2.xml`).
 - **The Saudi simplified tax invoice QR** (ZATCA e-invoicing, phase 1) - when the program issues invoices in
   Saudi Arabia, the receipt or invoice ends with this code:
@@ -316,7 +325,7 @@ subtitle and sets the closing line as the shop chose; keep `applyTo` for invoice
 settings screen for all of it is ready, from `v2.12.0`: `ReportLookPane.of(look).onChange(l -> store(l.encode()))
 .build()` in `smart-report-fx`, with a live preview; do not write one; `look.sample(paper, rtl, user)` is the settings
 screen's live preview.
-Appearance, only when asked: `document.style(PdfStyle.forPaper(paper).withHeaderColors(0x2C3E50, 0xFFFFFF))`,
+Appearance, only when asked: `document.options(o -> o.withStyle(PdfStyle.forPaper(paper).withHeaderColors(0x2C3E50, 0xFFFFFF)))`,
 `.withStripes(true)`, `.withGrid(false)`, `.withMargin(28f)`, or `.inkSaver()` for no fills at all. Without a
 style the page gets smaller type and margins on A5 by itself.
 
@@ -522,7 +531,8 @@ cannot require those two themselves, and without them the first document fails w
   complains, say so to the user rather than working round it silently.
 - **Another font** - for the whole program, the program's own TTF as the classpath resource
   `fonts/report-font.ttf` (and `fonts/report-font-bold.ttf`), or `-Dsmart.report.pdf.font=/path/to/font.ttf`.
-  For one document (from `v2.9.0`), `document.font(PdfFont.of(regularPath, boldPath))`, or
+  For one document (from `v2.9.0`), `document.options(PdfOptions.DEFAULT.withFont(PdfFont.of(regularPath, boldPath)))`
+  (`PdfFont.of` throws a checked `ReportException`, so make it outside a lambda), or
   `PdfFont.of(bytes)` for a font inside the jar; other documents keep the program's font. Make the `PdfFont`
   once and reuse it: it reads and checks the files, and throws `ReportException` for a `.ttc`, a CFF `.otf` or
   a font that forbids embedding. An Arabic document needs a font with the Arabic presentation forms (Noto Naskh
@@ -532,7 +542,8 @@ cannot require those two themselves, and without them the first document fails w
 - **A character no font has** (an emoji in an item name) stops the document, from `v3.0.0`, with a
   `MissingGlyphException` (a `ReportException`): show the user its `character()` and `text()` where the program shows
   its errors, so they can correct the item. This holds for every document, the generic report and `PdfLabels`. Print
-  `?` instead only where the user of the program says so: `.failOnMissingGlyphs(false)`, or
+  `?` instead only where the user of the program says so: `.options(o -> o.withFailOnMissingGlyphs(false))` on a
+  document, `.failOnMissingGlyphs(false)` on `PdfLabels`, or
   `.parameter(PdfReportProvider.FAIL_ON_MISSING_GLYPHS, false)` in the generic report. From `v2.9.0` to `v2.12.x` it
   was off: there, add `.failOnMissingGlyphs(true)` to invoices, statements and other money documents.
 - **Receipts on a thermal printer** - the same `PdfDocument` on a roll (from `v2.4.0`):
@@ -604,7 +615,7 @@ cannot require those two themselves, and without them the first document fails w
   that the group id carries the repository name (`...MohamedSalah-13.smart-report-plugin`) and that the
   version has its `v`.
 - **A `?` on the page.** A character no font has. The log names it (`No PDF font has a glyph for ...`).
-  Use a font that covers it, as under "Variants". From `v3.0.0` it happens only with `failOnMissingGlyphs(false)`;
+  Use a font that covers it, as under "Variants". From `v3.0.0` it happens only with `withFailOnMissingGlyphs(false)`;
   before that, add `failOnMissingGlyphs(true)` where a `?` must never be printed. Up to `v2.8.0`, `²`, `³`, `½` and `±` (as in "م³") come out as `?` on a computer without Arial or
   DejaVu; from `v2.9.0` they are drawn from Liberation Sans, which ships inside PDFBox.
 - **Text in the wrong order.** Almost always text that was shaped or reversed before it reached the library,

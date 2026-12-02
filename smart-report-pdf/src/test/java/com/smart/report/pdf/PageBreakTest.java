@@ -103,7 +103,7 @@ class PageBreakTest {
     @ValueSource(booleans = {false, true})
     void aBreakFollowedOnlyByPartsThatDrawNothingLeavesNoPage(boolean rightToLeft) throws Exception {
         float footer = Glyphs.of(document(rightToLeft, Paper.A5).title("Statement").text("body")
-                .pageNumbers(PageNumbers.ALWAYS).footer("Thank you").toBytes()).first("Thank").y();
+                .options(o -> o.withPageNumbers(PageNumbers.ALWAYS)).footer("Thank you").toBytes()).first("Thank").y();
         Map<String, Consumer<PdfDocument>> nothing = new LinkedHashMap<>();
         nothing.put("empty text", d -> d.text(""));
         nothing.put("null text", d -> d.text(null));
@@ -117,8 +117,8 @@ class PageBreakTest {
         for (Map.Entry<String, Consumer<PdfDocument>> part : nothing.entrySet()) {
             for (boolean everyPage : new boolean[] {false, true}) {
                 PdfDocument document = document(rightToLeft, Paper.A5).letterhead("Safa Haulage")
-                        .letterheadOnEveryPage(everyPage).title("Statement").text("body")
-                        .pageNumbers(PageNumbers.ALWAYS).footer("Thank you").pageBreak();
+                        .options(o -> o.withLetterheadOnEveryPage(everyPage)).title("Statement").text("body")
+                        .options(o -> o.withPageNumbers(PageNumbers.ALWAYS)).footer("Thank you").pageBreak();
                 part.getValue().accept(document);
                 Glyphs glyphs = Glyphs.of(document.toBytes());
                 String which = part.getKey() + (everyPage ? ", letterhead on every page" : "");
@@ -130,7 +130,7 @@ class PageBreakTest {
         }
         // من غير ترويسة: التذييل في نفس مكانه بالظبط زي ما لو الفاصل والأجزاء الفاضية ما كانوش موجودين.
         PdfDocument plain = document(rightToLeft, Paper.A5).title("Statement").text("body")
-                .pageNumbers(PageNumbers.ALWAYS).footer("Thank you").pageBreak();
+                .options(o -> o.withPageNumbers(PageNumbers.ALWAYS)).footer("Thank you").pageBreak();
         nothing.values().forEach(part -> part.accept(plain));
         assertEquals(footer, Glyphs.of(plain.toBytes()).first("Thank", 1).y(), 0.01f);
     }
@@ -152,9 +152,9 @@ class PageBreakTest {
     @ValueSource(booleans = {false, true})
     void theNewPageFollowsTheLetterheadRule(boolean rightToLeft) throws Exception {
         Glyphs every = Glyphs.of(document(rightToLeft, Paper.A5).letterhead("Safa Haulage", "Cairo")
-                .letterheadOnEveryPage(true).title("Statement").text("first").pageBreak().heading("Annex").toBytes());
+                .options(o -> o.withLetterheadOnEveryPage(true)).title("Statement").text("first").pageBreak().heading("Annex").toBytes());
         Glyphs firstUnder = Glyphs.of(document(rightToLeft, Paper.A5).letterhead("Safa Haulage", "Cairo")
-                .letterheadOnEveryPage(true).heading("Annex").toBytes());
+                .options(o -> o.withLetterheadOnEveryPage(true)).heading("Annex").toBytes());
 
         assertTrue(every.drawn("Safa", 2), "الترويسة في الصفحة الجديدة");
         assertTrue(every.first("Safa", 2).y() < every.first("Annex", 2).y());

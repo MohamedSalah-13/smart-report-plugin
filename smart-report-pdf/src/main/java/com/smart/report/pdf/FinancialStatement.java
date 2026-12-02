@@ -77,7 +77,7 @@ public final class FinancialStatement {
         Objects.requireNonNull(paper, "paper");
         PdfDocument document = rightToLeft ? PdfDocument.rtl(paper) : PdfDocument.ltr(paper);
         letterhead.writeTo(document);
-        document.style(PdfStyle.forPaper(paper).withGrid(false));
+        document.options(o -> o.withStyle(PdfStyle.forPaper(paper).withGrid(false)));
         if (!title.isBlank()) {
             document.title(title);
         }

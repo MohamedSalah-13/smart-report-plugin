@@ -220,7 +220,7 @@ class QrCodeTest {
             for (int i = 1; i <= rows; i++) {
                 table.row("row" + i);
             }
-            List<Page> pages = render(PdfDocument.ltr(Paper.A5).pageNumbers(PageNumbers.NONE).table(table)
+            List<Page> pages = render(PdfDocument.ltr(Paper.A5).options(o -> o.withPageNumbers(PageNumbers.NONE)).table(table)
                     .qrCode(text, 40, Align.CENTER).toBytes(), 2f);
             float margin = PdfStyle.forPaper(Paper.A5).margin();
             for (Page page : pages) {

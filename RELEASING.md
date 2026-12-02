@@ -14,8 +14,9 @@ A new option is a new method or builder step, never a new component of a public 
 `ColumnDefinition`, `Paper`, `PreviewTexts`, ...). A new component breaks, at the source level, every record pattern
 that takes the record apart, even when the old constructor is kept. japicmp checks binary compatibility only, so the
 build does not catch it: 2.8.0 needed an upgrade note because `ColumnDefinition` got `total`. 2.9.0 followed the rule:
-the document font and the strict glyph mode are `PdfDocument.font(PdfFont)` and
-`PdfDocument.failOnMissingGlyphs(boolean)`, not components of `PdfStyle`.
+the document font and the strict glyph mode were methods of `PdfDocument`, not components of `PdfStyle`. Since 3.0.0
+an option of how a document is written is a `with` method of `PdfOptions` (a class, not a record, for this reason),
+such as `withFont(PdfFont)` and `withFailOnMissingGlyphs(boolean)`, not a new method of `PdfDocument`.
 
 The Javadoc of the public API is in English (2.11.0), so the javadoc jar and an IDE read for everyone; internal
 `//` comments may stay in Arabic. A broken `{@link}` fails the build (doclint).

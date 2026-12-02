@@ -65,7 +65,7 @@ public final class ShiftReport {
         Objects.requireNonNull(paper, "paper");
         PdfDocument document = rightToLeft ? PdfDocument.rtl(paper) : PdfDocument.ltr(paper);
         letterhead.writeTo(document);
-        document.style(PdfStyle.forPaper(paper).withGrid(false).withStripes(false));
+        document.options(o -> o.withStyle(PdfStyle.forPaper(paper).withGrid(false).withStripes(false)));
         if (!title.isBlank()) {
             document.title(title);
         }

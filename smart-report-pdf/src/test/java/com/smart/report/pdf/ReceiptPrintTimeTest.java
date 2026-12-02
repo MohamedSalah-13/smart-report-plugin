@@ -37,7 +37,7 @@ class ReceiptPrintTimeTest {
     /** ملّي ثانية لبناء الإيصال، ولإرساله للخدمة. */
     private static double[] once(int lines) throws Exception {
         long start = System.nanoTime();
-        byte[] pdf = receipt(lines).toPdf(Paper.ROLL_80, InvoiceLayout.MODERN).printerDpi(203).toBytes();
+        byte[] pdf = receipt(lines).toPdf(Paper.ROLL_80, InvoiceLayout.MODERN).options(o -> o.withPrinterDpi(203)).toBytes();
         long built = System.nanoTime();
         PrintToStreamTest.RecordingService service = new PrintToStreamTest.RecordingService(
                 new ByteArrayOutputStream());

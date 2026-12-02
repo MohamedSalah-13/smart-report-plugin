@@ -99,7 +99,7 @@ class Ean13AndLabelsTest {
     /** مع دقة الطابعة: كل خط وفراغ مضاعف صحيح للمربع، بالبكسل. */
     @Test
     void ean13InWholePrinterDots() throws Exception {
-        byte[] pdf = PdfDocument.rtl(Paper.ROLL_80).printerDpi(203).ean13("4006381333931").toBytes();
+        byte[] pdf = PdfDocument.rtl(Paper.ROLL_80).options(o -> o.withPrinterDpi(203)).ean13("4006381333931").toBytes();
         BufferedImage image = render(pdf, 0, 203);
         int module = Math.round(0.33f / 25.4f * 203);
         // صف قريب من فوق الخطوط: فوق الأرقام المكتوبة تحتها.
@@ -298,6 +298,6 @@ class Ean13AndLabelsTest {
         }
         assertEquals("4006381333931", ean(page).getText());
         // In a document the natural three dots still win when they fit.
-        assertTrue(PdfDocument.ltr(Paper.ROLL_80).printerDpi(203).ean13("4006381333931").toBytes().length > 0);
+        assertTrue(PdfDocument.ltr(Paper.ROLL_80).options(o -> o.withPrinterDpi(203)).ean13("4006381333931").toBytes().length > 0);
     }
 }

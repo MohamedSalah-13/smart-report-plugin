@@ -4,7 +4,7 @@ import com.smart.report.ReportException;
 
 /**
  * A document was not written because a character in it is in no font: neither the document's font nor the fallback
- * fonts ({@link PdfDocument#failOnMissingGlyphs(boolean)}). The program can show the user which character it is and
+ * fonts ({@link PdfOptions#withFailOnMissingGlyphs}). The program can show the user which character it is and
  * where; the message is in English, for the log.
  *
  * <pre>{@code

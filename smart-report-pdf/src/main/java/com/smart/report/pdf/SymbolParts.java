@@ -22,7 +22,7 @@ final class SymbolParts {
     static final float BAR_MODULE = 0.33f * POINTS_PER_MM;
     /** أضيق خط يتقري: 0.25 مم، نقطتين على الطابعة الحرارية. أضيق من كده الباركود بيفشل بدل ما يطلع بايظ. */
     static final float MIN_BAR_MODULE = 0.25f * POINTS_PER_MM;
-    /** أقل عدد نقط طابعة للمربع مع {@link PdfDocument#printerDpi}: نقطة واحدة بتضيع أو بتتمد مع الحبر. */
+    /** أقل عدد نقط طابعة للمربع مع {@link PdfOptions#withPrinterDpi}: نقطة واحدة بتضيع أو بتتمد مع الحبر. */
     static final int MIN_DOTS = 2;
     /** المسافة بين الخطوط والنص المكتوب تحتها. */
     private static final float BARCODE_CAPTION_GAP = 2f;

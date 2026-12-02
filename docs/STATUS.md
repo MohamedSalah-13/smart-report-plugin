@@ -2,7 +2,7 @@
 
 - **Last reviewed:** 2026-12-02
 - **Commit:** bd970b3 (master)
-- **Summary:** 22 done · 4 in progress · 2 remaining
+- **Summary:** 23 done · 4 in progress · 1 remaining
 
 `./mvnw verify` passed on 9d8a5eb, the commit of PR 127, and so did CI: Ubuntu and Windows, Java 21 and 25. CI on the
 merge commit was still running at review time. Of the 33 GitHub issues, 31 are closed (all as completed) and 2 are
@@ -53,9 +53,13 @@ Quality and process
   PR 121
 - [x] A character that is in no font stops the document instead of printing `?` (#38), on master and not released: every
   document, the generic report and the labels, with the character and its text in the error and in the preview, and
-  `failOnMissingGlyphs(false)` to print `?` as before — `MissingGlyphException.java`, `PdfDocument.java:135`,
+  `withFailOnMissingGlyphs(false)` to print `?` as before — `MissingGlyphException.java`, `PdfOptions.java`,
   `PdfLabels.java:134`, `PreviewWindow.java:566`, `README.md:1250`, PR 123
 - [x] Hardware check written into the release steps — `RELEASING.md` ("Before the tag", step 2), PR 111
+- [x] The writing options of `PdfDocument` are a separate immutable `PdfOptions` (#129, for 3.0.0, `docs/REVIEW.md`
+  🟡 4): 19 setters removed, `options(...)` in their place, japicmp excludes exactly those until `v3.0.0` is the
+  baseline, and an upgrade table in both READMEs; `PdfDocument` is 759 lines (946 before) — `PdfOptions.java`,
+  `PdfDocument.java`, `pom.xml` (japicmp `excludes`), `README.md` ("Options")
 
 ## In progress
 
@@ -99,7 +103,6 @@ Quality and process
 
 ## Remaining
 
-- [ ] Separate the writing options from the content in `PdfDocument` (882 lines when reviewed, 946 now), for 3.0 — source: `docs/REVIEW.md` 🟡 4
 - [ ] An automatic check that `README.md`, `README.ar.md` and `SKILL.md` agree — source: `docs/REVIEW.md` 🟡 6
 
 Ideas of `docs/REVIEW.md` that have no issue and are not counted: stock note and purchase order, an invoice in two
@@ -110,7 +113,6 @@ languages, the code of the Egyptian e-receipt.
 - 2.12.2 changed the preview window's toolbar (PR 112). Its layout has a test, but no hardware check is recorded for
   the release. Was it run, or not needed because only the layout changed?
 - Dependabot alerts are disabled on the repository, so a known vulnerability does not show by itself. Turn them on?
-- Does 3.0.0 take the split of `PdfDocument` too, or only what master has now (Jasper 7 and #38)?
 - Dependabot stored `mvnw.cmd` with CRLF in PR 120, against `.gitattributes`, and may do so again with the next wrapper.
   Leave it to the review of its pull requests, or ignore the wrapper in `.github/dependabot.yml`?
 - Are the three uncounted ideas above planned? If so, each needs an issue.

@@ -44,7 +44,7 @@ class ReportLookTest {
 
     @Test
     void aColorSetPaintsTheHeaderBand() throws Exception {
-        byte[] pdf = PdfDocument.ltr(Paper.A4).style(PdfStyle.standard().withColorSet(ColorSet.NAVY))
+        byte[] pdf = PdfDocument.ltr(Paper.A4).options(o -> o.withStyle(PdfStyle.standard().withColorSet(ColorSet.NAVY)))
                 .table(table(3)).toBytes();
         Glyphs.Glyph header = Glyphs.of(pdf).first("Item");
         BufferedImage page;
@@ -62,26 +62,26 @@ class ReportLookTest {
 
     @Test
     void thePrintedLineSitsUnderTheTitle() throws Exception {
-        byte[] pdf = PdfDocument.ltr(Paper.A4).title("Invoice").printedOn(WHEN).printedBy("Ahmed")
+        byte[] pdf = PdfDocument.ltr(Paper.A4).title("Invoice").options(o -> o.withPrintedOn(WHEN).withPrintedBy("Ahmed"))
                 .table(table(2)).toBytes();
         assertTrue(text(pdf).contains("Printed on 2026-11-28 10:30 by Ahmed"), text(pdf));
         Glyphs glyphs = Glyphs.of(pdf);
         assertTrue(glyphs.first("Printed").y() > glyphs.first("Invoice").y());
         assertTrue(glyphs.first("Printed").y() < glyphs.first("Item").y());
 
-        assertTrue(text(PdfDocument.ltr(Paper.A4).title("x").printedBy("Mona").toBytes()).contains("By Mona"));
-        assertTrue(text(PdfDocument.ltr(Paper.A4).title("x").printedOn(WHEN).toBytes())
+        assertTrue(text(PdfDocument.ltr(Paper.A4).title("x").options(o -> o.withPrintedBy("Mona")).toBytes()).contains("By Mona"));
+        assertTrue(text(PdfDocument.ltr(Paper.A4).title("x").options(o -> o.withPrintedOn(WHEN)).toBytes())
                 .contains("Printed on 2026-11-28 10:30"));
-        String arabic = text(PdfDocument.rtl(Paper.A4).title("فاتورة").printedOn(WHEN).printedBy("أحمد").toBytes());
+        String arabic = text(PdfDocument.rtl(Paper.A4).title("فاتورة").options(o -> o.withPrintedOn(WHEN).withPrintedBy("أحمد")).toBytes());
         assertTrue(arabic.contains("بواسطة"), arabic);
         // من غير عنوان السطر في أول المستند.
-        byte[] untitled = PdfDocument.ltr(Paper.A4).printedBy("Mona").table(table(1)).toBytes();
+        byte[] untitled = PdfDocument.ltr(Paper.A4).options(o -> o.withPrintedBy("Mona")).table(table(1)).toBytes();
         assertTrue(Glyphs.of(untitled).first("Mona").y() < Glyphs.of(untitled).first("Item").y());
     }
 
     @Test
     void pageNumbersAsOneSlashThree() throws Exception {
-        String text = text(PdfDocument.ltr(Paper.A5).pageNumberStyle(PageNumberStyle.SLASH).table(table(120))
+        String text = text(PdfDocument.ltr(Paper.A5).options(o -> o.withPageNumberStyle(PageNumberStyle.SLASH)).table(table(120))
                 .toBytes());
         assertTrue(text.contains("1 / "), text);
         assertFalse(text.contains("Page 1 of"));
@@ -93,7 +93,7 @@ class ReportLookTest {
     void prePrintedPaperLeavesTheTopForTheLetterhead() throws Exception {
         byte[] plain = PdfDocument.ltr(Paper.A4).table(table(150)).toBytes();
         byte[] printed = PdfDocument.ltr(Paper.A4).letterhead("Shop name", "Street 1").logo(null)
-                .prePrinted(40).table(table(150)).toBytes();
+                .options(o -> o.withPrePrinted(40)).table(table(150)).toBytes();
         String text = text(printed);
         assertFalse(text.contains("Shop name"), text);
         Glyphs before = Glyphs.of(plain);
@@ -102,26 +102,26 @@ class ReportLookTest {
         assertEquals(before.first("Item", 2).y() + 40 * MM, after.first("Item", 2).y(), 0.5f, "كل صفحة");
         assertTrue(pages(printed) >= pages(plain));
 
-        byte[] back = PdfDocument.ltr(Paper.A4).letterhead("Shop name").prePrinted(40).plainPaper().title("x").toBytes();
+        byte[] back = PdfDocument.ltr(Paper.A4).letterhead("Shop name").options(o -> o.withPrePrinted(40).withPlainPaper()).title("x").toBytes();
         assertTrue(text(back).contains("Shop name"));
-        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).prePrinted(-1));
+        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).options(o -> o.withPrePrinted(-1)));
     }
 
     @Test
     void theTotalsRowHasItsOwnSize() throws Exception {
         Glyphs normal = Glyphs.of(PdfDocument.ltr(Paper.A4).table(table(2)).toBytes());
-        Glyphs bigger = Glyphs.of(PdfDocument.ltr(Paper.A4).totalsFontSize(15).table(table(2)).toBytes());
+        Glyphs bigger = Glyphs.of(PdfDocument.ltr(Paper.A4).options(o -> o.withTotalsFontSize(15)).table(table(2)).toBytes());
         float ratio = bigger.first("Total").width() / normal.first("Total").width();
         assertEquals(15f / PdfStyle.standard().bodySize(), ratio, 0.05f);
         assertEquals(normal.first("row0").width(), bigger.first("row0").width(), 0.01f, "الصفوف زي ما هي");
-        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).totalsFontSize(3));
+        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).options(o -> o.withTotalsFontSize(3)));
     }
 
     /** 300 صف: الصفوف المضغوطة بتاخد صفحات أقل، والمسافة بين صف وصف أصغر، والخط نفسه. */
     @Test
     void compactRowsFitMoreOnAPage() throws Exception {
         byte[] normal = PdfDocument.ltr(Paper.A4).table(table(300)).toBytes();
-        byte[] compact = PdfDocument.ltr(Paper.A4).table(table(300)).compactRows(true).toBytes();
+        byte[] compact = PdfDocument.ltr(Paper.A4).table(table(300)).options(o -> o.withCompactRows(true)).toBytes();
         assertEquals(9, pages(normal));
         assertEquals(7, pages(compact));
 
@@ -142,7 +142,7 @@ class ReportLookTest {
     void aWrappedCellKeepsItsLinesApartWhenCompact() throws Exception {
         PdfTable table = PdfTable.create().column("Item", 1).column("Amount", 3, Align.END)
                 .row("FIRST galvanised steel nails for concrete, the large size LAST", "5.00").row("Hammer", "7.00");
-        Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5).table(table).compactRows(true).toBytes());
+        Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5).table(table).options(o -> o.withCompactRows(true)).toBytes());
         float first = glyphs.first("FIRST").y();
         float last = glyphs.first("LAST").y();
         float line = PdfStyle.forPaper(Paper.A5).bodySize() * 1.3f;
@@ -211,7 +211,7 @@ class ReportLookTest {
         }
         String hidden = text(bare.applyToReport(report(), "Omar").toBytes());
         assertTrue(hidden.contains("Omar"), "السطر المطبوع في أول التقرير: " + hidden);
-        assertTrue(text(report().showTitle(false).showLetterhead(false).toBytes()).contains("From 2026-11-01"));
+        assertTrue(text(report().options(o -> o.withTitleShown(false).withLetterheadShown(false)).toBytes()).contains("From 2026-11-01"));
     }
 
     /** عينة التقرير للمعاينة الحية بتتبع اختيارات التقرير، وعينة الفاتورة لأ. */
@@ -310,19 +310,19 @@ class ReportLookTest {
     /** كل النص بيكبر بنفس النسبة: العنوان والصفوف ورأس الجدول، وحجم الإجمالي بالنقطة زي ما هو. */
     @Test
     void theTextScaleEnlargesEveryPart() throws Exception {
-        Glyphs normal = Glyphs.of(PdfDocument.ltr(Paper.A4).title("Bill").totalsFontSize(12).table(table(2)).toBytes());
-        Glyphs larger = Glyphs.of(PdfDocument.ltr(Paper.A4).title("Bill").totalsFontSize(12).table(table(2))
-                .textScale(1.3f).toBytes());
+        Glyphs normal = Glyphs.of(PdfDocument.ltr(Paper.A4).title("Bill").options(o -> o.withTotalsFontSize(12)).table(table(2)).toBytes());
+        Glyphs larger = Glyphs.of(PdfDocument.ltr(Paper.A4).title("Bill").options(o -> o.withTotalsFontSize(12)).table(table(2))
+                .options(o -> o.withTextScale(1.3f)).toBytes());
         for (String word : new String[]{"Bill", "row0", "Item"}) {
             assertEquals(1.3f, larger.first(word).width() / normal.first(word).width(), 0.02f, word);
         }
         assertEquals(normal.first("Total").width(), larger.first("Total").width(), 0.01f, "بالنقطة");
 
-        Glyphs smaller = Glyphs.of(PdfDocument.ltr(Paper.A4).title("Bill").table(table(2)).textScale(0.8f).toBytes());
+        Glyphs smaller = Glyphs.of(PdfDocument.ltr(Paper.A4).title("Bill").table(table(2)).options(o -> o.withTextScale(0.8f)).toBytes());
         assertEquals(0.8f, smaller.first("row0").width() / normal.first("row0").width(), 0.02f);
-        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).textScale(0.5f));
-        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).textScale(2f));
-        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).textScale(Float.NaN));
+        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).options(o -> o.withTextScale(0.5f)));
+        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).options(o -> o.withTextScale(2f)));
+        assertThrows(IllegalArgumentException.class, () -> PdfDocument.ltr(Paper.A4).options(o -> o.withTextScale(Float.NaN)));
     }
 
     /** النسبة فوق شكل المستند نفسه، فالفاتورة الجاهزة والإيصال على اللفة بيتبعوها حتى لو كل واحد له style. */
@@ -333,7 +333,7 @@ class ReportLookTest {
             Invoice invoice = Invoice.builder(false).letterhead("Shop").title("Invoice").number("7")
                     .line(InvoiceLine.of("Hammer", "1", "85.00", "85.00")).grandTotal("Net", "85.00").build();
             Glyphs normal = Glyphs.of(invoice.toPdf(paper, InvoiceLayout.DETAILED).toBytes());
-            Glyphs larger = Glyphs.of(invoice.toPdf(paper, InvoiceLayout.DETAILED).textScale(look.textScale()).toBytes());
+            Glyphs larger = Glyphs.of(invoice.toPdf(paper, InvoiceLayout.DETAILED).options(o -> o.withTextScale(look.textScale())).toBytes());
             assertEquals(1.25f, larger.first("Hammer").width() / normal.first("Hammer").width(), 0.02f, paper.name());
         }
         Glyphs plain = Glyphs.of(ReportLook.DEFAULT.applyTo(PdfDocument.ltr(Paper.ROLL_80).table(table(2)), null)
@@ -345,7 +345,7 @@ class ReportLookTest {
     /** أصغر نسبة على أصغر ورق ما بتنزلش عن أصغر خط يتقري. */
     @Test
     void theTextScaleNeverGoesBelowTheSmallestSize() {
-        PdfStyle style = PdfDocument.ltr(Paper.ROLL_58).textScale(ReportLook.MIN_TEXT_SCALE).resolvedStyle();
+        PdfStyle style = PdfDocument.ltr(Paper.ROLL_58).options(o -> o.withTextScale(ReportLook.MIN_TEXT_SCALE)).resolvedStyle();
         assertEquals(PdfStyle.MIN_FONT_SIZE, style.smallSize(), 0.001f);
         assertTrue(style.bodySize() >= PdfStyle.MIN_FONT_SIZE);
     }
@@ -427,7 +427,7 @@ class ReportLookTest {
         for (int i = 0; i < 200; i++) {
             table.row("يوم", "5");
         }
-        byte[] pdf = PdfDocument.rtl(Paper.A5).pageNumberStyle(PageNumberStyle.SLASH).table(table).toBytes();
+        byte[] pdf = PdfDocument.rtl(Paper.A5).options(o -> o.withPageNumberStyle(PageNumberStyle.SLASH)).table(table).toBytes();
         int count = pages(pdf);
         assertTrue(count >= 2 && count <= 9, "one-digit page count: " + count);
         Glyphs glyphs = Glyphs.of(pdf);
