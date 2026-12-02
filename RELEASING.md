@@ -87,19 +87,22 @@ To upload a tag again: `gh workflow run central.yml -f tag=vX.Y.Z`.
 
 Once, before the first release:
 
-1. **Account and namespace.** Sign in on [central.sonatype.com](https://central.sonatype.com) with GitHub and read the
-   verified `io.github.…` namespace under *View Namespaces*, letter case included.
-2. **groupId.** Put that namespace (or one below it) in the parent `pom.xml` and in the `<parent>` of the five module
-   poms: Central does not take `com.github.…`. `api.baseline.groupId` keeps JitPack's, since the baseline comes from
-   there. JitPack serves the modules under its own coordinates whatever the groupId is (tried on 2026-11-30), but a
-   pom it cannot read it leaves out and still says "ok". So before any tag, push the commit to a branch and run
-   `bash .github/scripts/jitpack-check.sh <first 10 characters of the commit>`, which checks every jar and pom.
+1. **Account and namespace** (done, 2026-12-02). The account on [central.sonatype.com](https://central.sonatype.com)
+   signs in with GitHub; its verified namespace, under *View Namespaces*, is `io.github.mohamedsalah-13`, all in lower
+   case.
+2. **groupId** (done, 2026-12-02). That namespace is the groupId of the parent `pom.xml` and of the `<parent>` of the
+   five module poms: Central does not take `com.github.…`. `api.baseline.groupId` keeps JitPack's, since the baseline
+   comes from there. JitPack serves the modules under its own coordinates whatever the groupId is, but a pom it cannot
+   read it leaves out and still says "ok". So a change to the poms goes to a branch first, and
+   `bash .github/scripts/jitpack-check.sh <first 10 characters of the commit>` checks every jar and pom of it.
 3. **Signing key.** `gpg --full-generate-key`, then `gpg --keyserver keyserver.ubuntu.com --send-keys <key id>`. The
    name and the email address of the key become public. Keep a copy of the private key and its passphrase outside the
    repository.
 4. **Secrets** (`gh secret set <name>`): `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`, the two halves of a
    [user token](https://central.sonatype.com/usertoken); `MAVEN_GPG_KEY`, the output of
-   `gpg --armor --export-secret-keys <key id>`; `MAVEN_GPG_PASSPHRASE`.
+   `gpg --armor --export-secret-keys <key id>`; `MAVEN_GPG_PASSPHRASE`. In Windows PowerShell 5.1, pipe the key
+   through cmd, which passes the bytes as they are:
+   `cmd /c "gpg --armor --export-secret-keys <key id> | gh secret set MAVEN_GPG_KEY"`.
 5. **Switch it on**: `gh variable set CENTRAL_PUBLISH --body true`.
 6. **After the first published release**, add its coordinates to the Installation section of both READMEs and to
    `claude-skill/pdf-print/SKILL.md`. A program takes the library from one place or the other, never both: to Maven
