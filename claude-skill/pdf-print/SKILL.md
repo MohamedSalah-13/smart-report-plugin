@@ -174,7 +174,8 @@ What each part is:
   indents the first cell), `table.subtotal(...)` under it, and `table.grandTotal(...)` to close; a `cellStyle`
   rule on the headings' row numbers sets them in bold. Do not build the heading from a row with empty cells.
 - **An account statement with its invoices' items** (from `v3.2.0`): `document.head(title, party, period)` for the
-  head, `figure(label, value)` / `figureTotal(...)` for the boxes above the movements, `table.rowSpanning(3,
+  head, `figure(label, value)` / `figureTotal(...)` for the boxes above the movements (`note(text)` for a small
+  line under them), `table.rowSpanning(3,
   caption, ...)` for the balance brought forward and `table.totalsSpanning(balanceColumn, caption, figure)` for the
   closing balance, and `table.detailColumn(...)` before the first row with `table.details(title, lines)` after each
   invoice's row for its items. Do not build the items as rows of the statement's own columns, nor the boxes as a

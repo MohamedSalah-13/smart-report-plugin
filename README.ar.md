@@ -702,7 +702,8 @@ PdfDocument document = PdfDocument.rtl(Paper.A4)
         .figure("رصيد مرحل", "1,150.00")
         .figure("إجمالى مدين", "3,000.00")
         .figure("إجمالى دائن", "1,850.00")
-        .figureTotal("الرصيد الختامى", "2,300.00");
+        .figureTotal("الرصيد الختامى", "2,300.00")
+        .note("الأرصدة بالجنيه المصرى");
 PdfTable table = PdfTable.create()
         .column("التاريخ", 12).column("البيان", 13).column("المرجع", 10)
         .column("مدين", 13, Align.END).column("دائن", 13, Align.END).column("الرصيد", 14, Align.END)
@@ -728,6 +729,7 @@ document.table(table).save(path);
   العنوان و`withSubtitleShown(false)` بيشيل اللي قصاده، زي العنوان والعنوان الفرعي.
 - `figure(label, value)` صندوق عنوانه فوق وقيمته بخط عريض في آخره؛ والأرقام ورا بعض صف صناديق بعرض واحد، أربعة بالكتير،
   في صفحة واحدة. `figureTotal(...)` الرقم اللي القارئ بيدور عليه، متلوّن بلون رأس الجدول (بخط حواليه في توفير الحبر).
+- `note(text)` فقرة بخط صغير ولون باهت - اللي بيوضّح الأرقام اللي فوقها.
 - `rowSpanning(span, caption, cells...)` و`totalsSpanning(...)` بيدّوا أول خلية أول `span` أعمدة: بتلتف على عرضهم وما
   بتوسّعش ولا واحد منهم، والخلايا اللي بعدها بتملا الأعمدة اللي بعدهم.
 - `detailColumn(header, weight, align)` قبل أول صف، و`details(title, lines)` بعد صف، بيكتبوا السطور تحت الصف ده: داخلة

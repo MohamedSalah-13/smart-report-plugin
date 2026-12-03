@@ -59,6 +59,9 @@ final class Parts {
             case PdfDocument.TextBlock text -> List.of(Flow.of(
                     lines(frame, text.text(), false, style.bodySize(), style.textColor(), frame.side(text.align())))
                     .withJoin(Join.THROUGH));
+            case PdfDocument.NoteBlock note -> List.of(Flow.of(
+                    lines(frame, note.text(), false, style.smallSize(), style.mutedColor(), frame.side(Align.START)))
+                    .withJoin(Join.THROUGH));
             case PdfDocument.SpaceBlock space -> List.of(Flow.of(List.of())
                     .withGaps(space.points(), 0).withJoin(Join.GAP));
             case PdfDocument.FieldsBlock fields -> fields(frame, fields.fields());

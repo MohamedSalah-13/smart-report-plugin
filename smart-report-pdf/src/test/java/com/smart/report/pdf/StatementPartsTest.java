@@ -406,6 +406,24 @@ class StatementPartsTest {
                 "saving ink, not filled");
     }
 
+    @Test
+    void aNoteIsSmallerAndPalerThanTextAndStaysWithTheSubtitleHidden() throws Exception {
+        byte[] pdf = PdfDocument.ltr(Paper.A4).options(o -> o.withSubtitleShown(false))
+                .text("Balances in pounds.").note("Balances in pounds.").toBytes();
+        Glyphs glyphs = Glyphs.of(pdf);
+        List<Glyphs.Glyph> starts = glyphs.every("Balances");
+        List<Glyphs.Glyph> ends = glyphs.every("pounds");
+        assertEquals(2, starts.size(), "the text and the note are both drawn");
+        float text = ends.get(0).x() - starts.get(0).x();
+        float noted = ends.get(1).x() - starts.get(1).x();
+        assertTrue(noted < text - 5, "the same words narrower in the note's smaller type: " + noted + " / " + text);
+        assertEquals(starts.get(0).x(), starts.get(1).x(), 0.5f, "at the start of the line");
+        BufferedImage page = render(pdf);
+        int textInk = brightness(darkestInk(page, ends.get(0)));
+        int noteInk = brightness(darkestInk(page, ends.get(1)));
+        assertTrue(noteInk > textInk + 60, "in a paler colour than the text: " + noteInk + " / " + textInk);
+    }
+
     // ===================== الجملة الختامية =====================
 
     @Test
@@ -428,6 +446,24 @@ class StatementPartsTest {
         try (PDDocument document = Loader.loadPDF(pdf)) {
             return new PDFRenderer(document).renderImageWithDPI(0, 72, ImageType.RGB);
         }
+    }
+
+    /** أغمق بكسل في الكلمة اللي بتبدأ بالحرف ده (أول عشرين نقطة منها): لون الحبر اللي اترسمت بيه. */
+    private static Color darkestInk(BufferedImage page, Glyphs.Glyph glyph) {
+        Color darkest = Color.WHITE;
+        for (int y = Math.round(glyph.y() - 6); y <= Math.round(glyph.y()); y++) {
+            for (int x = Math.round(glyph.x()); x <= Math.round(glyph.x() + 20); x++) {
+                Color c = new Color(page.getRGB(x, y));
+                if (c.getRed() + c.getGreen() + c.getBlue() < darkest.getRed() + darkest.getGreen() + darkest.getBlue()) {
+                    darkest = c;
+                }
+            }
+        }
+        return darkest;
+    }
+
+    private static int brightness(Color color) {
+        return color.getRed() + color.getGreen() + color.getBlue();
     }
 
     /** لون البكسل عند نقطة على الصفحة (بالنقطة من أعلى يسارها)، والصورة مرسومة بـ72 نقطة في البوصة. */

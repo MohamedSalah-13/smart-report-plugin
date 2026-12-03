@@ -623,7 +623,8 @@ PdfDocument document = PdfDocument.rtl(Paper.A4)
         .figure("رصيد مرحل", "1,150.00")
         .figure("إجمالى مدين", "3,000.00")
         .figure("إجمالى دائن", "1,850.00")
-        .figureTotal("الرصيد الختامى", "2,300.00");
+        .figureTotal("الرصيد الختامى", "2,300.00")
+        .note("الأرصدة بالجنيه المصرى");
 PdfTable table = PdfTable.create()
         .column("التاريخ", 12).column("البيان", 13).column("المرجع", 10)
         .column("مدين", 13, Align.END).column("دائن", 13, Align.END).column("الرصيد", 14, Align.END)
@@ -649,6 +650,7 @@ document.table(table).save(path);
 - `figure(label, value)` is a box with its label above and its value in bold at its end; consecutive figures are one
   row of boxes of one width, four at most, kept on one page. `figureTotal(...)` is the figure the reader is looking
   for, filled in the table header's colour (ruled when saving ink).
+- `note(text)` is a paragraph in small type and a muted colour - what qualifies the figures above it.
 - `rowSpanning(span, caption, cells...)` and `totalsSpanning(...)` give the first cell the first `span` columns: it
   wraps at their width and widens none of them, and the cells after it fill the columns after the span.
 - `detailColumn(header, weight, align)`, before the first row, and `details(title, lines)`, after a row, list the

@@ -5,7 +5,8 @@
 ### Added
 - The parts of an account statement. `PdfDocument.head(title, under, opposite...)` - the title at the start with
   whose statement it is under it and the period opposite, where the printed line joins it - and `figure` /
-  `figureTotal` - key figures in boxes of one width above the movements, the total filled in the header's colour.
+  `figureTotal` - key figures in boxes of one width above the movements, the total filled in the header's colour -
+  and `note` - a paragraph in small type and a muted colour that qualifies them.
   `PdfTable.rowSpanning(span, ...)` and `totalsSpanning(span, ...)` - a first cell across the first `span`
   columns, for the balance brought forward and the closing balance. `PdfTable.detailColumn(...)` and
   `details(title, lines)` - an invoice's items under its row, set in on a shade behind a bar, with columns of their

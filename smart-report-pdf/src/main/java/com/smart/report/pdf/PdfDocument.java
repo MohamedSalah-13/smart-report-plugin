@@ -67,6 +67,9 @@ public final class PdfDocument {
     record TextBlock(String text, Align align) implements Block {
     }
 
+    record NoteBlock(String text) implements Block {
+    }
+
     record SpaceBlock(float points) implements Block {
     }
 
@@ -559,6 +562,15 @@ public final class PdfDocument {
 
     public PdfDocument text(String text, Align align) {
         return add(new TextBlock(text, align == null ? Align.START : align));
+    }
+
+    /**
+     * A paragraph in small type and a muted colour at the start of the line: what qualifies the figures above it,
+     * such as the currency an account statement's boxes are in. Unlike a subtitle it is part of the content, and
+     * shows whatever {@link PdfOptions#withSubtitleShown} says.
+     */
+    public PdfDocument note(String text) {
+        return add(new NoteBlock(text));
     }
 
     /** Vertical space in points. */
