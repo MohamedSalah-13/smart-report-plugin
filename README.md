@@ -1357,7 +1357,8 @@ show in the text.
 
 ## Licenses
 
-The project is licensed under the [MIT License](LICENSE). The bundled Noto Naskh Arabic font is licensed under the
+The project is licensed under the [Apache License 2.0](LICENSE) (see also [NOTICE](NOTICE)); versions 3.1.0 and
+earlier were released under the MIT License. The bundled Noto Naskh Arabic font is licensed under the
 [SIL Open Font License 1.1](smart-report-pdf/src/main/resources/com/smart/report/pdf/fonts/OFL.txt). Symbols it
 lacks are drawn from Liberation Sans, which ships inside the PDFBox jar under the same license (see PDFBox's
 `META-INF/LICENSE`); a PDF that uses them embeds a subset of it.

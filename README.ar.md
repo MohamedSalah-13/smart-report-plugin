@@ -1487,7 +1487,8 @@ module path)، وبيشغّل اختبارات JavaFX مرة تانية على J
 
 ## الرخص
 
-المشروع مرخّص تحت [MIT License](LICENSE). الخط المضمَّن Noto Naskh Arabic مرخّص تحت
+المشروع مرخّص تحت [Apache License 2.0](LICENSE) (وشوف كمان [NOTICE](NOTICE))؛ الإصدارات 3.1.0 وما قبلها
+اتنشرت تحت MIT License. الخط المضمَّن Noto Naskh Arabic مرخّص تحت
 [SIL Open Font License 1.1](smart-report-pdf/src/main/resources/com/smart/report/pdf/fonts/OFL.txt). الرموز اللي
 مش فيه بتترسم من Liberation Sans، اللي جاي جوّه jar الـ PDFBox بنفس الرخصة (شوف `META-INF/LICENSE` في PDFBox)؛
 والـ PDF اللي بيستخدمها بيتضمّن فيه جزء منه.

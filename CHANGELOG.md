@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- The license is now the Apache License 2.0, in place of MIT: it adds an explicit patent grant and matches
+  PDFBox, POI and ZXing. A `NOTICE` file comes with it. Versions 3.1.0 and earlier stay under MIT.
+
 ## [3.1.0] - 2026-12-03
 
 ### Added
