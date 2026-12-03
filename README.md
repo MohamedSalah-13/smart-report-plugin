@@ -103,7 +103,19 @@ Each kind of report is its own Maven module, so a program that only prints PDFs 
 
 ## Installation
 
-The library is served by [JitPack](https://jitpack.io) straight from the repository's tags:
+From 3.0.0 the library is on [Maven Central](https://central.sonatype.com/artifact/io.github.mohamedsalah-13/smart-report-pdf),
+which Maven uses with no setup:
+
+```xml
+<dependency>
+    <groupId>io.github.mohamedsalah-13</groupId>
+    <artifactId>smart-report-pdf</artifactId>
+    <version>3.0.1</version>
+</dependency>
+```
+
+[JitPack](https://jitpack.io) still serves every release straight from the repository's tags, including those
+before 3.0.0, which are on JitPack only. There the group id carries the repository's name and the version its `v`:
 
 ```xml
 <repositories>
@@ -119,6 +131,11 @@ The library is served by [JitPack](https://jitpack.io) straight from the reposit
     <version>v3.0.1</version>
 </dependency>
 ```
+
+Take the library from one place or the other, never both: to Maven they are two different libraries, and every
+class would be on the classpath twice. A program on JitPack moves to Central by changing the `groupId` of every
+smart-report module at once and dropping the `v` from the version; the JitPack repository can go if nothing else
+needs it.
 
 Change `artifactId` to `smart-report-fx`, `smart-report-excel` or `smart-report-jasper` for what you need.
 Built with Java 21. The `smart-report-fx` module exists from `v2.1.0`.

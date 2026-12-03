@@ -1,6 +1,6 @@
 ---
 name: pdf-print
-description: Adds PDF output and printing to a Java program with the shared smart-report library (smart-report-plugin on JitPack) instead of new print code - Arabic-ready documents on A4, A5 or an 80/58 mm roll, ready-made (invoice, quotation, receipt, statement, voucher, shift report) or built from tables, totals, the amount in words, signature boxes, QR (and ZATCA) codes and barcodes, plus item labels, a JavaFX preview, printer settings, and many documents as one job. Use when the user wants to print or produce a PDF from Java - "receipt printer", "طباعة", "اطبع الكشف", "اطبع كل الكشوف", "صفحة جديدة", "فاتورة PDF", "إيصال", "عرض سعر", "تقرير وردية", "ملصقات الأصناف", "طابعة حرارية", "التفقيط", "رمز QR", "باركود", "فاتورة ضريبية مبسطة", "معاينة قبل الطباعة", "زي الطباعة اللى فى naqlat" - and when a printed Arabic page comes out wrong (table reversed, text cut with "...", a minus or date on the wrong side, letters not joined), a long page is shrunk onto one sheet, or a program still prints a JavaFX node or uses iText.
+description: Adds PDF output and printing to a Java program with the shared smart-report library (smart-report-plugin, on Maven Central and JitPack) instead of new print code - Arabic-ready documents on A4, A5 or an 80/58 mm roll, ready-made (invoice, quotation, receipt, statement, voucher, shift report) or built from tables, totals, the amount in words, signature boxes, QR (and ZATCA) codes and barcodes, plus item labels, a JavaFX preview, printer settings, and many documents as one job. Use when the user wants to print or produce a PDF from Java - "receipt printer", "طباعة", "اطبع الكشف", "اطبع كل الكشوف", "صفحة جديدة", "فاتورة PDF", "إيصال", "عرض سعر", "تقرير وردية", "ملصقات الأصناف", "طابعة حرارية", "التفقيط", "رمز QR", "باركود", "فاتورة ضريبية مبسطة", "معاينة قبل الطباعة", "زي الطباعة اللى فى naqlat" - and when a printed Arabic page comes out wrong (table reversed, text cut with "...", a minus or date on the wrong side, letters not joined), a long page is shrunk onto one sheet, or a program still prints a JavaFX node or uses iText.
 ---
 
 # PDF print
@@ -16,7 +16,7 @@ finished integration to read as an example: `StatementPdf` and `StatementPrint` 
 
 ## What the library is, in one paragraph
 
-Four small Maven modules served from JitPack. `smart-report-pdf` writes the page with PDFBox alone and
+Four small Maven modules, on Maven Central from 3.0.0 and on JitPack. `smart-report-pdf` writes the page with PDFBox alone and
 carries its own Arabic font (Noto Naskh), so the output is the same on every computer; it also sends a PDF to
 a printer by name. `smart-report-fx` adds a JavaFX preview window on top of it. `smart-report-excel` and
 `smart-report-jasper` are separate and only for a program that needs them. The program never shapes Arabic,
@@ -77,36 +77,31 @@ method of `PdfDocument` with the same name and no `with`: `document.printerDpi(2
 form of the tag the program is on; this file shows the `v3.0.x` form. `PdfLabels` keeps its own `printerDpi`,
 `font` and `failOnMissingGlyphs`.
 
-```xml
-<repositories>
-    <!-- Named so that it is asked before JitPack: JitPack answers some coordinates it does not have with an
-         empty file, which breaks the build on a machine with an empty local repository. -->
-    <repository>
-        <id>central</id>
-        <url>https://repo.maven.apache.org/maven2</url>
-        <snapshots>
-            <enabled>false</enabled>
-        </snapshots>
-    </repository>
-    <repository>
-        <id>jitpack.io</id>
-        <url>https://jitpack.io</url>
-    </repository>
-</repositories>
+From `v3.0.0` the library is on Maven Central, which needs no `<repositories>`: the group id is
+`io.github.mohamedsalah-13` and the version is the tag without its `v`.
 
+```xml
 <!-- The page itself, saving and printing. Brings PDFBox and ZXing core (for the QR code). -->
 <dependency>
-    <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
+    <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v3.0.1</version>
+    <version>3.0.1</version>
 </dependency>
 <!-- Only for a JavaFX program that wants the preview window. JavaFX itself is the program's own. -->
 <dependency>
-    <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
+    <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-fx</artifactId>
-    <version>v3.0.1</version>
+    <version>3.0.1</version>
 </dependency>
 ```
+
+Older tags are on JitPack only: group id `com.github.MohamedSalah-13.smart-report-plugin`, version with its `v`
+(`v2.12.3`), and the JitPack repository in `<repositories>`, after one named `central`
+(`https://repo.maven.apache.org/maven2`): JitPack answers some coordinates it does not have with an empty file,
+which breaks the build on a machine with an empty local repository. A program already on JitPack may stay there,
+since JitPack serves every tag. It takes the library from one place or the other, never both - to Maven they are
+two libraries, and every class would be there twice - so a move to Central changes the group id and the version of
+every smart-report module at once.
 
 In a multi-module project put the version in the parent's `<properties>` and `<dependencyManagement>`, the
 way the project already manages its other versions. A backend that only writes PDFs takes `smart-report-pdf`
@@ -614,10 +609,11 @@ cannot require those two themselves, and without them the first document fails w
 
 ## When it does not work
 
-- **The dependency does not resolve.** JitPack builds a tag the first time it is asked, which takes a minute
-  or two: open `https://jitpack.io/com/github/MohamedSalah-13/smart-report-plugin/<tag>/build.log`. Check
-  that the group id carries the repository name (`...MohamedSalah-13.smart-report-plugin`) and that the
-  version has its `v`.
+- **The dependency does not resolve.** On Maven Central the group id is `io.github.mohamedsalah-13`, all in
+  lower case, and the version has no `v`; a release appears there some minutes to an hour after its tag, and
+  releases before `v3.0.0` are not there at all. On JitPack, which builds a tag the first time it is asked (a
+  minute or two: open `https://jitpack.io/com/github/MohamedSalah-13/smart-report-plugin/<tag>/build.log`),
+  the group id carries the repository name (`...MohamedSalah-13.smart-report-plugin`) and the version has its `v`.
 - **A `?` on the page.** A character no font has. The log names it (`No PDF font has a glyph for ...`).
   Use a font that covers it, as under "Variants". From `v3.0.0` it happens only with `withFailOnMissingGlyphs(false)`;
   before that, add `failOnMissingGlyphs(true)` where a `?` must never be printed. Up to `v2.8.0`, `²`, `³`, `½` and `±` (as in "م³") come out as `?` on a computer without Arial or
