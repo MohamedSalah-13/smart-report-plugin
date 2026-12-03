@@ -1,8 +1,10 @@
 # Releasing
 
-The library has no other home than its git tags: [JitPack](https://jitpack.io) builds a tag the first time someone
-asks for it (`com.github.MohamedSalah-13.smart-report-plugin:<module>:vX.Y.Z`) and serves what it built. A release is
-therefore a tag that JitPack has built, and a tag, once pushed, is never moved or deleted.
+A release is a git tag, and a tag, once pushed, is never moved or deleted. [JitPack](https://jitpack.io) builds a tag
+the first time someone asks for it (`com.github.MohamedSalah-13.smart-report-plugin:<module>:vX.Y.Z`) and serves what
+it built. From 3.0.0 the tag also goes to [Maven Central](#maven-central)
+(`io.github.mohamedsalah-13:<module>:X.Y.Z`), once someone presses Publish there. A release is therefore a tag that
+JitPack has built and Central has published.
 
 With Claude Code, the `release-notes` skill writes the changelog entry and the GitHub release, and `maven-release-tag`
 does the merge, the version bump, the build, the tag and the push. Neither does the hardware check or the steps after
@@ -46,8 +48,9 @@ The Javadoc of the public API is in English (2.11.0), so the javadoc jar and an 
 4. **Release notes**, one commit (`docs: release notes for X.Y.Z`):
    - `CHANGELOG.md`: a `## [X.Y.Z] - YYYY-MM-DD` entry with Added / Changed / Fixed.
    - The "What's New" section of `README.md` and "ما الجديد" of `README.ar.md`: a `### X.Y.Z` section on top.
-   - The version lines: `<version>vX.Y.Z</version>` in the Installation section of both READMEs and in the dependency
-     snippets of `claude-skill/pdf-print/SKILL.md`, and the "from `vX.Y.Z`" notes there for what is new.
+   - The version lines, in the Installation section of both READMEs and in the dependency snippets of
+     `claude-skill/pdf-print/SKILL.md`: `<version>X.Y.Z</version>` for Maven Central and `<version>vX.Y.Z</version>`
+     for JitPack. Then the "from `vX.Y.Z`" notes in `SKILL.md` for what is new.
 5. **Bump the poms**, one commit (`chore: bump version to X.Y.Z`): the `<version>` of the parent `pom.xml` and the
    `<parent>` version of the five module poms. `git grep -n "<version>X.Y.Z</version>" -- '*pom.xml'` lists six lines.
 6. **Build**: `./mvnw verify`. Every test, and the API check of each module against `api.baseline.version`, the last
@@ -72,21 +75,29 @@ The Javadoc of the public API is in English (2.11.0), so the javadoc jar and an 
    The JitPack run's summary names the line to change. It does not open the pull request itself: this repository
    does not let GitHub Actions open pull requests, and CI does not run on a pull request opened by a workflow, so
    the API check that the change is for would not run on it.
+4. **Maven Central.** The tag starts the [Maven Central workflow](.github/workflows/central.yml), which uploads it. Once
+   CI and the JitPack run are green, press **Publish** on
+   [central.sonatype.com](https://central.sonatype.com/publishing/deployments) (below). The READMEs already name the
+   version, so publish the same day. It can be downloaded once
+   `https://repo1.maven.org/maven2/io/github/mohamedsalah-13/smart-report-pdf/X.Y.Z/` answers, usually within half
+   an hour.
 
 ## Maven Central
 
-A second home for a release, under a groupId of its own and a version without the `v` (`X.Y.Z`). It is prepared and
-not switched on: no release is on Central yet ([#36](https://github.com/MohamedSalah-13/smart-report-plugin/issues/36)),
-and JitPack stays for the programs that use it.
+A second home for a release, under a groupId of its own and a version without the `v` (`X.Y.Z`), from 3.0.0 on
+([#36](https://github.com/MohamedSalah-13/smart-report-plugin/issues/36)). Releases before it are on JitPack only, and
+JitPack stays for the programs that use it.
 
 The [Maven Central workflow](.github/workflows/central.yml) runs on a tag once the repository variable
 `CENTRAL_PUBLISH` is `true`. It builds the tag, signs every file (the `central` profile of the parent pom) and uploads
 the bundle, which Central validates. It does not publish. Once CI and the JitPack run are green on the tag, press
 **Publish** on [central.sonatype.com](https://central.sonatype.com/publishing/deployments), or **Drop** to throw the
 upload away. **A published version can never be changed or deleted**; what is wrong in it is fixed in the next one.
-To upload a tag again: `gh workflow run central.yml -f tag=vX.Y.Z`.
+To upload a tag again, after a failed run or a **Drop**: `gh workflow run central.yml -f tag=vX.Y.Z`. The tag runs of
+3.0.0 and 3.0.1 failed with "The secret MAVEN_GPG_KEY is not set" (an empty secret, step 4 below) and were uploaded
+again this way.
 
-Once, before the first release:
+Once, for the first release (all done):
 
 1. **Account and namespace** (done, 2026-12-02). The account on [central.sonatype.com](https://central.sonatype.com)
    signs in with GitHub; its verified namespace, under *View Namespaces*, is `io.github.mohamedsalah-13`, all in lower
@@ -101,13 +112,15 @@ Once, before the first release:
    repository.
 4. **Secrets** (`gh secret set <name>`): `CENTRAL_USERNAME` and `CENTRAL_PASSWORD`, the two halves of a
    [user token](https://central.sonatype.com/usertoken); `MAVEN_GPG_KEY`, the output of
-   `gpg --armor --export-secret-keys <key id>`; `MAVEN_GPG_PASSPHRASE`. In Windows PowerShell 5.1, pipe the key
-   through cmd, which passes the bytes as they are:
-   `cmd /c "gpg --armor --export-secret-keys <key id> | gh secret set MAVEN_GPG_KEY"`.
+   `gpg --armor --export-secret-keys <key id>`; `MAVEN_GPG_PASSPHRASE`. On Windows run it in Git Bash, from the
+   repository's folder: Git for Windows' `gpg` holds the key and is not on the PATH of cmd or PowerShell, and
+   `gh secret set` stores an empty secret, without a word, when the command before the pipe is not found:
+   `gpg --armor --export-secret-keys <key id> | gh secret set MAVEN_GPG_KEY`. GitHub never shows a secret again, so
+   the first upload is what tells whether it holds the key.
 5. **Switch it on**: `gh variable set CENTRAL_PUBLISH --body true`.
 6. **After the first published release**, add its coordinates to the Installation section of both READMEs and to
-   `claude-skill/pdf-print/SKILL.md`. A program takes the library from one place or the other, never both: to Maven
-   they are two libraries, and every class would be there twice.
+   `claude-skill/pdf-print/SKILL.md` (done with 3.0.1). A program takes the library from one place or the other,
+   never both: to Maven they are two libraries, and every class would be there twice.
 
 To see the signed bundle without uploading anything, with the key and the passphrase in `MAVEN_GPG_KEY` and
 `MAVEN_GPG_PASSPHRASE`: `./mvnw -Pcentral deploy -DskipTests -DskipUpload=true`. The bundle is

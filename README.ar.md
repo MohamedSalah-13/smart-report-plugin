@@ -105,7 +105,23 @@
 
 ## التثبيت
 
-المكتبة بتتسحب من [JitPack](https://jitpack.io) مباشرة من tags المستودع:
+من 3.0.0 المكتبة موجودة على [Maven Central](https://central.sonatype.com/artifact/io.github.mohamedsalah-13/smart-report-pdf)،
+وده Maven بيستخدمه من غير أي إعداد:
+
+<div dir="ltr">
+
+```xml
+<dependency>
+    <groupId>io.github.mohamedsalah-13</groupId>
+    <artifactId>smart-report-pdf</artifactId>
+    <version>3.0.1</version>
+</dependency>
+```
+
+</div>
+
+و[JitPack](https://jitpack.io) لسه بيقدّم كل إصدار مباشرة من tags المستودع، ومنها اللي قبل 3.0.0 واللي موجودة عليه
+بس. هناك الـ groupId فيه اسم المستودع، والإصدار بالـ `v`:
 
 <div dir="ltr">
 
@@ -125,6 +141,10 @@
 ```
 
 </div>
+
+خد المكتبة من مكان واحد بس، مش من الاتنين: Maven بيشوفهم مكتبتين مختلفتين، وكل class هيبقى موجود مرتين في الـ
+classpath. البرنامج اللي على JitPack بينقل لـ Central بإنه يغيّر `groupId` كل وحدات smart-report مرة واحدة ويشيل
+الـ `v` من الإصدار؛ ومستودع JitPack يتشال لو مفيش حاجة تانية محتاجاه.
 
 غيّر `artifactId` لـ `smart-report-fx` أو `smart-report-excel` أو `smart-report-jasper` حسب اللي محتاجه.
 مبنية بـ Java 21. وحدة `smart-report-fx` موجودة من `v2.1.0`.
