@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1] - 2026-12-03
+
+### Fixed
+- A table whose longest words do not fit the page is set in smaller type until they do, down to 6 points, where its
+  widths were shared out and words and figures broke in two: "187,450" on one line and ".25" under it, read as another
+  figure. Past 6 points a heading's word breaks before a figure does. A table that fits is drawn as before. (#135)
+
 ## [3.0.0] - 2026-12-02
 
 ### Upgrade notes
