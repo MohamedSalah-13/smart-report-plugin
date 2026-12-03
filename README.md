@@ -15,6 +15,10 @@ A Java library for reports and printing, added to any project as a dependency:
 
 ## What's New
 
+### 3.1.0
+
+- **Added:** a report of groups in one table - each invoice with its lines and its total, then the grand total. `PdfTable.rowAcross` puts a group's heading across every column, `subtotal` its total under it, and `grandTotal` closes the table. See [Groups in one table](#groups-in-one-table-rowacross-subtotal-grandtotal).
+
 ### 3.0.1
 
 - **Fixed:** a table too wide for its page no longer breaks a figure in two ("187,450" on one line and ".25" under it). It is set in smaller type until its longest words fit, down to 6 points; past that a heading breaks before a figure does. A table that fits is drawn as before.
@@ -110,7 +114,7 @@ which Maven uses with no setup:
 <dependency>
     <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>3.0.1</version>
+    <version>3.1.0</version>
 </dependency>
 ```
 
@@ -128,7 +132,7 @@ before 3.0.0, which are on JitPack only. There the group id carries the reposito
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v3.0.1</version>
+    <version>v3.1.0</version>
 </dependency>
 ```
 
