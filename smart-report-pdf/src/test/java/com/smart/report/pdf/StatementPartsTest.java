@@ -287,6 +287,14 @@ class StatementPartsTest {
         assertEquals(new Color(style.headerFill()), pixel(page, tableLeft + TablePart.DETAIL_INDENT + 1, rice.y() - 3),
                 "behind a bar in the header's colour");
 
+        BufferedImage shop = render(ReportLook.DEFAULT.withBaseColor(0x2980B9)
+                .applyTo(PdfDocument.ltr(Paper.A4).table(table), null).toBytes());
+        Glyphs.Glyph riceInShop = Glyphs.of(ReportLook.DEFAULT.withBaseColor(0x2980B9)
+                .applyTo(PdfDocument.ltr(Paper.A4).table(table), null).toBytes()).first("Rice");
+        assertTrue(brightness(darkestInk(shop, riceInShop)) < 250,
+                "the lines in the text's colour tinted, not in the shop's light blue: "
+                        + darkestInk(shop, riceInShop));
+
         byte[] saving = statement(PdfDocument.ltr(Paper.A4)
                 .options(o -> o.withStyle(style.inkSaver())), table);
         Glyphs.Glyph riceSaving = Glyphs.of(saving).first("Rice");

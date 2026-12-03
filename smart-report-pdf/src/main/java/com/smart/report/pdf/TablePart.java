@@ -48,6 +48,8 @@ final class TablePart implements Part {
     private static final float DETAIL_TOP = 1f;
     private static final float DETAIL_BOTTOM = 2f;
     private static final float DETAIL_GAP = 4f;
+    /** كام من لون رأس الجدول في لون السطور. */
+    private static final float LINE_TINT = 0.4f;
 
     /** {@code GRAND}: الإجمالي الكلي تحت إجماليات فرعية ({@link PdfTable#grandTotal}). */
     private enum RowKind { HEADER, NORMAL, TOTAL, GRAND }
@@ -861,13 +863,17 @@ final class TablePart implements Part {
             }
         }
 
-        /** العناوين بخط عريض، أولها بلون نص الإجمالي وباقيها باهتة؛ والسطور بلون أهدى من الصفوف. */
+        /**
+         * العناوين بخط عريض، أولها بلون نص الإجمالي وباقيها باهتة؛ والسطور بلون أهدى من الصفوف: لون النص وفيه شوية
+         * من لون رأس الجدول. كانت بلون التمييز، وده بيبقى لون المحل نفسه (أزرق فاتح) لما الشكل يحدد اللون الأساسي.
+         */
         private void drawLine(Canvas canvas, DetailLine line, float top, boolean heading) throws IOException {
             PdfStyle style = frame.style();
             List<PdfTable.Column> columns = table.detailColumns();
             float leading = detailSize * TablePart.this.leading;
+            int lineColor = PdfStyle.mix(style.textColor(), style.headerFill(), LINE_TINT);
             for (int i = 0; i < line.cells().size(); i++) {
-                int color = !heading ? style.accentColor() : i == 0 ? style.totalsText() : style.mutedColor();
+                int color = !heading ? lineColor : i == 0 ? style.totalsText() : style.mutedColor();
                 List<Typesetter.Line> cell = line.cells().get(i);
                 float firstTop = top - DETAIL_PAD_Y - (line.height() - 2 * DETAIL_PAD_Y - cell.size() * leading) / 2;
                 for (int k = 0; k < cell.size(); k++) {
