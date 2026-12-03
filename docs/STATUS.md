@@ -1,14 +1,13 @@
 # Project Status
 
 - **Last reviewed:** 2026-12-03
-- **Commit:** c5db4fe (master)
-- **Summary:** 29 done · 3 in progress · 1 remaining
+- **Commit:** d606b01 (master)
+- **Summary:** 33 done · 2 in progress · 0 remaining
 
-CI passed on c5db4fe, the merge of PR 140: Ubuntu and Windows, Java 21 and 25. The build was not run for this review.
-Of the 34 GitHub issues, 33 are closed (all as completed) and 1 is open, #42. One pull request is open, PR 141 (the
-3.1.0 version bump). Besides `master`, GitHub has its branch `release/3.1.0` and the merged branches of PRs 139 and
-140. The code has no TODO, FIXME, disabled test or unimplemented method. The ten `UnsupportedOperationException`s are
-`catch` clauses: tests with no display, and a font that cannot be read.
+CI passed on d606b01, the merge of PR 146: Ubuntu and Windows, Java 21 and 25. The build was not run for this review.
+Of the 34 GitHub issues, 33 are closed (all as completed) and 1 is open, #42. No pull request is open, and `master` is
+the only branch on GitHub. The code has no TODO, FIXME, disabled test or unimplemented method. The ten
+`UnsupportedOperationException`s are `catch` clauses: tests with no display, and a font that cannot be read.
 
 ## Done
 
@@ -19,12 +18,16 @@ Releases
   GitHub release, API baseline moved and the japicmp excludes removed (PR 134). It went out without the hardware
   check (#42, below) — `CHANGELOG.md`, PRs 131 and 134
 - [x] 3.0.1 released on 2026-12-03, a table wider than its page (below): tag `v3.0.1` on 2ca62eb, JitPack build,
-  GitHub release, API baseline `v3.0.1`. The hardware check was skipped (#42) — `pom.xml:66`, PRs 136 and 137
-- [x] Maven Central (#36, closed): 3.0.0 and 3.0.1 are published as `io.github.mohamedsalah-13:<module>:X.Y.Z`, with
-  every pom, jar, signature, sources jar and javadoc jar. A program with an empty local repository and no JitPack
+  GitHub release, API baseline moved. The hardware check was skipped (#42) — PRs 136 and 137
+- [x] 3.1.0 released on 2026-12-03, the public group rows (below): tag `v3.1.0` on f320dc9, CI, JitPack and the
+  Central upload green on the tag, GitHub release (Latest), published on Central, API baseline `v3.1.0`. Nothing is
+  drawn differently, so `RELEASING.md` let it skip the hardware check — `pom.xml:66`, PRs 140, 141 and 145
+- [x] Maven Central (#36, closed): 3.0.0, 3.0.1 and 3.1.0 are published as `io.github.mohamedsalah-13:<module>:X.Y.Z`,
+  with every pom, jar, signature, sources jar and javadoc jar. A program with an empty local repository and no JitPack
   resolves them from Central alone. The coordinates are in both READMEs and the skill, and `RELEASING.md` has Publish
-  as step 4 after the tag. Both tag uploads failed on an empty `MAVEN_GPG_KEY` and were uploaded again by hand —
-  `.github/workflows/central.yml`, `RELEASING.md` ("Maven Central"), PRs 127 and 138
+  as step 4 after the tag. The tag uploads of 3.0.0 and 3.0.1 failed on an empty `MAVEN_GPG_KEY` and were uploaded
+  again by hand; 3.1.0's went through on the tag — `.github/workflows/central.yml`, `RELEASING.md` ("Maven
+  Central"), PRs 127 and 138
 
 Documents and look
 
@@ -37,8 +40,8 @@ Documents and look
 - [x] PDF/A-3 with an attached file, for one document (#52) and for a batch (2.11.2) — `PdfArchive.java`, `PdfBatch.java:128`, `PdfA3Test.java:178`
 - [x] A table wider than its page is set in smaller type, down to 6 points, so no figure breaks in two; past that a
   heading's word breaks first (3.0.1) — `TablePart.java:82` (`fittingScale`), `WideTableTest.java`, PR 135
-- [x] A report of groups in one table: `rowAcross`, `subtotal` and `grandTotal` are public, on master for 3.1.0 and not
-  released; nothing is drawn differently — `PdfTable.java:126`, `GroupRowsTest.java`, `README.md:642`, PR 139
+- [x] A report of groups in one table: `rowAcross`, `subtotal` and `grandTotal` are public, released in 3.1.0; nothing
+  is drawn differently — `PdfTable.java:126`, `GroupRowsTest.java`, `README.md:583`, PR 139
 
 Barcodes and printing
 
@@ -63,33 +66,39 @@ Quality and process
   `LetterheadText.java`, `SymbolParts.java` (`drawCode128`), `LetterheadTextTest.java`, PR 117
 - [x] `smart-report-jasper` on JasperReports 7.1.1 (#37), released in 3.0.0: no known vulnerability (OSV, 93 packages),
   a clear message for a template of version 6, and a migration guide — `pom.xml:60`, `JasperReportProvider.java`,
-  `README.md:1278`, PR 119
+  `README.md:1219`, PR 119
 - [x] Maven wrapper 3.10.2; JitPack builds with it — `.mvn/wrapper/maven-wrapper.properties`, PR 121
 - [x] A character that is in no font stops the document instead of printing `?` (#38), released in 3.0.0: every
   document, the generic report and the labels, with the character and its text in the error and in the preview, and
   `withFailOnMissingGlyphs(false)` to print `?` as before — `MissingGlyphException.java`, `PdfOptions.java`,
-  `PdfLabels.java:134`, `PreviewWindow.java:566`, `README.md:1056`, PR 123
+  `PdfLabels.java:134`, `PreviewWindow.java:566`, `README.md:944`, PR 123
 - [x] Hardware check written into the release steps — `RELEASING.md` ("Before the tag", step 2), PR 111
 - [x] The writing options of `PdfDocument` are a separate immutable `PdfOptions` (#129, `docs/REVIEW.md` 🟡 4),
   released in 3.0.0: 19 setters removed, `options(...)` in their place, and an upgrade table in both READMEs;
-  `PdfDocument` is 759 lines (946 before) — `PdfOptions.java`, `PdfDocument.java`, `README.md:687`, PR 130
+  `PdfDocument` is 759 lines (946 before) — `PdfOptions.java`, `PdfDocument.java`, `README.md:628`, PR 130
 - [x] The hardware check tool asks what it needs and reports in Arabic too. The office printer must list A4, the
   receipt printer must not be the office one, and the scanner is asked about before anything prints. The drawer
   passes on the first pin that opens it. `hardware-check-report.ar.md` is written next to the English report —
   `HardwareCheck.java`, `HardwareCheckTest.java` (8 tests), `docs/HARDWARE-CHECK.md`, PRs 132 and 133
+- [x] The build checks that the documentation agrees (`docs/REVIEW.md` 🟡 6): every version line of both READMEs and
+  of `SKILL.md` names the newest release of `CHANGELOG.md`, the "What's New" headings match, and the two READMEs have
+  the same sections and examples in the same order, each example the same code. It found two examples where the
+  Arabic README had drifted, fixed in the same change. `SKILL.md` is checked for its version lines only —
+  `DocumentationAgreesTest.java`, `RELEASING.md` (step 4 before the tag), PR 146
+- [x] Each README shows screenshots in its own language, and a Maven Central badge; "What's New" keeps the 3.x
+  releases — `docs/screenshots/en`, `docs/screenshots/ar`, `README.md:3`, PR 143
+- [x] The license is the Apache License 2.0 on master, not released yet; 3.1.0 and earlier stay under MIT, as `NOTICE`
+  says. The next release is the first under it — `LICENSE`, `NOTICE`, `pom.xml:21`, `README.md:1360`,
+  `CHANGELOG.md` ("Unreleased"), PR 144
 
 ## In progress
 
-- [ ] **Release 3.1.0** — the public group rows (PR 139) and their release notes (PR 140) are on master; the version
-  bump is PR 141, open, on `release/3.1.0`. Nothing is drawn differently, so `RELEASING.md` lets it skip the hardware
-  check. Missing: merge PR 141, the tag `v3.1.0` and the push, then the JitPack build, the GitHub release, Publish
-  on Central (the READMEs already name `3.1.0`) and the API baseline `v3.1.0` — `CHANGELOG.md`, `pom.xml:12`
 - [ ] **Manual checks on real devices (#42)** — the tool is fixed (above); no full run exists, and none of #42's 10
   boxes is ticked — `docs/HARDWARE-CHECK.md`
   - Three releases that change what is drawn went out without it:
     - 3.0.0: PR 117 (letterheads, Code 128) and PR 123 (spaces no font knows, an emoji in Arabic text);
     - 3.0.1: PR 135 (wide tables).
-    #42 records 3.0.1 as skipped; 3.0.0 has no comment there.
+    #42 records 3.0.1 as skipped; 3.0.0 has no comment there. 3.1.0 drew nothing differently and needed none.
   - A run on 2026-12-02, before PRs 132 and 133, could not be used. One label printer stood for both the A4 printer
     and the receipt printer, and the scanner's answer was typed by hand.
   - Of the run of 2026-11-28, before the input was fixed: 40 × 25 mm labels on an XP-330B (E), the watermark left out
@@ -106,8 +115,7 @@ Quality and process
 
 ## Remaining
 
-- [ ] An automatic check that `README.md`, `README.ar.md` and `SKILL.md` agree — source: `docs/REVIEW.md` 🟡 6. It
-  matters more now: the version is in six lines, as `X.Y.Z` for Central and `vX.Y.Z` for JitPack.
+Nothing declared is left: no open pull request, no TODO, and the one open issue, #42, is in progress above.
 
 Ideas of `docs/REVIEW.md` that have no issue and are not counted: stock note and purchase order, an invoice in two
 languages, the code of the Egyptian e-receipt.
@@ -123,9 +131,11 @@ languages, the code of the Egyptian e-receipt.
 - Dependabot stored `mvnw.cmd` with CRLF in PR 120, against `.gitattributes`, and may do so again with the next wrapper.
   Leave it to the review of its pull requests, or ignore the wrapper in `.github/dependabot.yml`?
 - Are the three uncounted ideas above planned? If so, each needs an issue.
-- `docs/REVIEW.md` describes 2.11.1. Seven of its findings are solved since: the PDF/A-3 batch, the hardware check as
-  a release step, the repeated code, Jasper on 6.x, `?` by default, `PdfDocument` holding the writing options, and
-  Maven Central. Update it, or leave it as a dated review?
+- `DocumentationAgreesTest` compares the two READMEs fully but `SKILL.md` only by its version lines, since the skill is
+  shorter and ordered differently. Is a feature missing from the skill caught well enough by review?
+- `docs/REVIEW.md` describes 2.11.1. Eight of its findings are solved since: the PDF/A-3 batch, the hardware check as
+  a release step, the repeated code, Jasper on 6.x, `?` by default, `PdfDocument` holding the writing options, Maven
+  Central, and the READMEs drifting apart. Update it, or leave it as a dated review?
 
 ## History
 
@@ -143,3 +153,6 @@ languages, the code of the Egyptian e-receipt.
 - 2026-12-03 (c5db4fe): 3.0.0 and 3.0.1 released and published on Maven Central (#36 closed, PRs 130-138); the
   hardware check tool fixed and its report in Arabic (PRs 132, 133); the group rows public and 3.1.0 under way (PRs
   139-141). Neither release ran the hardware check; nothing is ticked on #42.
+- 2026-12-03 (d606b01): 3.1.0 released and published on Central, and the API baseline moved (PRs 141, 145); the
+  documentation check in the build (PR 146), which closes the one remaining item; screenshots per language (PR 143);
+  Apache 2.0 on master, unreleased (PR 144). Nothing is ticked on #42.
