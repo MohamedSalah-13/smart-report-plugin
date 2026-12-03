@@ -51,6 +51,12 @@ The Javadoc of the public API is in English (2.11.0), so the javadoc jar and an 
    - The version lines, in the Installation section of both READMEs and in the dependency snippets of
      `claude-skill/pdf-print/SKILL.md`: `<version>X.Y.Z</version>` for Maven Central and `<version>vX.Y.Z</version>`
      for JitPack. Then the "from `vX.Y.Z`" notes in `SKILL.md` for what is new.
+
+   `DocumentationAgreesTest` (in `smart-report-api`) fails the build when one of these is forgotten. Every version
+   line of the three files must name the newest release of `CHANGELOG.md`, which must not be older than the poms'
+   version. The "What's New" headings of both READMEs must match. The two READMEs must have the same sections and
+   examples in the same order, and every example must be the same code in both, comments and the text inside strings
+   left out. So a section or an example goes into both READMEs in the same change.
 5. **Bump the poms**, one commit (`chore: bump version to X.Y.Z`): the `<version>` of the parent `pom.xml` and the
    `<parent>` version of the five module poms. `git grep -n "<version>X.Y.Z</version>" -- '*pom.xml'` lists six lines.
 6. **Build**: `./mvnw verify`. Every test, and the API check of each module against `api.baseline.version`, the last
