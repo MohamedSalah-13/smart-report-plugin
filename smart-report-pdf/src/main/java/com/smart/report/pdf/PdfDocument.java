@@ -47,6 +47,17 @@ public final class PdfDocument {
     record TitleBlock(String text) implements Block {
     }
 
+    /** @param opposite the lines at the line's end, the printed line not among them */
+    record HeadBlock(String title, String under, List<String> opposite) implements Block {
+    }
+
+    record FiguresBlock(List<Figure> figures) implements Block {
+    }
+
+    /** @param total the figure the reader is looking for, its box filled ({@link #figureTotal}) */
+    record Figure(String label, String value, boolean total) {
+    }
+
     record SubtitleBlock(String text) implements Block {
     }
 
@@ -54,6 +65,9 @@ public final class PdfDocument {
     }
 
     record TextBlock(String text, Align align) implements Block {
+    }
+
+    record NoteBlock(String text) implements Block {
     }
 
     record SpaceBlock(float points) implements Block {
@@ -466,6 +480,66 @@ public final class PdfDocument {
         return this;
     }
 
+    /**
+     * A head across the page: a title in bold at the start of the line with a line under it - whose document it
+     * is - and, opposite them at the line's end, smaller lines in a muted colour - the dates it covers. An account
+     * statement's head. The printed line ({@link PdfOptions#withPrintedOn}) joins the lines opposite rather than
+     * standing under the title.
+     *
+     * <ul>
+     *   <li>The title is left off with {@link PdfOptions#withTitleShown} {@code false}, and the lines opposite with
+     *       {@link PdfOptions#withSubtitleShown} {@code false}, as a title and a subtitle are; the line under the
+     *       title stays, being what the document is about.</li>
+     *   <li>Each side wraps in its own room: about three fifths of the line for the title, the rest for the lines
+     *       opposite, which end level with the line under the title. Blank parts are left out.</li>
+     *   <li>The title is the file's title, as {@link #title} is, when it comes first.</li>
+     * </ul>
+     *
+     * @param opposite lines at the line's end, one each
+     */
+    public PdfDocument head(String title, String under, String... opposite) {
+        List<String> lines = new ArrayList<>();
+        if (opposite != null) {
+            for (String line : opposite) {
+                if (line != null && !line.isBlank()) {
+                    lines.add(line.strip());
+                }
+            }
+        }
+        return add(new HeadBlock(title == null ? "" : title.strip(), under == null ? "" : under.strip(),
+                List.copyOf(lines)));
+    }
+
+    /**
+     * A key figure in a box of its own: its label above in small type, its value below in bold, at the end of the
+     * box, where the eye adds figures up. Consecutive figures are one row of boxes of equal width, the first at the
+     * start of the line, four to a row at most, kept together on one page: the balance brought forward, the totals
+     * and the closing balance above an account statement's movements.
+     */
+    public PdfDocument figure(String label, String value) {
+        return figureLine(label, value, false);
+    }
+
+    /**
+     * The figure the reader is looking for ({@link #figure}): its box filled in the table header's colour, its text
+     * in the header's text colour; saving ink ({@link PdfStyle#inkSaver()}), ruled heavier in the totals' colour.
+     */
+    public PdfDocument figureTotal(String label, String value) {
+        return figureLine(label, value, true);
+    }
+
+    private PdfDocument figureLine(String label, String value, boolean total) {
+        Figure figure = new Figure(label == null ? "" : label, value == null ? "" : value, total);
+        if (!blocks.isEmpty() && blocks.get(blocks.size() - 1) instanceof FiguresBlock figures) {
+            figures.figures().add(figure);
+        } else {
+            List<Figure> figures = new ArrayList<>();
+            figures.add(figure);
+            blocks.add(new FiguresBlock(figures));
+        }
+        return this;
+    }
+
     /** A title in the middle of the page, in bold. */
     public PdfDocument title(String text) {
         return add(new TitleBlock(text));
@@ -488,6 +562,15 @@ public final class PdfDocument {
 
     public PdfDocument text(String text, Align align) {
         return add(new TextBlock(text, align == null ? Align.START : align));
+    }
+
+    /**
+     * A paragraph in small type and a muted colour at the start of the line: what qualifies the figures above it,
+     * such as the currency an account statement's boxes are in. Unlike a subtitle it is part of the content, and
+     * shows whatever {@link PdfOptions#withSubtitleShown} says.
+     */
+    public PdfDocument note(String text) {
+        return add(new NoteBlock(text));
     }
 
     /** Vertical space in points. */
@@ -630,6 +713,10 @@ public final class PdfDocument {
         return blocks.stream()
                 .filter(block -> !(block instanceof TitleBlock && !titleShown)
                         && !(block instanceof SubtitleBlock && !subtitleShown))
+                .map(block -> block instanceof HeadBlock head
+                        ? new HeadBlock(titleShown ? head.title() : "", head.under(),
+                        subtitleShown ? head.opposite() : List.of())
+                        : block)
                 .toList();
     }
 
@@ -638,6 +725,9 @@ public final class PdfDocument {
         for (Block block : blocks) {
             if (block instanceof TitleBlock title && title.text() != null) {
                 return title.text();
+            }
+            if (block instanceof HeadBlock head && !head.title().isEmpty()) {
+                return head.title();
             }
         }
         return null;

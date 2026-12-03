@@ -166,11 +166,18 @@ final class PageWriter {
             List<Part> parts = new ArrayList<>();
             // سطر «طُبع في ... بواسطة ...» تحت أول عنوان، أو في أول المستند لو مفيش عنوان.
             String printed = document.printedLine();
-            boolean hasTitle = document.blocks().stream().anyMatch(b -> b instanceof PdfDocument.TitleBlock);
+            boolean hasTitle = document.blocks().stream()
+                    .anyMatch(b -> b instanceof PdfDocument.TitleBlock || b instanceof PdfDocument.HeadBlock);
             if (printed != null && !hasTitle) {
                 parts.addAll(Parts.of(new PdfDocument.PrintedBlock(printed), frame));
             }
             for (PdfDocument.Block block : document.blocks()) {
+                // سطر الطباعة في رأس الكشف مع السطور اللي قصاد العنوان، مش تحته.
+                if (printed != null && block instanceof PdfDocument.HeadBlock head) {
+                    parts.add(Parts.head(frame, head, printed));
+                    printed = null;
+                    continue;
+                }
                 parts.addAll(Parts.of(block, frame));
                 if (printed != null && block instanceof PdfDocument.TitleBlock) {
                     parts.addAll(Parts.of(new PdfDocument.PrintedBlock(printed), frame));
@@ -179,17 +186,25 @@ final class PageWriter {
             }
             // الورق الحراري صفحة واحدة بطول المحتوى: مفيش آخر صفحة يتنقل منها حاجة.
             Map<Integer, Integer> kept = paper.roll() ? Map.of() : signatureGroups(parts);
+            // الجملة الختامية ما بتنزلش لوحدها في صفحة: آخر جزء بيترسم بيحجز تحته مكانها ومكان اللي بينه وبينها،
+            // فلو ما كفّاهمش الباقي بتنزل معاه. كانت بتترسم بعد كل حاجة، فكشف بيخلص على آخر الصفحة كان بيفتح صفحة
+            // فيها الجملة بس. والحجز للجزء كله: لمجموعة خانات التوقيع، وللجزء اللي بيتنقل كله (ملخص، سطر بيانات)،
+            // مش لآخر قطعة فيه بس - وإلا الخانات أو آخر سطر في الملخص كانوا هم اللي ينزلوا مع الجملة.
+            Part footer = document.footerText().isBlank() ? null : Parts.footer(frame, document.footerText());
+            int lastDrawn = footer == null || paper.roll() ? -1 : lastDrawn(parts);
+            float tail = lastDrawn < 0 ? 0 : footerTail(parts, lastDrawn, footer);
             for (int i = 0; i < parts.size(); i++) {
                 Integer last = kept.get(i);
                 if (last != null) {
-                    keepTogether(parts.subList(i, last + 1));
+                    keepTogether(parts.subList(i, last + 1), i <= lastDrawn && lastDrawn <= last ? tail : 0);
                 }
-                place(parts.get(i), paper.roll() ? 0 : anchorBelow(parts, i));
+                float reserve = paper.roll() ? 0 : anchorBelow(parts, i);
+                place(parts.get(i), i == lastDrawn ? reserve + tail : reserve);
                 groupMoved = false;
             }
             dropEmptyBreakPage();
-            if (!document.footerText().isBlank()) {
-                place(Parts.footer(frame, document.footerText()), 0);
+            if (footer != null) {
+                place(footer, 0);
             }
         } finally {
             canvas.close();
@@ -219,7 +234,9 @@ final class PageWriter {
         gap(part.gapBefore());
         Keep keep = part.keep();
         if (keep.height() > 0 && (!keep.onlyIfAPageHoldsIt() || keep.height() <= freshRoom())) {
-            need(keep.height());
+            // اللي الجزء بيحجزه تحته (الجملة الختامية بعد آخر جزء) بيتنقل معاه لو صفحة تكفيهم.
+            float wanted = keep.height() + reserve;
+            need(reserve > 0 && wanted <= freshRoom() ? wanted : keep.height());
         }
         Piece header = part.header();
         headerPage = 0;
@@ -333,14 +350,15 @@ final class PageWriter {
      * صفحة جديدة قبل المجموعة لو ما كفّاهاش الباقي وتكفيها صفحة جديدة: خانات التوقيع ما تنزلش لوحدها في
      * صفحة من غير الأرقام اللي بيتوقّع عليها. المجموعة الأطول من صفحة بتترسم زي ما كانت.
      */
-    private void keepTogether(List<Part> group) throws IOException, ReportException {
+    private void keepTogether(List<Part> group, float below) throws IOException, ReportException {
         float height = 0;
         for (Part part : group) {
             height += span(part);
         }
         if (height <= freshRoom()) {
             int before = pages;
-            need(height);
+            // الجملة الختامية مع المجموعة لو صفحة تكفيهم؛ وإلا المجموعة لوحدها زي الأول.
+            need(height + below <= freshRoom() ? height + below : height);
             groupMoved = pages > before;
         }
     }
@@ -361,6 +379,28 @@ final class PageWriter {
             next++;
         }
         return next < parts.size() && parts.get(next).join() == Join.ANCHOR ? space + span(parts.get(next)) : 0;
+    }
+
+    /**
+     * المكان اللي آخر جزء بيترسم بيحجزه تحت آخر قطعة فيه: المسافة بعده، والأجزاء اللي بعده (مسافات ونصوص فاضية)،
+     * والجملة الختامية بمسافتها.
+     */
+    private static float footerTail(List<Part> parts, int lastDrawn, Part footer) throws IOException, ReportException {
+        float tail = parts.get(lastDrawn).gapAfter() + span(footer);
+        for (int i = lastDrawn + 1; i < parts.size(); i++) {
+            tail += span(parts.get(i));
+        }
+        return tail;
+    }
+
+    /** آخر جزء بيرسم حاجة: اللي بعده مسافات وفواصل ونصوص فاضية بس. {@code -1} لو ولا جزء. */
+    private static int lastDrawn(List<Part> parts) throws IOException, ReportException {
+        for (int i = parts.size() - 1; i >= 0; i--) {
+            if (parts.get(i).pieces().next() != null) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** الطول اللي الجزء بياخده كله في صفحة واحدة: المسافتين، وقطعه أو المكان اللي بيتأكد منه لو أكبر. */

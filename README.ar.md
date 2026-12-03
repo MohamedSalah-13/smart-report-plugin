@@ -689,6 +689,55 @@ table.grandTotal("الإجمالى العام", "", total)
 - `grandTotal(...)` بيقفل جدول المجاميع، بخط تقيل فوقه وخطين تحته.
 - `FinancialStatement` مبني على نفس الصفوف، لقائمة فيها من عمود لتلات أعمدة مبالغ.
 
+### كشف حساب: الرأس والصناديق والصفوف الممتدة والسطور (`head` و`figure` و`rowSpanning` و`details`)
+
+كشف رأسه بيقول اسم الطرف والفترة قصاده، وأرقامه المهمة في صناديق فوق الحركات، ورصيده المرحّل والختامي ممتدين على
+الأعمدة اللي ما فيهاش حاجة، وتحت كل فاتورة أصنافها (v3.2.0):
+
+<div dir="ltr">
+
+```java
+PdfDocument document = PdfDocument.rtl(Paper.A4)
+        .head("كشف حساب عميل", "سوق النيل", "من 2026-11-01 إلى 2026-11-30")
+        .figure("رصيد مرحل", "1,150.00")
+        .figure("إجمالى مدين", "3,000.00")
+        .figure("إجمالى دائن", "1,850.00")
+        .figureTotal("الرصيد الختامى", "2,300.00")
+        .note("الأرصدة بالجنيه المصرى");
+PdfTable table = PdfTable.create()
+        .column("التاريخ", 12).column("البيان", 13).column("المرجع", 10)
+        .column("مدين", 13, Align.END).column("دائن", 13, Align.END).column("الرصيد", 14, Align.END)
+        .column("ملاحظات", 25)
+        .detailColumn("الصنف", 4, Align.START).detailColumn("الكمية", 1, Align.END)
+        .detailColumn("الإجمالى", 1.4f, Align.END);
+table.rowSpanning(3, "رصيد مرحل", "", "", "1,150.00");             // على أول تلات أعمدة
+for (Movement movement : movements) {
+    table.row(movement.date(), movement.kind(), movement.reference(),
+            movement.debit(), movement.credit(), movement.balance(), movement.notes());
+    if (!movement.lines().isEmpty()) {
+        table.details("أصناف فاتورة رقم " + movement.reference(), movement.lines());  // String[] لكل سطر
+    }
+}
+table.totalsSpanning(5, "الرصيد الختامى", "2,300.00");              // رقمه تحت الرصيد
+document.table(table).save(path);
+```
+
+</div>
+
+- `head(title, under, opposite...)` بيحط العنوان بخط عريض في بداية السطر وتحته الكشف لمين، وقصادهم في آخر السطر
+  التواريخ بخط صغير؛ وسطر الطباعة (`withPrintedOn`) بينضم ليهم بدل ما يقف تحت العنوان. `withTitleShown(false)` بيشيل
+  العنوان و`withSubtitleShown(false)` بيشيل اللي قصاده، زي العنوان والعنوان الفرعي.
+- `figure(label, value)` صندوق عنوانه فوق وقيمته بخط عريض في آخره؛ والأرقام ورا بعض صف صناديق بعرض واحد، أربعة بالكتير،
+  في صفحة واحدة. `figureTotal(...)` الرقم اللي القارئ بيدور عليه، متلوّن بلون رأس الجدول (بخط حواليه في توفير الحبر).
+- `note(text)` فقرة بخط صغير ولون باهت - اللي بيوضّح الأرقام اللي فوقها.
+- `rowSpanning(span, caption, cells...)` و`totalsSpanning(...)` بيدّوا أول خلية أول `span` أعمدة: بتلتف على عرضهم وما
+  بتوسّعش ولا واحد منهم، والخلايا اللي بعدها بتملا الأعمدة اللي بعدهم.
+- `detailColumn(header, weight, align)` قبل أول صف، و`details(title, lines)` بعد صف، بيكتبوا السطور تحت الصف ده: داخلة
+  من بدايته على ظل فاتح وراه شريط، بعناوين ليها بخط أصغر، وأعمدتها متقاسة على سطور كل الصفوف فكميات فاتورتين بينهم صفحة
+  في عمود واحد. الصف بيتنقل مع سطوره وما بيقفلش صفحة من غير سطر تحته؛ والسطور الأطول من صفحة بتكمل تحت عناوينها تاني،
+  و`title` - «أصناف فاتورة رقم 197» - مكان أول عنوان فبتفضل تقول بتاعة مين.
+- الجملة الختامية (`footer`) ما بتقفش لوحدها في صفحة: آخر حاجة بتترسم بتاخدها معاها.
+
 ### الأرقام العربية (`withArabicIndicDigits`)
 
 للمستندات الرسمية اللي بتكتب الأرقام `١٢٣` (v2.11.0):

@@ -34,12 +34,35 @@ final class TablePart implements Part {
     private static final float GRAND_RULE = 0.6f;
     private static final float GRAND_GAP = 1.8f;
 
+    // سطور المستند تحت صفه ({@link PdfTable#details}): داخلة من بداية الصف وراها شريط بلون رأس الجدول.
+    /** المسافة من بداية الصف لحد الشريط. */
+    static final float DETAIL_INDENT = 18f;
+    /** المسافة من نهاية الصف. */
+    static final float DETAIL_END = 4f;
+    static final float DETAIL_BAR = 2f;
+    /** بين الشريط وأول عمود. */
+    static final float DETAIL_INSET = 6f;
+    private static final float DETAIL_PAD_X = 3f;
+    private static final float DETAIL_PAD_Y = 1f;
+    /** فوق عناوين السطور وتحت آخر سطر جوه الظل، والمسافة بعد الظل قبل خط الصف. */
+    private static final float DETAIL_TOP = 1f;
+    private static final float DETAIL_BOTTOM = 2f;
+    private static final float DETAIL_GAP = 4f;
+    /** كام من لون رأس الجدول في لون السطور. */
+    private static final float LINE_TINT = 0.4f;
+
     /** {@code GRAND}: الإجمالي الكلي تحت إجماليات فرعية ({@link PdfTable#grandTotal}). */
     private enum RowKind { HEADER, NORMAL, TOTAL, GRAND }
 
     /** صف جدول اتقاس: سطور كل خلية وارتفاع الصف. */
     /** @param colors لون كل خلية، أو -1 = لون الصف */
-    private record RowLayout(List<List<Typesetter.Line>> cells, float height, float size, boolean split, int[] colors, boolean across) {
+    /** @param span الأعمدة اللي أول خلية بتغطيها ({@link PdfTable#rowSpanning})؛ 1 للصف العادي */
+    private record RowLayout(List<List<Typesetter.Line>> cells, float height, float size, boolean split, int[] colors,
+                             boolean across, int span) {
+    }
+
+    /** سطر من سطور المستند تحت صفه، أو عناوينها: سطور كل خلية وارتفاعه. */
+    private record DetailLine(List<List<Typesetter.Line>> cells, float height) {
     }
 
     /** الصفوف المضغوطة ({@link PdfOptions#withCompactRows}): سطر أقصر وحشوة نص الحشوة العادية. */
@@ -66,6 +89,14 @@ final class TablePart implements Part {
     private final Piece repeated;
     /** الرأس اللي بيترسم مرة واحدة قبل الصفوف (الأطول من تلت صفحة)، أو {@code null}. */
     private final Piece once;
+    /**
+     * عرض أعمدة السطور اللي تحت الصفوف ومكانها، مقاسة على سطور كل الصفوف مرة واحدة، فكميات فاتورتين بينهم صفحة
+     * في عمود واحد؛ {@code null} لو مفيش صف تحته سطور.
+     */
+    private final float[] detailWidths;
+    private final float[] detailX;
+    /** خط السطور: نقطة أصغر من الصفوف، بنسبة خط الجدول. */
+    private final float detailSize;
 
     private TablePart(PdfTable table, Frame frame) throws IOException, ReportException {
         this.table = table;
@@ -99,6 +130,50 @@ final class TablePart implements Part {
                 x[i] = cursor;
                 cursor += widths[i];
             }
+        }
+        this.detailSize = Math.max(PdfStyle.MIN_FONT_SIZE, (frame.style().bodySize() - 1) * scale);
+        if (table.rows().stream().anyMatch(row -> !row.details().isEmpty())) {
+            float tableWidth = total(widths);
+            float tableLeft = frame.rtl() ? x[count - 1] : x[0];
+            float room = tableWidth - DETAIL_INDENT - DETAIL_END - DETAIL_BAR - DETAIL_INSET;
+            List<PdfTable.Column> detail = table.detailColumns();
+            float[] detailWords = new float[detail.size()];
+            widen(detailWords, detailHeaders(table), true, detailSize, frame);
+            for (PdfTable.Row row : table.rows()) {
+                if (row.details().isEmpty()) {
+                    continue;
+                }
+                if (!row.detailTitle().isBlank()) {
+                    detailWords[0] = Math.max(detailWords[0], frame.text().widestWord(row.detailTitle(), true, detailSize));
+                }
+                for (String[] line : row.details()) {
+                    widen(detailWords, line, false, detailSize, frame);
+                }
+            }
+            float[] narrowest = new float[detailWords.length];
+            float[] weights = new float[detailWords.length];
+            for (int i = 0; i < detailWords.length; i++) {
+                weights[i] = detail.get(i).weight();
+                if (detailWords[i] > 0) {
+                    narrowest[i] = Math.min(detailWords[i] + 2 * DETAIL_PAD_X + SLACK, room / 2);
+                }
+            }
+            this.detailWidths = ColumnFit.fit(weights, narrowest, room);
+            this.detailX = new float[detailWidths.length];
+            float start = frame.rtl() ? tableLeft + tableWidth - DETAIL_INDENT - DETAIL_BAR - DETAIL_INSET
+                    : tableLeft + DETAIL_INDENT + DETAIL_BAR + DETAIL_INSET;
+            for (int i = 0; i < detailWidths.length; i++) {
+                if (frame.rtl()) {
+                    start -= detailWidths[i];
+                    detailX[i] = start;
+                } else {
+                    detailX[i] = start;
+                    start += detailWidths[i];
+                }
+            }
+        } else {
+            this.detailWidths = null;
+            this.detailX = null;
         }
         Row header = table.headerShown()
                 ? new Row(layout(headers(table), null, true, frame.style().headerSize() * scale), RowKind.HEADER, false)
@@ -238,8 +313,10 @@ final class TablePart implements Part {
                     index++;
                 }
                 RowKind kind = row.grand() ? RowKind.GRAND : row.total() ? RowKind.TOTAL : RowKind.NORMAL;
-                return new Row(layout(row.cells(), row, row.total(), size), kind,
-                        striped, !row.joinNext());
+                // الصف اللي تحته سطور خطه تحت سطوره.
+                Row drawn = new Row(layout(row.cells(), row, row.total(), size), kind,
+                        striped, !row.joinNext() && row.details().isEmpty());
+                return row.details().isEmpty() ? drawn : new WithDetails(drawn, details(row));
             }
         };
     }
@@ -276,7 +353,15 @@ final class TablePart implements Part {
                 return Math.min(above.fitting(room), aboveLines() - 1);
             }
             int below = this.below.fitting(room - above.height());
-            return below >= Math.max(1, this.below.lineCount()) ? lineCount() : aboveLines() - 1;
+            if (below >= Math.max(1, this.below.lineCount())) {
+                return lineCount();
+            }
+            // صف بسطوره تحت عنوان مجموعة: بيتقسم بين سطوره (هو بيضمن إن الصف ما يفضلش من غير سطر)، والعنوان
+            // فوقه في نفس الصفحة. كان بيرجع زي الإجمالي الفرعي، فالعنوان كان بيترسم لوحده في صفحة.
+            if (below >= 1 && this.below instanceof WithDetails) {
+                return aboveLines() + below;
+            }
+            return aboveLines() - 1;
         }
 
         @Override
@@ -316,6 +401,10 @@ final class TablePart implements Part {
         return table.columns().stream().map(PdfTable.Column::header).toArray(String[]::new);
     }
 
+    private static String[] detailHeaders(PdfTable table) {
+        return table.detailColumns().stream().map(PdfTable.Column::header).toArray(String[]::new);
+    }
+
     private static float[] weights(PdfTable table) {
         List<PdfTable.Column> columns = table.columns();
         float[] weights = new float[columns.size()];
@@ -341,7 +430,13 @@ final class TablePart implements Part {
         for (PdfTable.Row row : table.rows()) {
             // صف بعرض الجدول كله ما بيوسّعش عمود: نصه مش في خانة.
             if (!row.across()) {
-                widen(words, row.cells(), bolds(table, row), row.total() ? totalSize : bodySize, frame);
+                String[] cells = row.cells();
+                if (row.span() > 1) {
+                    // الخلية اللي بتغطي كذا عمود ما بتوسّعش أولهم: بتلتف على عرضهم كلهم.
+                    cells = cells.clone();
+                    cells[0] = "";
+                }
+                widen(words, cells, bolds(table, row), row.total() ? totalSize : bodySize, frame);
             }
         }
         return words;
@@ -441,19 +536,24 @@ final class TablePart implements Part {
         int[] colors = new int[cells.length];
         int tallest = 1;
         boolean across = source != null && source.across();
+        int span = source == null ? 1 : source.span();
         float whole = 0;
         for (float width : widths) {
             whole += width;
         }
+        float spanned = 0;
+        for (int i = 0; i < span; i++) {
+            spanned += widths[i];
+        }
         for (int i = 0; i < cells.length; i++) {
             CellStyle style = source == null ? CellStyle.PLAIN : table.styleOf(source, i);
             colors[i] = style.colorOr(-1);
-            List<Typesetter.Line> cell = frame.text().wrap(cells[i], style.boldOr(bold), size,
-                    (across && i == 0 ? whole : widths[i]) - 2 * PAD_X - SLACK);
+            float room = across && i == 0 ? whole : i == 0 ? spanned : widths[i];
+            List<Typesetter.Line> cell = frame.text().wrap(cells[i], style.boldOr(bold), size, room - 2 * PAD_X - SLACK);
             tallest = Math.max(tallest, cell.size());
             lines.add(cell);
         }
-        return new RowLayout(lines, tallest * size * leading + 2 * padY, size, false, colors, across);
+        return new RowLayout(lines, tallest * size * leading + 2 * padY, size, false, colors, across, span);
     }
 
     /** صف واحد: بيترسم كله في مكانه، أو بيتقسم على سطوره لو أطول من صفحة كاملة. */
@@ -508,7 +608,7 @@ final class TablePart implements Part {
                 cells.add(part);
             }
             return new Row(new RowLayout(cells, tallest * row.size() * leading + 2 * padY, row.size(), true,
-                    row.colors(), row.across()), kind,
+                    row.colors(), row.across(), row.span()), kind,
                     striped, ruleBelow);
         }
 
@@ -540,21 +640,31 @@ final class TablePart implements Part {
                 case TOTAL, GRAND -> style.totalsText();
                 case NORMAL -> style.textColor();
             };
+            int span = row.span();
+            float spanLeft = frame.rtl() ? x[span - 1] : x[0];
+            float spanWidth = 0;
+            for (int i = 0; i < span; i++) {
+                spanWidth += widths[i];
+            }
             for (int i = 0; i < row.cells().size(); i++) {
                 List<Typesetter.Line> lines = row.cells().get(i);
                 if (row.across() && i > 0) {
                     break;
                 }
+                if (i > 0 && i < span) {
+                    continue;
+                }
+                boolean spanning = i == 0 && span > 1;
                 Canvas.Side side = kind == RowKind.HEADER ? Canvas.Side.CENTER
-                        : frame.side(row.across() ? Align.START : columns.get(i).align());
+                        : frame.side(row.across() || spanning ? Align.START : columns.get(i).align());
                 // الخلية الأقصر من صفها بتتوسّط رأسيًا — إلا في صف اتقسّم على صفحتين، سطوره بتكمل من أعلاه.
                 float firstTop = row.split() ? top - padY
                         : top - padY - (height - 2 * padY - lines.size() * leading) / 2;
                 int cellColor = row.colors()[i] >= 0 ? row.colors()[i] : color;
                 for (int k = 0; k < lines.size(); k++) {
                     canvas.text(lines.get(k), row.size(), cellColor,
-                            (row.across() ? tableLeft : x[i]) + PAD_X,
-                            (row.across() ? tableWidth : widths[i]) - 2 * PAD_X, side,
+                            (row.across() ? tableLeft : spanning ? spanLeft : x[i]) + PAD_X,
+                            (row.across() ? tableWidth : spanning ? spanWidth : widths[i]) - 2 * PAD_X, side,
                             firstTop - k * leading - row.size() * BASELINE);
                 }
             }
@@ -564,8 +674,10 @@ final class TablePart implements Part {
                 canvas.lineWidth(GRID_WIDTH);
                 if (row.across()) {
                     canvas.rect(tableLeft, top - height, tableWidth, height);
+                } else if (span > 1) {
+                    canvas.rect(spanLeft, top - height, spanWidth, height);
                 }
-                for (int i = 0; i < widths.length && !row.across(); i++) {
+                for (int i = span > 1 ? span : 0; i < widths.length && !row.across(); i++) {
                     canvas.rect(x[i], top - height, widths[i], height);
                 }
                 canvas.stroke();
@@ -587,6 +699,188 @@ final class TablePart implements Part {
                     canvas.rule(tableLeft, tableLeft + tableWidth, top - height, color, GRAND_RULE);
                 }
                 canvas.rule(tableLeft, tableLeft + tableWidth, top - height + GRAND_GAP, color, GRAND_RULE);
+            }
+        }
+    }
+
+    // ===================== سطور المستند تحت صفه =====================
+
+    /** سطور الصف بعناوينها، والعنوان الأول اسم المستند لو اتحدد. */
+    private Details details(PdfTable.Row row) throws IOException, ReportException {
+        String[] headings = detailHeaders(table);
+        if (!row.detailTitle().isBlank()) {
+            headings[0] = row.detailTitle();
+        }
+        List<DetailLine> lines = new ArrayList<>(row.details().size());
+        for (String[] line : row.details()) {
+            lines.add(detailLine(line, false));
+        }
+        return new Details(detailLine(headings, true), lines);
+    }
+
+    private DetailLine detailLine(String[] cells, boolean bold) throws IOException, ReportException {
+        List<List<Typesetter.Line>> lines = new ArrayList<>(cells.length);
+        int tallest = 1;
+        for (int i = 0; i < cells.length; i++) {
+            List<Typesetter.Line> cell = frame.text().wrap(cells[i], bold, detailSize,
+                    detailWidths[i] - 2 * DETAIL_PAD_X - SLACK);
+            tallest = Math.max(tallest, cell.size());
+            lines.add(cell);
+        }
+        return new DetailLine(lines, tallest * detailSize * leading + 2 * DETAIL_PAD_Y);
+    }
+
+    /**
+     * الصف وسطوره قطعة واحدة: بيتنقلوا مع بعض لصفحة جديدة لو صفحة تكفيهم، والأطول من صفحة بيتقسم بين سطوره،
+     * والصف ما بيفضلش لوحده من غير ولا سطر تحته. السطر الأول من القطعة هو الصف نفسه.
+     */
+    private record WithDetails(Piece row, Details details) implements Piece {
+
+        @Override
+        public float height() {
+            return row.height() + details.height();
+        }
+
+        @Override
+        public void draw(Canvas canvas, float top) throws IOException {
+            row.draw(canvas, top);
+            details.draw(canvas, top - row.height());
+        }
+
+        @Override
+        public int lineCount() {
+            return 1 + details.lineCount();
+        }
+
+        @Override
+        public int fitting(float room) {
+            if (room < row.height()) {
+                return 0;
+            }
+            int lines = details.fitting(room - row.height());
+            return lines < 1 ? 0 : 1 + lines;
+        }
+
+        @Override
+        public Piece slice(int from, int to) {
+            if (from == 0) {
+                return new WithDetails(row, details.slice(0, Math.max(0, to - 1)));
+            }
+            return details.slice(from - 1, to - 1);
+        }
+    }
+
+    /**
+     * سطور الصف: عناوينها، وسطورها، داخلة من بداية الصف وراها شريط بلون رأس الجدول على ظل فاتح منه (الشريط
+     * لوحده في توفير الحبر). الجزء اللي بيكمل على صفحة تانية بيبدأ بالعناوين تاني، وأولها اسم المستند.
+     */
+    private final class Details implements Piece {
+
+        private final DetailLine header;
+        private final List<DetailLine> lines;
+
+        Details(DetailLine header, List<DetailLine> lines) {
+            this.header = header;
+            this.lines = lines;
+        }
+
+        private float linesHeight() {
+            float sum = 0;
+            for (DetailLine line : lines) {
+                sum += line.height();
+            }
+            return sum;
+        }
+
+        @Override
+        public float height() {
+            return DETAIL_TOP + header.height() + linesHeight() + DETAIL_BOTTOM + DETAIL_GAP;
+        }
+
+        @Override
+        public int lineCount() {
+            return Math.max(1, lines.size());
+        }
+
+        @Override
+        public int fitting(float room) {
+            float used = DETAIL_TOP + header.height() + DETAIL_BOTTOM + DETAIL_GAP;
+            int count = 0;
+            for (DetailLine line : lines) {
+                if (used + line.height() > room) {
+                    break;
+                }
+                used += line.height();
+                count++;
+            }
+            return count;
+        }
+
+        @Override
+        public Details slice(int from, int to) {
+            int end = Math.min(to, lines.size());
+            return new Details(header, from >= end ? List.of() : lines.subList(from, end));
+        }
+
+        @Override
+        public void draw(Canvas canvas, float top) throws IOException {
+            PdfStyle style = frame.style();
+            float tableWidth = total(widths);
+            float tableLeft = frame.rtl() ? x[x.length - 1] : x[0];
+            float tableRight = tableLeft + tableWidth;
+            float blockLeft = frame.rtl() ? tableLeft + DETAIL_END : tableLeft + DETAIL_INDENT;
+            float blockRight = frame.rtl() ? tableRight - DETAIL_INDENT : tableRight - DETAIL_END;
+            float block = DETAIL_TOP + header.height() + linesHeight() + DETAIL_BOTTOM;
+
+            if (style.totalsFill() != PdfStyle.WHITE) {
+                canvas.fillColor(PdfStyle.mix(style.totalsFill(), PdfStyle.WHITE, 0.6f));
+                canvas.rect(blockLeft, top - block, blockRight - blockLeft, block);
+                canvas.fill();
+            }
+            canvas.fillColor(style.headerFill() != PdfStyle.WHITE ? style.headerFill() : style.totalsText());
+            canvas.rect(frame.rtl() ? blockRight - DETAIL_BAR : blockLeft, top - block, DETAIL_BAR, block);
+            canvas.fill();
+
+            float y = top - DETAIL_TOP;
+            drawLine(canvas, header, y, true);
+            y -= header.height();
+            float innerLeft = frame.rtl() ? detailX[detailX.length - 1] : detailX[0];
+            float innerRight = innerLeft + total(detailWidths);
+            canvas.rule(innerLeft, innerRight, y, style.ruleColor(), GRID_WIDTH);
+            for (DetailLine line : lines) {
+                drawLine(canvas, line, y, false);
+                y -= line.height();
+            }
+
+            float height = height();
+            if (style.grid()) {
+                canvas.strokeColor(style.ruleColor());
+                canvas.lineWidth(GRID_WIDTH);
+                canvas.rect(tableLeft, top - height, tableWidth, height);
+                canvas.stroke();
+            } else {
+                canvas.rule(tableLeft, tableRight, top - height, style.ruleColor(), GRID_WIDTH);
+            }
+        }
+
+        /**
+         * العناوين بخط عريض، أولها بلون نص الإجمالي وباقيها باهتة؛ والسطور بلون أهدى من الصفوف: لون النص وفيه شوية
+         * من لون رأس الجدول. كانت بلون التمييز، وده بيبقى لون المحل نفسه (أزرق فاتح) لما الشكل يحدد اللون الأساسي.
+         */
+        private void drawLine(Canvas canvas, DetailLine line, float top, boolean heading) throws IOException {
+            PdfStyle style = frame.style();
+            List<PdfTable.Column> columns = table.detailColumns();
+            float leading = detailSize * TablePart.this.leading;
+            int lineColor = PdfStyle.mix(style.textColor(), style.headerFill(), LINE_TINT);
+            for (int i = 0; i < line.cells().size(); i++) {
+                int color = !heading ? lineColor : i == 0 ? style.totalsText() : style.mutedColor();
+                List<Typesetter.Line> cell = line.cells().get(i);
+                float firstTop = top - DETAIL_PAD_Y - (line.height() - 2 * DETAIL_PAD_Y - cell.size() * leading) / 2;
+                for (int k = 0; k < cell.size(); k++) {
+                    canvas.text(cell.get(k), detailSize, color, detailX[i] + DETAIL_PAD_X,
+                            detailWidths[i] - 2 * DETAIL_PAD_X, frame.side(columns.get(i).align()),
+                            firstTop - k * leading - detailSize * BASELINE);
+                }
             }
         }
     }
