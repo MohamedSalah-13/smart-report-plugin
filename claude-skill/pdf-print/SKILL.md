@@ -173,6 +173,12 @@ What each part is:
   `v3.1.0`): `table.rowAcross(heading, true)` for a group's heading across every column, its rows (a leading space
   indents the first cell), `table.subtotal(...)` under it, and `table.grandTotal(...)` to close; a `cellStyle`
   rule on the headings' row numbers sets them in bold. Do not build the heading from a row with empty cells.
+- **An account statement with its invoices' items** (from `v3.2.0`): `document.head(title, party, period)` for the
+  head, `figure(label, value)` / `figureTotal(...)` for the boxes above the movements, `table.rowSpanning(3,
+  caption, ...)` for the balance brought forward and `table.totalsSpanning(balanceColumn, caption, figure)` for the
+  closing balance, and `table.detailColumn(...)` before the first row with `table.details(title, lines)` after each
+  invoice's row for its items. Do not build the items as rows of the statement's own columns, nor the boxes as a
+  table.
 - **Negative amounts in red / a bold cell** (from `v2.11.0`): `table.negativeInRed(balanceColumn)` on a
   statement, or `table.cellStyle((row, column, text) -> ... ? CellStyle.bold() : CellStyle.PLAIN)`; the generic
   report takes `.parameter(PdfReportProvider.NEGATIVE_IN_RED, true)`. Do not prefix numbers with symbols to

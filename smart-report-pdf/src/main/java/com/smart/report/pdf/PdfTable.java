@@ -26,13 +26,25 @@ public final class PdfTable {
      * @param grand        the grand total under subtotals, styled so it stands apart from them
      */
     /**
-     * @param joinNext this row and the next one are one unit: no line between them, and they move together
-     *                 ({@link #rowJoinedToNext})
-     * @param across   the first cell is the row's only text and takes the whole width of the table
-     *                 ({@link #rowAcross})
+     * @param joinNext    this row and the next one are one unit: no line between them, and they move together
+     *                    ({@link #rowJoinedToNext})
+     * @param across      the first cell is the row's only text and takes the whole width of the table
+     *                    ({@link #rowAcross})
+     * @param span        how many columns the first cell covers ({@link #rowSpanning}); 1 for an ordinary row
+     * @param details     the lines under the row, one cell per {@link #detailColumn} ({@link #details})
+     * @param detailTitle what heads the first column of the lines, or blank for that column's own heading
      */
     record Row(int index, String[] cells, boolean total, boolean withPrevious, boolean grand, boolean joinNext,
-               boolean across) {
+               boolean across, int span, List<String[]> details, String detailTitle) {
+
+        Row(int index, String[] cells, boolean total, boolean withPrevious, boolean grand, boolean joinNext,
+            boolean across) {
+            this(index, cells, total, withPrevious, grand, joinNext, across, 1, List.of(), "");
+        }
+
+        Row withDetails(String title, List<String[]> lines) {
+            return new Row(index, cells, total, withPrevious, grand, joinNext, across, span, lines, title);
+        }
     }
 
     /**
@@ -51,6 +63,7 @@ public final class PdfTable {
     }
 
     private final List<Column> columns = new ArrayList<>();
+    private final List<Column> detailColumns = new ArrayList<>();
     private final List<Row> rows = new ArrayList<>();
     private final List<CellRule> rules = new ArrayList<>();
     private boolean headerShown = true;
@@ -95,6 +108,128 @@ public final class PdfTable {
      */
     public PdfTable row(String... cells) {
         rows.add(new Row(rows.size(), fitted(cells), false, joined(), false, false, false));
+        return this;
+    }
+
+    /**
+     * A data row whose first cell covers the first {@code span} columns: a caption that names the row across the
+     * columns it has nothing in, such as the balance brought forward across the date, the kind and the reference of
+     * an account statement, with its amount under the balance. The cells after the first fill the columns after the
+     * span, one each; a shorter row is filled up with empty cells. The caption wraps at the width of its columns and
+     * does not make any of them wider. For {@link #cellStyle} it is column 0.
+     *
+     * @param cells the caption, then one cell per column after the span
+     * @throws IllegalArgumentException if {@code span} is not between 1 and the number of columns, or the row has
+     *                                  more cells than the columns it reaches
+     */
+    public PdfTable rowSpanning(int span, String... cells) {
+        rows.add(spanning(span, cells, false));
+        return this;
+    }
+
+    /**
+     * A totals row whose first cell covers the first {@code span} columns ({@link #rowSpanning}): the closing line
+     * of an account statement, its caption across the columns before the balance and its figure under it.
+     */
+    public PdfTable totalsSpanning(int span, String... cells) {
+        rows.add(spanning(span, cells, true));
+        return this;
+    }
+
+    private Row spanning(int span, String[] cells, boolean total) {
+        if (columns.isEmpty()) {
+            throw new IllegalStateException("Add the table's columns before its rows.");
+        }
+        if (span < 1 || span > columns.size()) {
+            throw new IllegalArgumentException(
+                    "A first cell covers 1 to " + columns.size() + " columns, not " + span + ".");
+        }
+        int reach = columns.size() - span + 1;
+        int given = cells == null ? 0 : cells.length;
+        if (given > reach) {
+            throw new IllegalArgumentException("A row whose first cell covers " + span + " columns has at most "
+                    + reach + " cells, not " + given + ".");
+        }
+        String[] out = new String[columns.size()];
+        java.util.Arrays.fill(out, "");
+        for (int i = 0; i < given; i++) {
+            String cell = cells[i] == null ? "" : cells[i];
+            out[i == 0 ? 0 : span - 1 + i] = cell;
+        }
+        return new Row(rows.size(), out, total, joined(), false, false, false, span, List.of(), "");
+    }
+
+    /**
+     * A column of the lines under a row ({@link #details}): the items of an invoice under the invoice's row on an
+     * account statement. The lines have columns of their own, measured over every row's lines together, so the
+     * quantities of two invoices a page apart stand in one column. Add every one before the first row.
+     *
+     * @param weight the column's share of the lines' width
+     * @param align  the alignment of the column's cells and heading: {@link Align#END} for a figure
+     */
+    public PdfTable detailColumn(String header, float weight, Align align) {
+        if (!(weight > 0)) {
+            throw new IllegalArgumentException("Column weight must be positive.");
+        }
+        if (!rows.isEmpty()) {
+            throw new IllegalStateException("Add every column of the lines before the first row.");
+        }
+        detailColumns.add(new Column(header == null ? "" : header, weight, align == null ? Align.START : align));
+        return this;
+    }
+
+    /**
+     * The lines under the row just added, one cell per {@link #detailColumn}: what an invoice holds, under the
+     * invoice's row. They are set in from the row's start, behind a bar in the table header's colour on a light
+     * shade of it (the bar alone, saving ink), with headings of their own in smaller type.
+     *
+     * <ul>
+     *   <li>The row and its lines are one unit: they move to a new page together when the rest of the page has no
+     *       room for them and a page has. Lines longer than a page start where the row is and carry on at the top
+     *       of the next, their headings repeated there.</li>
+     *   <li>{@code title} takes the place of the first column's heading - "items of invoice 197" - so lines that
+     *       carry on on another page than their row still say whose they are. Blank keeps the heading.</li>
+     *   <li>A shorter line is filled up with empty cells, and {@code null} is an empty cell. No lines leave the row
+     *       as it was.</li>
+     * </ul>
+     *
+     * @throws IllegalStateException    if there is no row yet, the last row is a totals row or a row across the
+     *                                  table, it already has lines, or the table has no {@link #detailColumn}
+     * @throws IllegalArgumentException if a line has more cells than the lines have columns
+     */
+    public PdfTable details(String title, List<String[]> lines) {
+        Objects.requireNonNull(lines, "lines");
+        if (rows.isEmpty()) {
+            throw new IllegalStateException("The lines belong to a row: add the row first.");
+        }
+        if (detailColumns.isEmpty()) {
+            throw new IllegalStateException("Add the columns of the lines (detailColumn) before the first row.");
+        }
+        Row last = rows.get(rows.size() - 1);
+        if (last.total() || last.across()) {
+            throw new IllegalStateException("Lines go under a data row, not a totals row or a row across the table.");
+        }
+        if (!last.details().isEmpty()) {
+            throw new IllegalStateException("The row already has its lines.");
+        }
+        if (lines.isEmpty()) {
+            return this;
+        }
+        List<String[]> kept = new ArrayList<>(lines.size());
+        for (String[] line : lines) {
+            int given = line == null ? 0 : line.length;
+            if (given > detailColumns.size()) {
+                throw new IllegalArgumentException("A line has " + given + " cells but the lines have "
+                        + detailColumns.size() + " columns.");
+            }
+            String[] out = new String[detailColumns.size()];
+            for (int i = 0; i < out.length; i++) {
+                String cell = i < given ? line[i] : null;
+                out[i] = cell == null ? "" : cell;
+            }
+            kept.add(out);
+        }
+        rows.set(rows.size() - 1, last.withDetails(title == null ? "" : title.strip(), List.copyOf(kept)));
         return this;
     }
 
@@ -249,6 +384,10 @@ public final class PdfTable {
 
     List<Column> columns() {
         return columns;
+    }
+
+    List<Column> detailColumns() {
+        return detailColumns;
     }
 
     List<Row> rows() {

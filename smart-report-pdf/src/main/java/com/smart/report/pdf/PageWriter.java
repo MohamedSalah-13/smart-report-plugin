@@ -166,11 +166,18 @@ final class PageWriter {
             List<Part> parts = new ArrayList<>();
             // سطر «طُبع في ... بواسطة ...» تحت أول عنوان، أو في أول المستند لو مفيش عنوان.
             String printed = document.printedLine();
-            boolean hasTitle = document.blocks().stream().anyMatch(b -> b instanceof PdfDocument.TitleBlock);
+            boolean hasTitle = document.blocks().stream()
+                    .anyMatch(b -> b instanceof PdfDocument.TitleBlock || b instanceof PdfDocument.HeadBlock);
             if (printed != null && !hasTitle) {
                 parts.addAll(Parts.of(new PdfDocument.PrintedBlock(printed), frame));
             }
             for (PdfDocument.Block block : document.blocks()) {
+                // سطر الطباعة في رأس الكشف مع السطور اللي قصاد العنوان، مش تحته.
+                if (printed != null && block instanceof PdfDocument.HeadBlock head) {
+                    parts.add(Parts.head(frame, head, printed));
+                    printed = null;
+                    continue;
+                }
                 parts.addAll(Parts.of(block, frame));
                 if (printed != null && block instanceof PdfDocument.TitleBlock) {
                     parts.addAll(Parts.of(new PdfDocument.PrintedBlock(printed), frame));
@@ -179,17 +186,22 @@ final class PageWriter {
             }
             // الورق الحراري صفحة واحدة بطول المحتوى: مفيش آخر صفحة يتنقل منها حاجة.
             Map<Integer, Integer> kept = paper.roll() ? Map.of() : signatureGroups(parts);
+            // الجملة الختامية ما بتنزلش لوحدها في صفحة: آخر قطعة بتترسم بتحجز مكانها تحتها، فلو ما كفّاهمش الباقي
+            // بتنزل معاها. كانت بتترسم بعد كل حاجة، فكشف بيخلص على آخر الصفحة كان بيفتح صفحة فيها الجملة بس.
+            Part footer = document.footerText().isBlank() ? null : Parts.footer(frame, document.footerText());
+            int lastDrawn = footer == null || paper.roll() ? -1 : lastDrawn(parts);
             for (int i = 0; i < parts.size(); i++) {
                 Integer last = kept.get(i);
                 if (last != null) {
                     keepTogether(parts.subList(i, last + 1));
                 }
-                place(parts.get(i), paper.roll() ? 0 : anchorBelow(parts, i));
+                float reserve = paper.roll() ? 0 : anchorBelow(parts, i);
+                place(parts.get(i), i == lastDrawn ? reserve + span(footer) : reserve);
                 groupMoved = false;
             }
             dropEmptyBreakPage();
-            if (!document.footerText().isBlank()) {
-                place(Parts.footer(frame, document.footerText()), 0);
+            if (footer != null) {
+                place(footer, 0);
             }
         } finally {
             canvas.close();
@@ -361,6 +373,16 @@ final class PageWriter {
             next++;
         }
         return next < parts.size() && parts.get(next).join() == Join.ANCHOR ? space + span(parts.get(next)) : 0;
+    }
+
+    /** آخر جزء بيرسم حاجة: اللي بعده مسافات وفواصل ونصوص فاضية بس. {@code -1} لو ولا جزء. */
+    private static int lastDrawn(List<Part> parts) throws IOException, ReportException {
+        for (int i = parts.size() - 1; i >= 0; i--) {
+            if (parts.get(i).pieces().next() != null) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** الطول اللي الجزء بياخده كله في صفحة واحدة: المسافتين، وقطعه أو المكان اللي بيتأكد منه لو أكبر. */

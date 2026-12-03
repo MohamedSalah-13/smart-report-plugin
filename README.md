@@ -611,6 +611,53 @@ table.grandTotal("الإجمالى العام", "", total)
 - `grandTotal(...)` closes a table of subtotals, with a thick line above it and a double line below it.
 - `FinancialStatement` is built on the same rows, for a statement of one to three amount columns.
 
+### An account statement: head, figures, spanning rows and lines (`head`, `figure`, `rowSpanning`, `details`)
+
+A statement whose head names the party with the period opposite, whose key figures stand in boxes above the
+movements, whose balance brought forward and closing balance run across the columns they have nothing in, and under
+whose every invoice its items are listed (v3.2.0):
+
+```java
+PdfDocument document = PdfDocument.rtl(Paper.A4)
+        .head("كشف حساب عميل", "سوق النيل", "من 2026-11-01 إلى 2026-11-30")
+        .figure("رصيد مرحل", "1,150.00")
+        .figure("إجمالى مدين", "3,000.00")
+        .figure("إجمالى دائن", "1,850.00")
+        .figureTotal("الرصيد الختامى", "2,300.00");
+PdfTable table = PdfTable.create()
+        .column("التاريخ", 12).column("البيان", 13).column("المرجع", 10)
+        .column("مدين", 13, Align.END).column("دائن", 13, Align.END).column("الرصيد", 14, Align.END)
+        .column("ملاحظات", 25)
+        .detailColumn("الصنف", 4, Align.START).detailColumn("الكمية", 1, Align.END)
+        .detailColumn("الإجمالى", 1.4f, Align.END);
+table.rowSpanning(3, "رصيد مرحل", "", "", "1,150.00");             // across the first three columns
+for (Movement movement : movements) {
+    table.row(movement.date(), movement.kind(), movement.reference(),
+            movement.debit(), movement.credit(), movement.balance(), movement.notes());
+    if (!movement.lines().isEmpty()) {
+        table.details("أصناف فاتورة رقم " + movement.reference(), movement.lines());  // a String[] a line
+    }
+}
+table.totalsSpanning(5, "الرصيد الختامى", "2,300.00");              // its figure under the balance
+document.table(table).save(path);
+```
+
+- `head(title, under, opposite...)` puts the title in bold at the start of the line with what it is about under it,
+  and the dates opposite at the line's end in small type; the printed line (`withPrintedOn`) joins them rather than
+  standing under the title. `withTitleShown(false)` leaves off the title and `withSubtitleShown(false)` the lines
+  opposite, as for a title and a subtitle.
+- `figure(label, value)` is a box with its label above and its value in bold at its end; consecutive figures are one
+  row of boxes of one width, four at most, kept on one page. `figureTotal(...)` is the figure the reader is looking
+  for, filled in the table header's colour (ruled when saving ink).
+- `rowSpanning(span, caption, cells...)` and `totalsSpanning(...)` give the first cell the first `span` columns: it
+  wraps at their width and widens none of them, and the cells after it fill the columns after the span.
+- `detailColumn(header, weight, align)`, before the first row, and `details(title, lines)`, after a row, list the
+  lines under that row: set in from its start on a light shade behind a bar, with headings of their own in smaller
+  type, their columns measured over every row's lines so two invoices a page apart keep one column. The row moves
+  with its lines and never ends a page without one under it; lines longer than a page carry on under their headings
+  repeated, `title` - "items of invoice 197" - in place of the first heading so they still say whose they are.
+- The closing sentence (`footer`) never stands alone on a page: the last thing drawn takes it along.
+
 ### Arabic-Indic digits (`withArabicIndicDigits`)
 
 For official documents that write numbers as `١٢٣` (v2.11.0):
