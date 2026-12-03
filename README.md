@@ -174,6 +174,8 @@ byte[] pdf = document.toBytes();             // or bytes
 - `PdfDocument.rtl(...)` for Arabic and `PdfDocument.ltr(...)` for English. The direction decides where the first column sits and how text is aligned.
 - Columns and cells are written **in logical order**; the library is what puts the first column on the right in an Arabic page.
 - A column's number (22, 14, 26) is its weight in the table's width, and no column goes below the width of its longest word.
+  A table whose longest words do not fit the page is set in smaller type until they do, down to 6 points, so no word
+  and no figure is broken in two; past that a heading's word breaks before a figure does.
 - Text longer than its column **wraps** over several lines, the table header repeats on every page, and pages are numbered ("Page 2 of 3") once the document runs over one page.
 - A row taller than a whole page continues on the next page, and so does a field whose value is taller than a page.
   A table header taller than a third of the page is drawn once instead of on every page.

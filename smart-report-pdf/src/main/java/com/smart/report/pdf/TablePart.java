@@ -27,6 +27,8 @@ final class TablePart implements Part {
     static final float PAD_Y = 3f;
     /** بيتشال من عرض الخلية فوق حشوتها: حدّاها ونقطة احتياط. */
     private static final float SLACK = 1f;
+    /** الهامش الزيادة لعمود في جدول صغر خطه ({@link #narrowest}). */
+    static final float SHRUNK_ROOM = 0.5f;
     private static final float GRID_WIDTH = 0.5f;
     /** خطّي الإجمالي الكلي تحت إجماليات فرعية: سُمك كل خط والمسافة بينهم. */
     private static final float GRAND_RULE = 0.6f;
@@ -53,6 +55,10 @@ final class TablePart implements Part {
     private final float leading;
     private final float padY;
     private final Frame frame;
+    /**
+     * نسبة خط الجدول لخط المستند: 1 لو الجدول واسع على الصفحة بأطول كلمة في كل عمود، وأصغر لو لأ ({@link #fittingScale}).
+     */
+    private final float scale;
     private final float[] widths;
     /** مكان كل عمود منطقي على الورقة: الأول عند بداية السطر. */
     private final float[] x;
@@ -66,7 +72,22 @@ final class TablePart implements Part {
         this.frame = frame;
         this.leading = frame.compact() ? COMPACT_LEADING : LEADING;
         this.padY = frame.compact() ? COMPACT_PAD_Y : PAD_Y;
-        this.widths = columnWidths(table, frame);
+        float[] cells = widestWords(table, frame, false);
+        float[] words = table.headerShown() ? widestWords(table, frame, true) : cells;
+        float smallest = Math.min(frame.style().bodySize(), totalSize(table, frame));
+        if (table.headerShown()) {
+            smallest = Math.min(smallest, frame.style().headerSize());
+        }
+        float floor = PdfStyle.MIN_FONT_SIZE / smallest;
+        float scale = fittingScale(words, frame.width(), floor);
+        if (total(narrowest(words, scale, frame.width())) > frame.width()) {
+            // حتى بأصغر خط ما اتسعش بكلمات العناوين كاملة: العنوان يتكسر قبل الرقم. كلمة عنوان مكسورة شكلها وحش، ورقم
+            // مكسور بيتقري غلط.
+            scale = fittingScale(cells, frame.width(), floor);
+            words = cells;
+        }
+        this.scale = scale;
+        this.widths = ColumnFit.fit(weights(table), narrowest(words, scale, frame.width()), frame.width());
         int count = widths.length;
         this.x = new float[count];
         float cursor = frame.rtl() ? frame.right() : frame.left();
@@ -79,8 +100,9 @@ final class TablePart implements Part {
                 cursor += widths[i];
             }
         }
-        Row header = table.headerShown() ? new Row(layout(headers(table), null, true, frame.style().headerSize()),
-                RowKind.HEADER, false) : null;
+        Row header = table.headerShown()
+                ? new Row(layout(headers(table), null, true, frame.style().headerSize() * scale), RowKind.HEADER, false)
+                : null;
         // الرأس بيتكرر في أول كل صفحة لو مش واخد أكتر من تلت الصفحة. الأطول من كده بيترسم مرة واحدة
         // (ومتقسّم لو أطول من صفحة): كان بيتكرر في كل صفحة ويخرج عن الورقة أو ياكلها كلها.
         boolean repeats = header != null && header.height() <= frame.freshRoom() / 3;
@@ -210,7 +232,7 @@ final class TablePart implements Part {
 
             private Piece piece(PdfTable.Row row) throws IOException, ReportException {
                 float bodySize = frame.style().bodySize();
-                float size = row.total() ? totalSize(table, frame) : bodySize;
+                float size = (row.total() ? totalSize(table, frame) : bodySize) * scale;
                 boolean striped = frame.style().stripes() && index % 2 == 1;
                 if (!row.total()) {
                     index++;
@@ -294,29 +316,90 @@ final class TablePart implements Part {
         return table.columns().stream().map(PdfTable.Column::header).toArray(String[]::new);
     }
 
-    /** عرض كل عمود: أطول كلمة فيه بالخط والحجم اللي هتترسم بيهم حد أدنى، والباقي بالأوزان. */
-    private static float[] columnWidths(PdfTable table, Frame frame) throws IOException, ReportException {
+    private static float[] weights(PdfTable table) {
         List<PdfTable.Column> columns = table.columns();
-        float bodySize = frame.style().bodySize();
-        float totalSize = totalSize(table, frame);
         float[] weights = new float[columns.size()];
         for (int i = 0; i < weights.length; i++) {
             weights[i] = columns.get(i).weight();
         }
-        float[] narrowest = new float[columns.size()];
-        if (table.headerShown()) {
-            widen(narrowest, headers(table), true, frame.style().headerSize(), frame);
+        return weights;
+    }
+
+    /**
+     * أطول كلمة في كل عمود بالخط والحجم اللي هتترسم بيهم في خط المستند، من غير الحشوة.
+     *
+     * @param headers هل كلمات العناوين محسوبة معاها
+     */
+    private static float[] widestWords(PdfTable table, Frame frame, boolean headers)
+            throws IOException, ReportException {
+        float[] words = new float[table.columns().size()];
+        float bodySize = frame.style().bodySize();
+        float totalSize = totalSize(table, frame);
+        if (headers && table.headerShown()) {
+            widen(words, headers(table), true, frame.style().headerSize(), frame);
         }
         for (PdfTable.Row row : table.rows()) {
             // صف بعرض الجدول كله ما بيوسّعش عمود: نصه مش في خانة.
             if (!row.across()) {
-                widen(narrowest, row.cells(), bolds(table, row), row.total() ? totalSize : bodySize, frame);
+                widen(words, row.cells(), bolds(table, row), row.total() ? totalSize : bodySize, frame);
             }
         }
-        return ColumnFit.fit(weights, narrowest, frame.width());
+        return words;
     }
 
-    /** يرفع أضيق عرض لكل عمود لعرض أطول كلمة في خليته مع حشوتها، بحد أقصى نصف عرض الجدول. */
+    /**
+     * أضيق عرض لكل عمود بخط الجدول ده: أطول كلمة فيه بالنسبة {@code scale} وحشوة خليته، بحد أقصى نص عرض الجدول. عرض
+     * الكلمة بيتناسب مع حجم الخط، فالقياس مرة واحدة بيكفي لكل نسبة.
+     */
+    static float[] narrowest(float[] words, float scale, float width) {
+        // الكلمة اللي اتقاست بالحجم الكامل ومضروبة في النسبة ممكن تطلع أضيق بكسر من نقطة من نفس الكلمة متقاسة بالحجم
+        // الصغير، فتتلف على سطرين؛ نص نقطة زيادة بتكفي، وللجدول اللي ما صغرش ولا حاجة.
+        float room = scale < 1f ? SHRUNK_ROOM : 0f;
+        float[] narrowest = new float[words.length];
+        for (int i = 0; i < words.length; i++) {
+            if (words[i] > 0) {
+                narrowest[i] = Math.min(words[i] * scale + 2 * PAD_X + SLACK + room, width / 2);
+            }
+        }
+        return narrowest;
+    }
+
+    /**
+     * النسبة اللي خط الجدول بيصغر لها عشان أطول كلمة في كل عمود تتسع على الصفحة: 1 لو واسعة من غير تصغير، وإلا أكبر
+     * نسبة بتكفي، مش أقل من {@code smallest} (عشان ما ينزلش خط عن {@link PdfStyle#MIN_FONT_SIZE}).
+     *
+     * <p>من غيرها الجدول العريض كان بيتقسّم بنسبة أضيق عروضه ({@link ColumnFit})، فالكلمة والرقم بيتكسروا في نصهم:
+     * «187,450» في سطر و«.25» تحته، رقم بيتقري غلط. اتلاقت في أول برنامج نقل قوائمه للمكتبة: جرد بستة عشر عمود، ومصفوفة
+     * مصروفات بشهور السنة وسطر إجمالي عريض، على A4 بالعرض. لو حتى أصغر نسبة ما كفّتش، العروض بتتقسم زي الأول.</p>
+     */
+    static float fittingScale(float[] words, float width, float smallest) {
+        if (total(narrowest(words, 1f, width)) <= width) {
+            return 1f;
+        }
+        float low = Math.min(1f, smallest);
+        if (total(narrowest(words, low, width)) > width) {
+            return low;
+        }
+        float high = 1f;
+        for (int step = 0; step < 24; step++) {
+            float middle = (low + high) / 2;
+            if (total(narrowest(words, middle, width)) <= width) {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        return low;
+    }
+
+    private static float total(float[] values) {
+        float sum = 0;
+        for (float value : values) {
+            sum += value;
+        }
+        return sum;
+    }
+
     /**
      * حجم خط صف الإجمالي: {@link PdfOptions#withTotalsFontSize} لو اتحدد (في الجداول، مش الملخص اللي ليه حجمه)، وإلا خط
      * الصفوف وزيادة الجدول.
@@ -343,13 +426,11 @@ final class TablePart implements Part {
         widen(narrowest, cells, all, size, frame);
     }
 
-    private static void widen(float[] narrowest, String[] cells, boolean[] bold, float size, Frame frame)
+    /** يرفع أطول كلمة في كل عمود لأطول كلمة في خليته من الصف ده. */
+    private static void widen(float[] words, String[] cells, boolean[] bold, float size, Frame frame)
             throws IOException, ReportException {
-        for (int i = 0; i < Math.min(cells.length, narrowest.length); i++) {
-            float word = frame.text().widestWord(cells[i], bold[i], size);
-            if (word > 0) {
-                narrowest[i] = Math.max(narrowest[i], Math.min(word + 2 * PAD_X + SLACK, frame.width() / 2));
-            }
+        for (int i = 0; i < Math.min(cells.length, words.length); i++) {
+            words[i] = Math.max(words[i], frame.text().widestWord(cells[i], bold[i], size));
         }
     }
 

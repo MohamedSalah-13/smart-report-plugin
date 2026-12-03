@@ -623,7 +623,8 @@ cannot require those two themselves, and without them the first document fails w
   DejaVu; from `v2.9.0` they are drawn from Liberation Sans, which ships inside PDFBox.
 - **Text in the wrong order.** Almost always text that was shaped or reversed before it reached the library,
   or cells written in visual order. Give it logical text and logical columns.
-- **A table too wide.** Too many columns for an upright page: use `paper.landscape()`, or fewer columns.
+- **A table too wide.** Too many columns for an upright page: use `paper.landscape()`, or fewer columns. A table
+  wider than its page is set in smaller type (down to 6 points) rather than breaking a figure, from 3.0.1.
   Draw the page and look - whether it reads well depends on what the columns hold.
 - **Nothing happens on print.** The printer name is not one of `PdfPrinter.printerNames()`, or the call threw
   on a background thread that nobody listens to. Catch `ReportException` there and show it.
