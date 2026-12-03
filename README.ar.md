@@ -276,6 +276,8 @@ AmountInWords.english(new BigDecimal("7200.50"), AmountInWords.EnglishCurrency.E
 ```java
 AmountInWords.arabic(new BigDecimal("-150"), AmountInWords.Currency.EGP, AmountInWords.Negative.suffix("(دائن)"));
 // فقط مائة وخمسون جنيهًا لا غير (دائن)
+AmountInWords.english(new BigDecimal("-150"), AmountInWords.EnglishCurrency.EGP, AmountInWords.Negative.prefix("minus"));
+// Minus one hundred fifty Egyptian pounds only
 ```
 
 </div>
@@ -898,11 +900,12 @@ PdfPreview.of(paper -> StatementPdf.document(statement, companyName, paper))
 
 PdfPreview.of(document).show(ownerWindow);   // أو مستند جاهز على ورقته
 PdfPreview.of(batch).show(ownerWindow);      // أو دفعة: كل مستنداتها، وبتتطبع مهمة واحدة
-PdfPreview.ofPdf(pdfBytes).show(ownerWindow);                  // أي PDF جاهز: تقرير Jasper، ملف (v2.11.0)
-PdfPreview.ofPdf(paper -> jasperPdfOn(paper)).show(ownerWindow);  // أو مبني على الورقة اللي المستخدم يختارها
 PdfPreview.ofBatch(paper -> PdfBatch.of(statementsOn(paper)))   // دفعة بتتبني على الورقة اللي المستخدم يختارها
         .papers(Paper.A4, Paper.A5)
         .show(ownerWindow);
+
+PdfPreview.ofPdf(pdfBytes).show(ownerWindow);                  // أي PDF جاهز: تقرير Jasper، ملف (v2.11.0)
+PdfPreview.ofPdf(paper -> jasperPdfOn(paper)).show(ownerWindow);  // أو مبني على الورقة اللي المستخدم يختارها
 ```
 
 </div>
