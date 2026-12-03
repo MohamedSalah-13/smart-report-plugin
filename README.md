@@ -15,6 +15,10 @@ A Java library for reports and printing, added to any project as a dependency:
 
 ## What's New
 
+### 3.0.1
+
+- **Fixed:** a table too wide for its page no longer breaks a figure in two ("187,450" on one line and ".25" under it). It is set in smaller type until its longest words fit, down to 6 points; past that a heading breaks before a figure does. A table that fits is drawn as before.
+
 ### 3.0.0
 
 Three changes can stop a program written for 2.x: read [Upgrading from 2.x](#upgrading-from-2x) before upgrading.
@@ -112,7 +116,7 @@ The library is served by [JitPack](https://jitpack.io) straight from the reposit
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v3.0.0</version>
+    <version>v3.0.1</version>
 </dependency>
 ```
 

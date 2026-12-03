@@ -62,7 +62,8 @@ documents, labels and EAN-13, `printerDpi`, PDF/A-3, `ReportLook`, cell styles, 
 page ranges and duplex, the cash drawer, `ofPdf`, `DocumentCode`, `SymbolImage` and the new `AmountInWords`
 currencies, `v2.11.0`; text size, an own colour, compact rows and report parts in the look, `ReportLookPane`,
 `PrintersPane` and the drawer setting, `TableViewReport`, the line discount, `FinancialStatement`, `ShiftReport`,
-the wider statement and the module path, `v2.12.0`; `PdfOptions` and `MissingGlyphException`, `v3.0.0`. A program
+the wider statement and the module path, `v2.12.0`; `PdfOptions` and `MissingGlyphException`, `v3.0.0`; a
+table wider than its page set in smaller type, `v3.0.1`. A program
 on an older tag that needs one of these moves to the newest tag. `v3.0.0` breaks programs of 2.x: it takes
 JasperReports 7, stops a document at a character no font has, and moves the writing options to `PdfOptions` (below).
 Moving to it means the changes of "Upgrading from 2.x" in the README, and a program with Jasper templates of version
@@ -73,7 +74,7 @@ size, compact rows, the page numbers, the letterhead on every page, the printed 
 `PdfOptions` from `v3.0.0`: `document.options(o -> o.withPrinterDpi(203).withCompactRows(true))`, or one
 `PdfOptions` the program keeps for all its documents, passed to `document.options(shop)`. Up to `v2.12.x` each was a
 method of `PdfDocument` with the same name and no `with`: `document.printerDpi(203).compactRows(true)`. Write the
-form of the tag the program is on; this file shows the `v3.0.0` form. `PdfLabels` keeps its own `printerDpi`,
+form of the tag the program is on; this file shows the `v3.0.x` form. `PdfLabels` keeps its own `printerDpi`,
 `font` and `failOnMissingGlyphs`.
 
 ```xml
@@ -97,13 +98,13 @@ form of the tag the program is on; this file shows the `v3.0.0` form. `PdfLabels
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v3.0.0</version>
+    <version>v3.0.1</version>
 </dependency>
 <!-- Only for a JavaFX program that wants the preview window. JavaFX itself is the program's own. -->
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-fx</artifactId>
-    <version>v3.0.0</version>
+    <version>v3.0.1</version>
 </dependency>
 ```
 
@@ -624,7 +625,7 @@ cannot require those two themselves, and without them the first document fails w
 - **Text in the wrong order.** Almost always text that was shaped or reversed before it reached the library,
   or cells written in visual order. Give it logical text and logical columns.
 - **A table too wide.** Too many columns for an upright page: use `paper.landscape()`, or fewer columns. A table
-  wider than its page is set in smaller type (down to 6 points) rather than breaking a figure, from 3.0.1.
+  wider than its page is set in smaller type (down to 6 points) rather than breaking a figure, from `v3.0.1`.
   Draw the page and look - whether it reads well depends on what the columns hold.
 - **Nothing happens on print.** The printer name is not one of `PdfPrinter.printerNames()`, or the call threw
   on a background thread that nobody listens to. Catch `ReportException` there and show it.
