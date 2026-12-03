@@ -75,30 +75,36 @@ class WideTableTest {
     }
 
     /**
-     * ستة عشر عمود على A5 بالعرض، عناوينها كلمات طويلة: حتى بأصغر خط ما تتسعش بعناوينها كاملة، فالعنوان هو اللي يتكسر،
-     * والرقم يفضل كامل.
+     * ستة عشر عمود على A5 بالعرض: عمود رقم بعنوان قصير، وجنبه عمود عنوانه كلمة طويلة جدًا وخانته حرف. حتى بأصغر خط ما
+     * تتسعش بالعناوين كاملة، فالعنوان هو اللي يتكسر والرقم يفضل كامل. لو العروض اتقسمت على أطول كلمة بالعناوين، عمود
+     * الرقم كان هياخد نصيب عنوانه القصير والرقم يتكسر.
      */
     @Test
     void whenEvenTheSmallestTypeIsTooWideAHeadingBreaksBeforeAFigure() throws Exception {
         PdfTable table = PdfTable.create();
-        for (int column = 0; column < 16; column++) {
-            table.column("Adjustments" + column, 1, Align.END);
+        for (int pair = 0; pair < 8; pair++) {
+            table.column("Qty", 1, Align.END).column("AdjustmentsAndCorrections", 1);
         }
         for (int row = 0; row < 3; row++) {
             String[] cells = new String[16];
-            for (int column = 0; column < 16; column++) {
-                cells[column] = money(100_000 + row * 10_000 + column * 101);
+            for (int pair = 0; pair < 8; pair++) {
+                cells[2 * pair] = money(figure(row, pair));
+                cells[2 * pair + 1] = "x";
             }
             table.row(cells);
         }
         Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5.landscape()).table(table).toBytes());
         for (int row = 0; row < 3; row++) {
-            float y = glyphs.first(money(100_000 + row * 10_000)).y();
-            for (int column = 1; column < 16; column++) {
-                assertEquals(y, glyphs.first(money(100_000 + row * 10_000 + column * 101)).y(), 0.5f,
+            float y = glyphs.first(money(figure(row, 0))).y();
+            for (int pair = 1; pair < 8; pair++) {
+                assertEquals(y, glyphs.first(money(figure(row, pair))).y(), 0.5f,
                         "every figure of row " + row + " whole on its line");
             }
         }
+    }
+
+    private static long figure(int row, int pair) {
+        return 512_345 + row * 10_000 + pair * 101;
     }
 
     /** الجدول اللي واسع على الصفحة خطه زي ما هو: التصغير للجدول اللي محتاجه بس. */
