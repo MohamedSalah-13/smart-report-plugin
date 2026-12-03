@@ -117,9 +117,13 @@ public final class PdfTable {
 
     /**
      * A subtotal row under a group of rows. It looks like {@link #totals}, but it never lands alone at the top of
-     * a new page: if the rest of the page has no room for it, the last row before it moves with it.
+     * a new page: if the rest of the page has no room for it, the last row before it moves with it. A report of
+     * groups - each invoice's lines with the invoice's total - puts one under every group and closes with
+     * {@link #grandTotal}.
+     *
+     * @throws IllegalStateException if the table has no row yet: a subtotal goes under the rows it adds up
      */
-    PdfTable subtotal(String... cells) {
+    public PdfTable subtotal(String... cells) {
         if (rows.isEmpty()) {
             throw new IllegalStateException("A subtotal goes under the rows it adds up.");
         }
@@ -132,7 +136,7 @@ public final class PdfTable {
      * thick line above it and a double line below it, as in an accounting ledger, so it is not confused with the
      * last subtotal right above it.
      */
-    PdfTable grandTotal(String... cells) {
+    public PdfTable grandTotal(String... cells) {
         rows.add(new Row(rows.size(), fitted(cells), true, joined(), true, false, false));
         return this;
     }
@@ -196,12 +200,15 @@ public final class PdfTable {
     }
 
     /**
-     * A row of one text across the whole width of the table, at the start side, wrapped at that width: the
-     * description of a movement on a receipt roll, above its amounts. It does not make any column wider.
+     * A row of one text across the whole width of the table, at the start side, wrapped at that width: a group's
+     * heading above its rows, or the description of a movement on a receipt roll above its amounts. It does not
+     * make any column wider. It is a row like the others for {@link #cellStyle}: a rule for its index (column 0)
+     * can set it in bold.
      *
-     * @param joinNext no line under it, and always on the same page as the row after it
+     * @param joinNext no line under it, and always on the same page as the row after it: a heading is never left
+     *                 alone at the foot of a page
      */
-    PdfTable rowAcross(String text, boolean joinNext) {
+    public PdfTable rowAcross(String text, boolean joinNext) {
         rows.add(new Row(rows.size(), fitted(new String[]{text}), false, joined(), false, joinNext, true));
         return this;
     }

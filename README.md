@@ -635,6 +635,37 @@ document.image(Path.of("signature.png"), 40, Align.START);
 - An image (PNG or JPEG; PNG transparency is kept, so a stamp does not hide what is under it) never splits: it
   moves whole to the next page, and shrinks, keeping its shape, when it is wider than the line or taller than a page.
 
+### Groups in one table (`rowAcross`, `subtotal`, `grandTotal`)
+
+A report of groups - each invoice with its lines and its own total, then the grand total - in one table, so the
+header repeats on every page a long group runs onto (v3.1.0):
+
+```java
+PdfTable table = PdfTable.create()
+        .column("الصنف", 3).column("الكمية", 1, Align.END).column("الصافى", 1, Align.END);
+Set<Integer> headings = new HashSet<>();
+int row = 0;
+for (Invoice invoice : invoices) {
+    headings.add(row++);
+    table.rowAcross("فاتورة " + invoice.number() + " - " + invoice.party(), true);  // kept with its first line
+    for (Line line : invoice.lines()) {
+        table.row("  " + line.item(), line.quantity(), line.net());                  // indented under it
+        row++;
+    }
+    table.subtotal("مجموع الفاتورة", "", invoice.net());
+    row++;
+}
+table.grandTotal("الإجمالى العام", "", total)
+        .cellStyle((r, column, text) -> headings.contains(r) ? CellStyle.bold() : CellStyle.PLAIN);
+```
+
+- `rowAcross(text, joinNext)` is one text across the whole width, at the start side, wrapped at that width; it
+  makes no column wider. With `true` it is never left alone at the foot of a page.
+- `subtotal(...)` looks like `totals(...)` and never lands alone at the top of a page: the row before it moves
+  with it. It needs a row above it.
+- `grandTotal(...)` closes a table of subtotals, with a thick line above it and a double line below it.
+- `FinancialStatement` is built on the same rows, for a statement of one to three amount columns.
+
 ### Arabic-Indic digits (`withArabicIndicDigits`)
 
 For official documents that write numbers as `١٢٣` (v2.11.0):
