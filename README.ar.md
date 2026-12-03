@@ -2,7 +2,7 @@
 
 # Smart Report Plugin
 
-![CI](https://github.com/MohamedSalah-13/smart-report-plugin/actions/workflows/ci.yml/badge.svg) ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) ![JavaFX](https://img.shields.io/badge/JavaFX-21-2E7DAF?logo=java&logoColor=white) ![Apache PDFBox](https://img.shields.io/badge/Apache%20PDFBox-3.0.8-D22128?logo=apache&logoColor=white) ![Apache POI](https://img.shields.io/badge/Apache%20POI-6.0.0-D22128?logo=apache&logoColor=white) ![JasperReports](https://img.shields.io/badge/JasperReports-7.1.1-C2185B) ![Release](https://img.shields.io/github/v/tag/MohamedSalah-13/smart-report-plugin) ![License](https://img.shields.io/github/license/MohamedSalah-13/smart-report-plugin)
+![CI](https://github.com/MohamedSalah-13/smart-report-plugin/actions/workflows/ci.yml/badge.svg) ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) ![JavaFX](https://img.shields.io/badge/JavaFX-21-2E7DAF?logo=java&logoColor=white) ![Apache PDFBox](https://img.shields.io/badge/Apache%20PDFBox-3.0.8-D22128?logo=apache&logoColor=white) ![Apache POI](https://img.shields.io/badge/Apache%20POI-6.0.0-D22128?logo=apache&logoColor=white) ![JasperReports](https://img.shields.io/badge/JasperReports-7.1.1-C2185B) [![Maven Central](https://img.shields.io/maven-central/v/io.github.mohamedsalah-13/smart-report-pdf?logo=apachemaven&color=C71A36)](https://central.sonatype.com/artifact/io.github.mohamedsalah-13/smart-report-pdf) ![License](https://img.shields.io/github/license/MohamedSalah-13/smart-report-plugin)
 
 [English](README.md) | **العربية**
 
@@ -13,7 +13,7 @@
 - **PDF أو Excel عام من `List<POJO>`** بدون أي قالب.
 - **JasperReports** (قوالب `.jrxml`/`.jasper` مصممة بصريًا): تصدير PDF, XLSX, HTML, أو CSV.
 
-<p align="center"><img src="docs/statement-a5.png" alt="كشف حساب على ورقة A5" width="420"></p>
+<p align="center"><img src="docs/screenshots/ar/statement-a5.png" alt="كشف حساب على ورقة A5" width="420"></p>
 
 ## ما الجديد
 
@@ -34,66 +34,7 @@
 - **تغيير:** طريقة كتابة المستند (دقة الطابعة، وPDF/A-3، والخط، والأرقام العربية، وترقيم الصفحات، وحجم النص...) انتقلت من `PdfDocument` إلى `PdfOptions`، والبرنامج يقدر يحددها مرة واحدة لكل مستنداته: `document.options(o -> o.withPrinterDpi(203))`. و`PdfDocument` بقي للمحتوى. التفاصيل في [الخيارات (`PdfOptions`)](#الخيارات-pdfoptions).
 - **إصلاح:** المسافة التي لا يعرفها أي خط، والـ tab أو السطر الجديد في اسم صنف الملصق، لم تعد تُطبع `?`؛ والإيموجي في نص عربي لم يعد يُطبع `??`.
 
-### 2.12.3
-
-- **إصلاح:** وحدة `smart-report-jasper` تأتي الآن بـ Jackson 2.18.11، وفيه إصلاح 16 ثغرة معروفة في الإصدار الذي كانت تأتي به. باقي الوحدات غير متأثرة. لا تحمّل إلا قوالب Jasper التي تثق بها.
-
-### 2.12.2
-
-- **إصلاح:** عناصر نافذة المعاينة عادت تظهر كاملة. منذ 2.11.0 كان زرا الطباعة والحفظ قد يظهران «...»؛ والآن ينتقل ما لا يتسع له الصف إلى صف ثانٍ.
-
-### 2.12.1
-
-- **إصلاح:** الخلية المُزاحة بمسافات في أولها (صنف تحت مجموعته) لم تعد تكسر أول كلمة فيها، وتبقى إزاحتها في كل سطر ملتف.
-
-### 2.12.0
-
-- **جديد:** شكل التقارير صار أوسع: حجم النص أكبر أو أصغر كإعداد واحد، ولون خاص بالمحل، وصفوف مضغوطة، وما يعرضه التقرير؛ ومعها شاشة إعدادات جاهزة بمعاينة لصفحة حقيقية. التفاصيل في [الشكل](#الشكل-pdfstyle).
-- **جديد:** طباعة جدول JavaFX كما هو على الشاشة، PDF وExcel، بنداء واحد. التفاصيل في [جدول على الشاشة](#جدول-على-الشاشة-tableviewreport).
-- **جديد:** مستندات جاهزة أكثر: خصم لكل سطر وتوقيعات في الفاتورة، وعرض سعر، وكشف حساب أوسع بالأصناف، وقائمة مالية بسطور، وتقرير وردية على اللفة. التفاصيل في [مستندات جاهزة](#مستندات-جاهزة-فاتورة-وإيصال-وكشف-حساب-وسند).
-- **جديد:** شاشة طابعات جاهزة بصفحة تجربة، ودرج النقدية كإعداد. التفاصيل في [إعداد الطباعة لكل نوع مستند](#إعداد-الطباعة-لكل-نوع-مستند-printsettings).
-- **جديد:** المكتبة مفحوصة على الـ module path وعلى JavaFX 25؛ وما يطلبه برنامج له `module-info` في [على الـ module path](#على-الـ-module-path).
-- **تغيير:** كشف الحساب على اللفة يكتب تاريخ الحركة وبيانها بعرض اللفة كله.
-- **إصلاح:** تقارير PDF وExcel العامة لم تعد تحتاج وحدة `java.sql`.
-
-### 2.11.2
-
-- **إصلاح:** دفعة `PdfBatch` من فواتير PDF/A-3 صارت ملف PDF/A-3B صحيحًا، وفيها XML كل فاتورة. التفاصيل في [فاتورة للأرشفة](#فاتورة-للأرشفة-pdfa-3-ومعاها-xml-الفاتورة-الإلكترونية-withpdfa3-وattach).
-
-### 2.11.1
-
-- **إصلاح:** باركود EAN-13 صار يتسع لملصق عرضه 40 مم مع `printerDpi(203)`. التفاصيل في [EAN-13 وملصقات الأصناف](#ean-13-وملصقات-الأصناف-ean13-وpdflabels).
-
-### 2.11.0
-
-- **جديد:** إعداد طباعة لكل نوع مستند مع شاشة إعدادات جاهزة، ونداء واحد يطبع أو يعاين أو يحفظ كما يقول الإعداد. التفاصيل في [إعداد الطباعة لكل نوع مستند](#إعداد-الطباعة-لكل-نوع-مستند-printsettings).
-- **جديد:** فاتورة جاهزة (بثلاثة أشكال، أو إيصال على اللفة)، وكشف حساب، وسند. التفاصيل في [مستندات جاهزة](#مستندات-جاهزة-فاتورة-وإيصال-وكشف-حساب-وسند).
-- **جديد:** ملصقات الأصناف وباركود EAN-13، وخطوط الباركود بعدد صحيح من نقاط الطابعة الحرارية. التفاصيل في [EAN-13 وملصقات الأصناف](#ean-13-وملصقات-الأصناف-ean13-وpdflabels).
-- **جديد:** PDF/A-3 وبداخله XML الفاتورة الإلكترونية. التفاصيل في [فاتورة للأرشفة](#فاتورة-للأرشفة-pdfa-3-ومعاها-xml-الفاتورة-الإلكترونية-withpdfa3-وattach).
-- **جديد:** شكل للتقارير يختاره المحل مرة واحدة، والمبالغ السالبة بالأحمر، وصورة ختم، والأرقام العربية. التفاصيل في [الشكل](#الشكل-pdfstyle) و[الأرقام العربية](#الأرقام-العربية-witharabicindicdigits).
-- **جديد:** طباعة مدى من الصفحات وعلى الوجهين، ودرج النقدية، وعنوان أو صفحة جديدة لكل مجموعة. التفاصيل في [الطباعة](#الطباعة-pdfprinter).
-- **جديد:** عملات أكثر ومبالغ سالبة في التفقيط، وكود مستند يُقرأ بالماسح، ورموز QR كصور. التفاصيل في [التفقيط](#التفقيط-amountinwords).
-- **تغيير:** نسخ الإيصال على اللفة تخرج مقصوصة كل نسخة وحدها، وتوثيق الواجهة العامة صار بالإنجليزية.
-
-### 2.10.0
-
-- **جديد:** علامة مائية على كل صفحة (`watermark`)، مثل «صورة» على نسخة الفاتورة أو «ملغاة»، وهي شفافة فيبقى ما تحتها مقروءًا. التفاصيل في [العلامة المائية](#العلامة-المائية-watermark).
-- **جديد:** إجمالي فرعي لكل مجموعة في تقرير PDF وExcel العام (`groupBy`)، لكشف حساب مقسَّم حسب العميل أو الشهر. التفاصيل في [الإجمالي الفرعي لكل مجموعة](#الإجمالي-الفرعي-لكل-مجموعة).
-
-### 2.9.1
-
-- **إصلاح:** لم يعد تقرير Excel العام يفشل إذا بدأ عنوانه بفاصلة عليا أو انتهى بها، مثل `'Q1' sales`. التفاصيل في [PDF أو Excel عام](#pdf-أو-excel-عام-بدون-قالب).
-- **تغيير:** أُعيدت كتابة تخطيط صفحات PDF داخليًا لتخضع أجزاء المستند كلها لقواعد الصفحات نفسها، ويخرج المستند كما كان تمامًا.
-
-### 2.9.0
-
-- **جديد:** `pageBreak()` يبدأ الجزء التالي في صفحة جديدة، ولا يترك صفحة فارغة أبدًا. التفاصيل في [فاصل الصفحات](#فاصل-الصفحات-pagebreak).
-- **جديد:** عدة مستندات في ملف PDF واحد ومهمة طباعة واحدة، ولكل مستند ترقيم صفحاته (`PdfBatch`)، مع معاينة للدفعة. التفاصيل في [مستندات في ملف واحد](#مستندات-كتير-في-ملف-واحد-ومهمة-طباعة-واحدة-pdfbatch).
-- **جديد:** خط خاص بمستند واحد (`PdfDocument.font`)، و `failOnMissingGlyphs(true)` لإيقاف المستند برسالة خطأ بدلًا من طباعة `?`. التفاصيل في [الخط](#الخط).
-- **إصلاح:** لم تعد الرموز `²` و `³` و `½` و `±` تُطبع `?` على جهاز ليس فيه Arial أو DejaVu، ولم تعد المحارف الخفية، مثل التي تلي `©`، تُطبع `?`. التفاصيل في [الخط](#الخط).
-- **تغيير:** تُطبع نسخ المستند ذي الصفحات المتعددة مرتّبةً، نسخةً كاملة بعد أخرى.
-
-تفاصيل كل إصدار في [CHANGELOG.md](CHANGELOG.md).
+الإصدارات الأقدم (2.x وما قبلها) وتفاصيل كل إصدار في [CHANGELOG.md](CHANGELOG.md).
 
 ## الوحدات
 
@@ -939,7 +880,7 @@ byte[] pdf = batch.toBytes();                     // أو بايتات
 
 وحدة `smart-report-fx` فيها نافذة معاينة لأي برنامج JavaFX:
 
-<p align="center"><img src="docs/preview-window.png" alt="نافذة معاينة الطباعة" width="560"></p>
+<p align="center"><img src="docs/screenshots/ar/preview-window.png" alt="نافذة معاينة الطباعة" width="560"></p>
 
 <div dir="ltr">
 

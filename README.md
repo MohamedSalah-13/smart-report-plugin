@@ -1,6 +1,6 @@
 # Smart Report Plugin
 
-![CI](https://github.com/MohamedSalah-13/smart-report-plugin/actions/workflows/ci.yml/badge.svg) ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) ![JavaFX](https://img.shields.io/badge/JavaFX-21-2E7DAF?logo=java&logoColor=white) ![Apache PDFBox](https://img.shields.io/badge/Apache%20PDFBox-3.0.8-D22128?logo=apache&logoColor=white) ![Apache POI](https://img.shields.io/badge/Apache%20POI-6.0.0-D22128?logo=apache&logoColor=white) ![JasperReports](https://img.shields.io/badge/JasperReports-7.1.1-C2185B) ![Release](https://img.shields.io/github/v/tag/MohamedSalah-13/smart-report-plugin) ![License](https://img.shields.io/github/license/MohamedSalah-13/smart-report-plugin)
+![CI](https://github.com/MohamedSalah-13/smart-report-plugin/actions/workflows/ci.yml/badge.svg) ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white) ![JavaFX](https://img.shields.io/badge/JavaFX-21-2E7DAF?logo=java&logoColor=white) ![Apache PDFBox](https://img.shields.io/badge/Apache%20PDFBox-3.0.8-D22128?logo=apache&logoColor=white) ![Apache POI](https://img.shields.io/badge/Apache%20POI-6.0.0-D22128?logo=apache&logoColor=white) ![JasperReports](https://img.shields.io/badge/JasperReports-7.1.1-C2185B) [![Maven Central](https://img.shields.io/maven-central/v/io.github.mohamedsalah-13/smart-report-pdf?logo=apachemaven&color=C71A36)](https://central.sonatype.com/artifact/io.github.mohamedsalah-13/smart-report-pdf) ![License](https://img.shields.io/github/license/MohamedSalah-13/smart-report-plugin)
 
 **English** | [العربية](README.ar.md)
 
@@ -11,7 +11,7 @@ A Java library for reports and printing, added to any project as a dependency:
 - **A generic PDF or Excel report from a `List<POJO>`**, with no template.
 - **JasperReports** (visually designed `.jrxml`/`.jasper` templates): export to PDF, XLSX, HTML or CSV.
 
-<p align="center"><img src="docs/statement-a5.png" alt="An account statement on A5 paper" width="420"></p>
+<p align="center"><img src="docs/screenshots/en/statement-a5.png" alt="An account statement on A5 paper" width="420"></p>
 
 ## What's New
 
@@ -32,66 +32,7 @@ Three changes can stop a program written for 2.x: read [Upgrading from 2.x](#upg
 - **Changed:** how a document is written (the printer resolution, PDF/A-3, the font, Arabic-Indic digits, the page numbers, the text size...) moved from `PdfDocument` to `PdfOptions`, which one program can set once for all its documents: `document.options(o -> o.withPrinterDpi(203))`. `PdfDocument` keeps the content. See [Options (`PdfOptions`)](#options-pdfoptions).
 - **Fixed:** a space no font knows, and a tab or a line break in a label's item name, no longer print `?`; an emoji in Arabic text no longer prints `??`.
 
-### 2.12.3
-
-- **Fixed:** `smart-report-jasper` brings Jackson 2.18.11, which fixes 16 known vulnerabilities of the version it brought before. The other modules are not affected. Load only Jasper templates you trust: see [JasperReports](#jasperreports-a-visually-designed-template).
-
-### 2.12.2
-
-- **Fixed:** the controls of the preview window fit again. Since 2.11.0 the print and save buttons could show "..."; what does not fit now moves to a second row.
-
-### 2.12.1
-
-- **Fixed:** a cell indented with leading spaces (an item under its group) no longer breaks its first word in two, and keeps its indent on every wrapped line.
-
-### 2.12.0
-
-- **New:** the look of the reports goes further: larger or smaller text as one setting, a colour of the shop's own, compact rows, and what a report shows; with a ready settings screen that previews a real page. See [Style](#style-pdfstyle).
-- **New:** print a JavaFX table as it is on the screen, as a PDF and an Excel sheet, in one call. See [A table on the screen](#a-table-on-the-screen-tableviewreport).
-- **New:** more ready documents: a discount per line and signatures on the invoice, a quotation, a wider account statement with items, a statement of figures in lines, and a shift report on a roll. See [Ready-made documents](#ready-made-documents-invoice-receipt-statement-voucher).
-- **New:** a ready printers screen with a test page, and the cash drawer as a setting. See [Print settings per kind of document](#print-settings-per-kind-of-document-printsettings).
-- **New:** the library is checked on the module path and on JavaFX 25; what a program with a `module-info` must require is in [On the module path](#on-the-module-path).
-- **Changed:** the account statement on a roll writes each movement's date and description across the whole roll.
-- **Fixed:** the generic PDF and Excel reports no longer need the `java.sql` module.
-
-### 2.11.2
-
-- **Fixed:** a `PdfBatch` of PDF/A-3 invoices is a valid PDF/A-3B file, with every invoice's XML in it. See [An archivable invoice](#an-archivable-invoice-pdfa-3-with-the-e-invoice-xml-withpdfa3-attach).
-
-### 2.11.1
-
-- **Fixed:** an EAN-13 barcode fits a 40 mm label with `printerDpi(203)`. See [EAN-13 and item labels](#ean-13-and-item-labels-ean13-pdflabels).
-
-### 2.11.0
-
-- **New:** print settings per kind of document, with a ready settings pane, and one call that prints, previews or saves as they say. See [Print settings per kind of document](#print-settings-per-kind-of-document-printsettings).
-- **New:** ready-made invoice (three layouts, or a receipt on a roll), account statement and voucher. See [Ready-made documents](#ready-made-documents-invoice-receipt-statement-voucher).
-- **New:** item labels and EAN-13 barcodes, and barcodes in whole printer dots for thermal printers. See [EAN-13 and item labels](#ean-13-and-item-labels-ean13-pdflabels).
-- **New:** PDF/A-3 with the e-invoice XML inside the file. See [An archivable invoice](#an-archivable-invoice-pdfa-3-with-the-e-invoice-xml-withpdfa3-attach).
-- **New:** a report look a shop sets once, negative amounts in red, a stamp image, and Arabic-Indic digits. See [Style](#style-pdfstyle) and [Arabic-Indic digits](#arabic-indic-digits-witharabicindicdigits).
-- **New:** page ranges and two-sided printing, the cash drawer, and a header or a new page per group. See [Printing](#printing-pdfprinter).
-- **New:** more currencies and negative amounts in `AmountInWords`, a scannable document code, and QR codes as images. See [Amount in words](#amount-in-words-amountinwords).
-- **Changed:** copies on a thermal roll come out cut apart, and the public API is documented in English.
-
-### 2.10.0
-
-- **New:** a watermark on every page (`watermark`), such as «صورة» on a copy of an invoice or «ملغاة», light enough to read the page under it. See [Watermark](#watermark-watermark).
-- **New:** subtotals by group in the generic PDF and Excel report (`groupBy`), for a statement by customer or by month. See [Subtotals by group](#subtotals-by-group).
-
-### 2.9.1
-
-- **Fixed:** a generic Excel report whose title starts or ends with an apostrophe, such as `'Q1' sales`, no longer fails. See [Generic PDF or Excel](#generic-pdf-or-excel-no-template).
-- **Changed:** the PDF page layout was rewritten internally so that every part follows the same page rules; documents come out exactly as before.
-
-### 2.9.0
-
-- **New:** `pageBreak()` starts the next part on a new page, and never leaves a blank one. See [Page breaks](#page-breaks-pagebreak).
-- **New:** several documents in one PDF and one print job, each with its own page numbers (`PdfBatch`), with a preview for the batch. See [Several documents in one file](#several-documents-in-one-file-and-one-print-job-pdfbatch).
-- **New:** a font for one document (`PdfDocument.font`), and `failOnMissingGlyphs(true)` to stop with an error instead of printing `?`. See [Font](#font).
-- **Fixed:** `²`, `³`, `½` and `±` no longer print as `?` on a computer without Arial or DejaVu, and invisible characters such as the one after `©` print nothing. See [Font](#font).
-- **Changed:** copies of a document with several pages print as whole sets.
-
-Details of each release are in [CHANGELOG.md](CHANGELOG.md).
+Earlier releases (2.x and before) and the details of each release are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Modules
 
@@ -845,7 +786,7 @@ byte[] pdf = batch.toBytes();                     // or bytes
 
 The `smart-report-fx` module has a preview window for any JavaFX program:
 
-<p align="center"><img src="docs/preview-window.png" alt="The print preview window" width="560"></p>
+<p align="center"><img src="docs/screenshots/en/preview-window.png" alt="The print preview window" width="560"></p>
 
 ```java
 import com.smart.report.fx.PdfPreview;
