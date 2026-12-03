@@ -1,0 +1,8 @@
+Smart Report Plugin
+Copyright 2026 Mohamed Salah
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Versions 3.1.0 and earlier were released under the MIT License.
+
+The bundled Noto Naskh Arabic font is licensed under the SIL Open Font License 1.1
+(smart-report-pdf/src/main/resources/com/smart/report/pdf/fonts/OFL.txt).
