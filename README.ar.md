@@ -708,6 +708,40 @@ document.image(Path.of("signature.png"), 40, Align.START);
 - الصورة (PNG أو JPEG؛ شفافية PNG بتفضل، فالختم ما بيغطيش اللي تحته) ما بتتقسمش: بتتنقل كلها للصفحة الجاية، وبتصغر
   بنفس شكلها لو أعرض من السطر أو أطول من صفحة.
 
+### مجموعات في جدول واحد (`rowAcross` و`subtotal` و`grandTotal`)
+
+تقرير مجموعات - كل فاتورة بأصنافها ومجموعها، وبعدهم الإجمالي العام - في جدول واحد، فالرأس بيتكرر في كل صفحة توصلها
+مجموعة طويلة (v3.1.0):
+
+<div dir="ltr">
+
+```java
+PdfTable table = PdfTable.create()
+        .column("الصنف", 3).column("الكمية", 1, Align.END).column("الصافى", 1, Align.END);
+Set<Integer> headings = new HashSet<>();
+int row = 0;
+for (Invoice invoice : invoices) {
+    headings.add(row++);
+    table.rowAcross("فاتورة " + invoice.number() + " - " + invoice.party(), true);  // مع أول سطر بعده
+    for (Line line : invoice.lines()) {
+        table.row("  " + line.item(), line.quantity(), line.net());                  // مُزاح تحته
+        row++;
+    }
+    table.subtotal("مجموع الفاتورة", "", invoice.net());
+    row++;
+}
+table.grandTotal("الإجمالى العام", "", total)
+        .cellStyle((r, column, text) -> headings.contains(r) ? CellStyle.bold() : CellStyle.PLAIN);
+```
+
+</div>
+
+- `rowAcross(text, joinNext)` نص واحد بعرض الجدول كله، من ناحية البداية، وبيلتف على العرض ده؛ وما بيوسّعش أي عمود.
+  ومع `true` ما بيفضلش لوحده في آخر صفحة.
+- `subtotal(...)` شكله زي `totals(...)` وما بيقعش لوحده في أول صفحة: الصف اللي قبله بيتنقل معاه. ولازم يكون قبله صف.
+- `grandTotal(...)` بيقفل جدول المجاميع، بخط تقيل فوقه وخطين تحته.
+- `FinancialStatement` مبني على نفس الصفوف، لقائمة فيها من عمود لتلات أعمدة مبالغ.
+
 ### الأرقام العربية (`withArabicIndicDigits`)
 
 للمستندات الرسمية اللي بتكتب الأرقام `١٢٣` (v2.11.0):

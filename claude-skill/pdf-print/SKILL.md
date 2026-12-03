@@ -168,6 +168,10 @@ What each part is:
   `FinancialStatement.builder(rtl).title(...).columns(labelHeading, amountHeadings...)` then `.heading(label)`,
   `.row(label, amounts...)`, `.subtotal(label, amounts...)`, `.result(label, amounts...)` and `.build()
   .toPdf(paper)`. Every amount is passed formatted; do not build it from a table with bold cells.
+- **A report of groups in one table** - each invoice with its lines and its total, then the grand total (from
+  `v3.1.0`): `table.rowAcross(heading, true)` for a group's heading across every column, its rows (a leading space
+  indents the first cell), `table.subtotal(...)` under it, and `table.grandTotal(...)` to close; a `cellStyle`
+  rule on the headings' row numbers sets them in bold. Do not build the heading from a row with empty cells.
 - **Negative amounts in red / a bold cell** (from `v2.11.0`): `table.negativeInRed(balanceColumn)` on a
   statement, or `table.cellStyle((row, column, text) -> ... ? CellStyle.bold() : CellStyle.PLAIN)`; the generic
   report takes `.parameter(PdfReportProvider.NEGATIVE_IN_RED, true)`. Do not prefix numbers with symbols to
