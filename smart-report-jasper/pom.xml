@@ -24,7 +24,7 @@
     <properties>
         <automatic.module.name>com.smart.report.jasper</automatic.module.name>
         <!-- The OpenPDF of Maven Central that jasperreports-pdf runs on; see its exclusion below. -->
-        <openpdf.version>1.3.43</openpdf.version>
+        <openpdf.version>1.3.44</openpdf.version>
     </properties>
 
     <dependencies>
