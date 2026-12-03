@@ -116,7 +116,8 @@ public final class PdfTable {
      * columns it has nothing in, such as the balance brought forward across the date, the kind and the reference of
      * an account statement, with its amount under the balance. The cells after the first fill the columns after the
      * span, one each; a shorter row is filled up with empty cells. The caption wraps at the width of its columns and
-     * does not make any of them wider. For {@link #cellStyle} it is column 0.
+     * does not make any of them wider, so a single word longer than that width is broken. For {@link #cellStyle} it
+     * is column 0.
      *
      * @param cells the caption, then one cell per column after the span
      * @throws IllegalArgumentException if {@code span} is not between 1 and the number of columns, or the row has
@@ -181,16 +182,16 @@ public final class PdfTable {
     /**
      * The lines under the row just added, one cell per {@link #detailColumn}: what an invoice holds, under the
      * invoice's row. They are set in from the row's start, behind a bar in the table header's colour on a light
-     * shade of it (the bar alone, saving ink), with headings of their own in smaller type.
+     * shade of the totals row's colour (the bar alone, saving ink), with headings of their own in smaller type.
      *
      * <ul>
      *   <li>The row and its lines are one unit: they move to a new page together when the rest of the page has no
      *       room for them and a page has. Lines longer than a page start where the row is and carry on at the top
-     *       of the next, their headings repeated there.</li>
+     *       of the next, their headings repeated there. The row itself is never split between two pages.</li>
      *   <li>{@code title} takes the place of the first column's heading - "items of invoice 197" - so lines that
      *       carry on on another page than their row still say whose they are. Blank keeps the heading.</li>
      *   <li>A shorter line is filled up with empty cells, and {@code null} is an empty cell. No lines leave the row
-     *       as it was.</li>
+     *       as it was, and the table too: nothing is asked of it.</li>
      * </ul>
      *
      * @throws IllegalStateException    if there is no row yet, the last row is a totals row or a row across the
@@ -199,6 +200,9 @@ public final class PdfTable {
      */
     public PdfTable details(String title, List<String[]> lines) {
         Objects.requireNonNull(lines, "lines");
+        if (lines.isEmpty()) {
+            return this;
+        }
         if (rows.isEmpty()) {
             throw new IllegalStateException("The lines belong to a row: add the row first.");
         }
@@ -211,9 +215,6 @@ public final class PdfTable {
         }
         if (!last.details().isEmpty()) {
             throw new IllegalStateException("The row already has its lines.");
-        }
-        if (lines.isEmpty()) {
-            return this;
         }
         List<String[]> kept = new ArrayList<>(lines.size());
         for (String[] line : lines) {

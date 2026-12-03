@@ -351,7 +351,15 @@ final class TablePart implements Part {
                 return Math.min(above.fitting(room), aboveLines() - 1);
             }
             int below = this.below.fitting(room - above.height());
-            return below >= Math.max(1, this.below.lineCount()) ? lineCount() : aboveLines() - 1;
+            if (below >= Math.max(1, this.below.lineCount())) {
+                return lineCount();
+            }
+            // صف بسطوره تحت عنوان مجموعة: بيتقسم بين سطوره (هو بيضمن إن الصف ما يفضلش من غير سطر)، والعنوان
+            // فوقه في نفس الصفحة. كان بيرجع زي الإجمالي الفرعي، فالعنوان كان بيترسم لوحده في صفحة.
+            if (below >= 1 && this.below instanceof WithDetails) {
+                return aboveLines() + below;
+            }
+            return aboveLines() - 1;
         }
 
         @Override

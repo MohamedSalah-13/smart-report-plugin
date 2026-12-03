@@ -256,10 +256,20 @@ final class Parts {
      */
     static List<Part> figures(Frame frame, List<PdfDocument.Figure> figures) throws IOException, ReportException {
         PdfStyle style = frame.style();
+        float valueSize = style.bodySize() + 2;
+        // صناديق أقل في الصف لو أطول رقم أو كلمة ما اتسعوش: رقم مكسور على سطرين بيتقري رقم تاني. على A4 وA5 أربعة،
+        // وعلى الورق الحراري بيقلّوا لحد واحد في الصف.
+        float widest = 0;
+        for (PdfDocument.Figure figure : figures) {
+            widest = Math.max(widest, frame.text().widestWord(figure.value(), true, valueSize));
+            widest = Math.max(widest, frame.text().widestWord(figure.label(), false, style.smallSize()));
+        }
         int perRow = Math.min(FIGURES_PER_ROW, figures.size());
+        while (perRow > 1 && (frame.width() - FIGURE_GUTTER * (perRow - 1)) / perRow - 2 * FIGURE_PAD_X < widest) {
+            perRow--;
+        }
         float boxWidth = (frame.width() - FIGURE_GUTTER * (perRow - 1)) / perRow;
         float room = boxWidth - 2 * FIGURE_PAD_X;
-        float valueSize = style.bodySize() + 2;
         List<Piece> rows = new ArrayList<>();
         for (int start = 0; start < figures.size(); start += perRow) {
             List<PdfDocument.Figure> row = figures.subList(start, Math.min(start + perRow, figures.size()));

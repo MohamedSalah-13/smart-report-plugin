@@ -251,6 +251,27 @@ class StatementPartsTest {
     }
 
     @Test
+    void aGroupsHeadingStaysOverARowWhoseLinesRunPastAPage() throws Exception {
+        String[] cells = new String[3 * 60];
+        for (int i = 0; i < 60; i++) {
+            cells[3 * i] = String.format("Item%03d", i);
+            cells[3 * i + 1] = "1";
+            cells[3 * i + 2] = "10.00";
+        }
+        for (int above = 300; above <= 600; above += 2) {
+            PdfTable table = statementTable()
+                    .rowAcross("Heading H197", true)
+                    .row("2026-11-02", "Sale", "R197", "600.00", "", "600.00", "")
+                    .details("Lines of invoice R197", lines(cells));
+            Glyphs glyphs = Glyphs.of(statement(PdfDocument.ltr(Paper.A5).text("Opening").space(above), table));
+            int heading = glyphs.first("H197").page();
+            assertEquals(heading, glyphs.first("R197").page(),
+                    "with " + above + " points above, the heading is not left on a page of its own");
+            assertEquals(heading, glyphs.first("Item000").page(), "and the row has its first line under it");
+        }
+    }
+
+    @Test
     void theLinesAreDrawnOnAShadeBehindABarAndOnWhiteSavingInk() throws Exception {
         PdfTable table = statementTable()
                 .row("2026-11-02", "Sale", "197", "300.00", "", "1,450.00", "")
@@ -290,6 +311,8 @@ class StatementPartsTest {
         assertThrows(IllegalArgumentException.class,
                 () -> statementTable().row("a").details("x", List.<String[]>of(new String[] {"1", "2", "3", "4"})),
                 "a line longer than the lines' columns");
+        PdfTable plain = PdfTable.create().column("A", 1).row("a");
+        assertEquals(plain, plain.details("x", List.of()), "no lines ask nothing, not even columns for them");
     }
 
     @Test
@@ -382,6 +405,17 @@ class StatementPartsTest {
     }
 
     @Test
+    void onARollFewerBoxesStandInARowSoNoFigureIsBroken() throws Exception {
+        Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.ROLL_80)
+                .figure("Brought forward", "11,150.00").figure("Total debit", "13,000.00")
+                .figure("Total credit", "11,850.00").figureTotal("Closing balance", "12,300.00").toBytes());
+        for (String value : List.of("11,150.00", "13,000.00", "11,850.00", "12,300.00")) {
+            assertTrue(glyphs.drawn(value, 1), value + " is drawn on one line");
+        }
+        assertTrue(glyphs.first("12,300.00").y() > glyphs.first("11,150.00").y(), "the boxes take two rows or more");
+    }
+
+    @Test
     void aFifthFigureStartsASecondRow() throws Exception {
         Glyphs glyphs = Glyphs.of(figures(PdfStyle.forPaper(Paper.A4)).figure("Returns", "40.00").toBytes());
         assertTrue(glyphs.first("40.00").y() > glyphs.first("1,150.00").y(), "under the first row");
@@ -437,6 +471,48 @@ class StatementPartsTest {
                     .footer("Thank you for your business").toBytes());
             int page = glyphs.first("Thank").page();
             assertTrue(glyphs.drawn("Z", page), rows + " rows: the closing sentence has the last rows above it");
+        }
+    }
+
+    @Test
+    void theClosingSentenceTakesNoSignaturesAwayFromTheFiguresTheySign() throws Exception {
+        for (int above = 250; above <= 520; above += 3) {
+            Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5).text("Opening").space(above)
+                    .summary("Subtotal", "100.00").summaryTotal("Total", "110.00")
+                    .text("One hundred and ten pounds").signatures("Cashier", "Customer")
+                    .footer("Thank you for your business").toBytes());
+            int page = glyphs.first("Cashier").page();
+            assertEquals(page, glyphs.first("Subtotal").page(),
+                    "with " + above + " points above, the signatures stay with the figures they sign");
+            assertEquals(page, glyphs.first("hundred").page(), "and with the amount in words");
+            assertEquals(page, glyphs.first("Thank").page(), "and the closing sentence under them");
+        }
+    }
+
+    @Test
+    void theClosingSentenceTakesNoLineOffASummary() throws Exception {
+        for (int above = 300; above <= 540; above += 3) {
+            Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5).text("Opening").space(above)
+                    .summary("Subtotal", "100.00").summary("Discount", "10.00").summaryTotal("Total", "90.00")
+                    .footer("Thank you for your business").toBytes());
+            int page = glyphs.first("Subtotal").page();
+            assertEquals(page, glyphs.first("Total").page(),
+                    "with " + above + " points above, the summary is not split for the closing sentence");
+            assertEquals(page, glyphs.first("Thank").page(), "which stands under it");
+        }
+    }
+
+    @Test
+    void theClosingSentenceNeverStandsAloneAfterASpace() throws Exception {
+        for (int rows = 10; rows <= 60; rows++) {
+            PdfTable table = PdfTable.create().column("Ref", 1).column("Amount", 1, Align.END);
+            for (int k = 1; k <= rows; k++) {
+                table.row(String.format("Z%03d", k), "10.00");
+            }
+            Glyphs glyphs = Glyphs.of(PdfDocument.ltr(Paper.A5).table(table).space(30)
+                    .footer("Thank you for your business").toBytes());
+            int page = glyphs.first("Thank").page();
+            assertTrue(glyphs.drawn("Z", page), rows + " rows and a space: the last rows above the sentence");
         }
     }
 
