@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.1.0] - 2026-12-03
+
+### Added
+- A report of groups in one table: `PdfTable.rowAcross(text, joinNext)` - a group's heading across every column,
+  kept with its first row - `subtotal(...)` - a group's total, never alone at the top of a page - and
+  `grandTotal(...)` - the closing total, set apart from the subtotals by a thick line above it and a double line
+  below - are public. They were used by `FinancialStatement` and `AccountStatement` alone; nothing is drawn
+  differently. (#139)
+
 ## [3.0.1] - 2026-12-03
 
 ### Fixed

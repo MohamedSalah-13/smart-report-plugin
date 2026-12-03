@@ -17,6 +17,10 @@
 
 ## ما الجديد
 
+### 3.1.0
+
+- **إضافة:** تقرير مجموعات في جدول واحد - كل فاتورة بأصنافها ومجموعها، وبعدها الإجمالي العام. `PdfTable.rowAcross` يضع عنوان المجموعة بعرض كل الأعمدة، و`subtotal` مجموعها تحتها، و`grandTotal` يقفل الجدول. التفاصيل في [مجموعات في جدول واحد](#مجموعات-في-جدول-واحد-rowacross-وsubtotal-وgrandtotal).
+
 ### 3.0.1
 
 - **إصلاح:** الجدول الأعرض من صفحته لم يعد يكسر الرقم في نصه («187,450» في سطر و«.25» تحته). يُكتب بخط أصغر حتى تتسع أطول كلماته، حتى 6 نقاط؛ وبعدها يتكسر العنوان قبل الرقم. والجدول الذي يتسع على صفحته يُرسم كما كان.
@@ -114,7 +118,7 @@
 <dependency>
     <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>3.0.1</version>
+    <version>3.1.0</version>
 </dependency>
 ```
 
@@ -136,7 +140,7 @@
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v3.0.1</version>
+    <version>v3.1.0</version>
 </dependency>
 ```
 
