@@ -64,7 +64,7 @@ currencies, `v2.11.0`; text size, an own colour, compact rows and report parts i
 `PrintersPane` and the drawer setting, `TableViewReport`, the line discount, `FinancialStatement`, `ShiftReport`,
 the wider statement and the module path, `v2.12.0`; `PdfOptions` and `MissingGlyphException`, `v3.0.0`; a
 table wider than its page set in smaller type, `v3.0.1`; `rowAcross`, `subtotal` and `grandTotal` public,
-`v3.1.0`. A program
+`v3.1.0`; an account statement's head, figure boxes, note, spanning rows and items under a row, `v3.2.0`. A program
 on an older tag that needs one of these moves to the newest tag. `v3.0.0` breaks programs of 2.x: it takes
 JasperReports 7, stops a document at a character no font has, and moves the writing options to `PdfOptions` (below).
 Moving to it means the changes of "Upgrading from 2.x" in the README, and a program with Jasper templates of version
@@ -86,13 +86,13 @@ From `v3.0.0` the library is on Maven Central, which needs no `<repositories>`: 
 <dependency>
     <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>3.1.0</version>
+    <version>3.2.0</version>
 </dependency>
 <!-- Only for a JavaFX program that wants the preview window. JavaFX itself is the program's own. -->
 <dependency>
     <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-fx</artifactId>
-    <version>3.1.0</version>
+    <version>3.2.0</version>
 </dependency>
 ```
 

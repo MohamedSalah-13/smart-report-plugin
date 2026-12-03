@@ -17,6 +17,12 @@
 
 ## ما الجديد
 
+### 3.2.0
+
+- **إضافة:** أجزاء كشف الحساب - رأس فيه الطرف تحت العنوان والفترة قصاده (`head`)، وأرقام مهمة في صناديق (`figure` و`figureTotal`) تحتها سطر صغير (`note`)، ورصيد مرحّل وختامي ممتدان على الأعمدة قبل الرصيد (`rowSpanning` و`totalsSpanning`)، وأصناف كل فاتورة تحت صفها (`detailColumn` و`details`). التفاصيل في [كشف حساب](#كشف-حساب-الرأس-والصناديق-والصفوف-الممتدة-والسطور-head-وfigure-وrowspanning-وdetails).
+- **تغيير:** رخصة المكتبة Apache 2.0 بدل MIT. والإصدارات حتى 3.1.0 تبقى بـMIT.
+- **إصلاح:** الجملة الختامية (`footer`) لم تعد تقع وحدها في صفحة.
+
 ### 3.1.0
 
 - **إضافة:** تقرير مجموعات في جدول واحد - كل فاتورة بأصنافها ومجموعها، وبعدها الإجمالي العام. `PdfTable.rowAcross` يضع عنوان المجموعة بعرض كل الأعمدة، و`subtotal` مجموعها تحتها، و`grandTotal` يقفل الجدول. التفاصيل في [مجموعات في جدول واحد](#مجموعات-في-جدول-واحد-rowacross-وsubtotal-وgrandtotal).
@@ -59,7 +65,7 @@
 <dependency>
     <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>3.1.0</version>
+    <version>3.2.0</version>
 </dependency>
 ```
 
@@ -81,7 +87,7 @@
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v3.1.0</version>
+    <version>v3.2.0</version>
 </dependency>
 ```
 

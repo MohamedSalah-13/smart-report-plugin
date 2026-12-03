@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [3.2.0] - 2026-12-03
 
 ### Added
 - The parts of an account statement. `PdfDocument.head(title, under, opposite...)` - the title at the start with
@@ -10,7 +10,7 @@
   `PdfTable.rowSpanning(span, ...)` and `totalsSpanning(span, ...)` - a first cell across the first `span`
   columns, for the balance brought forward and the closing balance. `PdfTable.detailColumn(...)` and
   `details(title, lines)` - an invoice's items under its row, set in on a shade behind a bar, with columns of their
-  own measured over every row, moving with their row and carrying on under their headings on the next page.
+  own measured over every row, moving with their row and carrying on under their headings on the next page. (#148)
 
 ### Changed
 - The license is now the Apache License 2.0, in place of MIT: it adds an explicit patent grant and matches
@@ -18,7 +18,8 @@
 
 ### Fixed
 - The closing sentence (`PdfDocument.footer`) no longer stands alone on a page: a document that ended at the foot
-  of a page opened one holding that sentence and nothing else. The last thing drawn takes it along.
+  of a page opened one holding that sentence and nothing else. The last thing drawn takes it along, and so do the
+  signature boxes and a summary kept whole that end the document. (#148)
 
 ## [3.1.0] - 2026-12-03
 
