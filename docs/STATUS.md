@@ -1,19 +1,30 @@
 # Project Status
 
-- **Last reviewed:** 2026-12-02
-- **Commit:** bd970b3 (master)
-- **Summary:** 23 done · 4 in progress · 1 remaining
+- **Last reviewed:** 2026-12-03
+- **Commit:** c5db4fe (master)
+- **Summary:** 29 done · 3 in progress · 1 remaining
 
-`./mvnw verify` passed on 9d8a5eb, the commit of PR 127, and so did CI: Ubuntu and Windows, Java 21 and 25. CI on the
-merge commit was still running at review time. Of the 33 GitHub issues, 31 are closed (all as completed) and 2 are
-open. No pull request is open; besides `master`, GitHub still has the branch of PR 127, `build/central-groupid`, which
-is merged. The code has no TODO, FIXME, disabled test or unimplemented method.
+CI passed on c5db4fe, the merge of PR 140: Ubuntu and Windows, Java 21 and 25. The build was not run for this review.
+Of the 34 GitHub issues, 33 are closed (all as completed) and 1 is open, #42. One pull request is open, PR 141 (the
+3.1.0 version bump). Besides `master`, GitHub has its branch `release/3.1.0` and the merged branches of PRs 139 and
+140. The code has no TODO, FIXME, disabled test or unimplemented method. The ten `UnsupportedOperationException`s are
+`catch` clauses: tests with no display, and a font that cannot be read.
 
 ## Done
 
 Releases
 
-- [x] 2.12.3 released: tag, JitPack build, GitHub release, API baseline moved — `pom.xml:65`, PRs 115 and 116
+- [x] 2.12.3 released: tag, JitPack build, GitHub release, API baseline moved — PRs 115 and 116
+- [x] 3.0.0 released on 2026-12-02 (JasperReports 7, #38, `PdfOptions`): tag `v3.0.0` on 90da9d1, JitPack build,
+  GitHub release, API baseline moved and the japicmp excludes removed (PR 134). It went out without the hardware
+  check (#42, below) — `CHANGELOG.md`, PRs 131 and 134
+- [x] 3.0.1 released on 2026-12-03, a table wider than its page (below): tag `v3.0.1` on 2ca62eb, JitPack build,
+  GitHub release, API baseline `v3.0.1`. The hardware check was skipped (#42) — `pom.xml:66`, PRs 136 and 137
+- [x] Maven Central (#36, closed): 3.0.0 and 3.0.1 are published as `io.github.mohamedsalah-13:<module>:X.Y.Z`, with
+  every pom, jar, signature, sources jar and javadoc jar. A program with an empty local repository and no JitPack
+  resolves them from Central alone. The coordinates are in both READMEs and the skill, and `RELEASING.md` has Publish
+  as step 4 after the tag. Both tag uploads failed on an empty `MAVEN_GPG_KEY` and were uploaded again by hand —
+  `.github/workflows/central.yml`, `RELEASING.md` ("Maven Central"), PRs 127 and 138
 
 Documents and look
 
@@ -24,6 +35,10 @@ Documents and look
 - [x] Look a shop sets once: text size, own colour, compact rows, report parts, page numbers (#45, #84, #85, #86) — `ReportLook.java`
 - [x] Cell formatting, image in the body, Arabic-Indic digits, group headers (#34, #35, #39, #40) — `CellStyle.java`, `ImageParts.java`, `Typesetter.java`, `ReportRequest.java`
 - [x] PDF/A-3 with an attached file, for one document (#52) and for a batch (2.11.2) — `PdfArchive.java`, `PdfBatch.java:128`, `PdfA3Test.java:178`
+- [x] A table wider than its page is set in smaller type, down to 6 points, so no figure breaks in two; past that a
+  heading's word breaks first (3.0.1) — `TablePart.java:82` (`fittingScale`), `WideTableTest.java`, PR 135
+- [x] A report of groups in one table: `rowAcross`, `subtotal` and `grandTotal` are public, on master for 3.1.0 and not
+  released; nothing is drawn differently — `PdfTable.java:126`, `GroupRowsTest.java`, `README.md:642`, PR 139
 
 Barcodes and printing
 
@@ -44,80 +59,73 @@ Quality and process
 - [x] Library versions and known vulnerabilities checked (OSV, 76 packages), and the fixes released in 2.12.3: Jackson
   2.18.11, japicmp 0.28.0, and the note to load only trusted templates — `smart-report-jasper/pom.xml`, `pom.xml`,
   `JasperReportProvider.java`, PR 115
-- [x] The letterhead rules and the Code 128 bars in one place each (`docs/REVIEW.md` 🟡 3), on master after 2.12.3 —
+- [x] The letterhead rules and the Code 128 bars in one place each (`docs/REVIEW.md` 🟡 3), released in 3.0.0 —
   `LetterheadText.java`, `SymbolParts.java` (`drawCode128`), `LetterheadTextTest.java`, PR 117
-- [x] `smart-report-jasper` on JasperReports 7.1.1 (#37), on master and not released: no known vulnerability (OSV, 93
-  packages), a clear message for a template of version 6, and a migration guide — `pom.xml:59`,
-  `JasperReportProvider.java`, `README.md:1173`, PR 119
-- [x] Maven wrapper 3.10.2, on master after 2.12.3; JitPack builds with it — `.mvn/wrapper/maven-wrapper.properties`,
-  PR 121
-- [x] A character that is in no font stops the document instead of printing `?` (#38), on master and not released: every
+- [x] `smart-report-jasper` on JasperReports 7.1.1 (#37), released in 3.0.0: no known vulnerability (OSV, 93 packages),
+  a clear message for a template of version 6, and a migration guide — `pom.xml:60`, `JasperReportProvider.java`,
+  `README.md:1278`, PR 119
+- [x] Maven wrapper 3.10.2; JitPack builds with it — `.mvn/wrapper/maven-wrapper.properties`, PR 121
+- [x] A character that is in no font stops the document instead of printing `?` (#38), released in 3.0.0: every
   document, the generic report and the labels, with the character and its text in the error and in the preview, and
   `withFailOnMissingGlyphs(false)` to print `?` as before — `MissingGlyphException.java`, `PdfOptions.java`,
-  `PdfLabels.java:134`, `PreviewWindow.java:566`, `README.md:1250`, PR 123
+  `PdfLabels.java:134`, `PreviewWindow.java:566`, `README.md:1056`, PR 123
 - [x] Hardware check written into the release steps — `RELEASING.md` ("Before the tag", step 2), PR 111
-- [x] The writing options of `PdfDocument` are a separate immutable `PdfOptions` (#129, for 3.0.0, `docs/REVIEW.md`
-  🟡 4): 19 setters removed, `options(...)` in their place, japicmp excludes exactly those until `v3.0.0` is the
-  baseline, and an upgrade table in both READMEs; `PdfDocument` is 759 lines (946 before) — `PdfOptions.java`,
-  `PdfDocument.java`, `pom.xml` (japicmp `excludes`), `README.md` ("Options")
+- [x] The writing options of `PdfDocument` are a separate immutable `PdfOptions` (#129, `docs/REVIEW.md` 🟡 4),
+  released in 3.0.0: 19 setters removed, `options(...)` in their place, and an upgrade table in both READMEs;
+  `PdfDocument` is 759 lines (946 before) — `PdfOptions.java`, `PdfDocument.java`, `README.md:687`, PR 130
+- [x] The hardware check tool asks what it needs and reports in Arabic too. The office printer must list A4, the
+  receipt printer must not be the office one, and the scanner is asked about before anything prints. The drawer
+  passes on the first pin that opens it. `hardware-check-report.ar.md` is written next to the English report —
+  `HardwareCheck.java`, `HardwareCheckTest.java` (8 tests), `docs/HARDWARE-CHECK.md`, PRs 132 and 133
 
 ## In progress
 
-- [ ] **Release 3.0.0** — master carries two changes that break a program of 2.x, so the next release is 3.0.0:
-  JasperReports 7, which needs every template of version 6 converted, and #38, which stops a document that 2.x printed
-  with `?`. The poms are still 2.12.3, and neither the API check nor the release skill stops a 2.12.4: a fix for 2.12
-  needs a branch from the tag `v2.12.3`. `README.md` already says "from `v3.0.0`", and "What's New" of both READMEs
-  has a 3.0.0 section (PR 126) — `pom.xml:12`, PRs 119, 123 and 126. It is also the first release that goes to Maven
-  Central (below). Missing:
-  - Convert a real template with Jaspersoft Studio 7 and compare its paper: the one step of the guide nobody has tried.
-  - The hardware check (#42), since PRs 117 and 123 changed code that draws.
-  - A 3.0.0 entry in `CHANGELOG.md`: the newest one is 2.12.3.
-  - `docs/REVIEW.md` asks for use in a real program first.
-- [ ] **Manual checks on real devices (#42)** — the tool and its guide are ready; no full run exists, #42 has no
-  comment and none of its 10 boxes is ticked. The only run known is a local one of 2026-11-28 20:51, before the input
-  of the tool was fixed (05af89b) — `docs/HARDWARE-CHECK.md`
-  - Passed on it: 40 × 25 mm labels on an XP-330B (E), watermark left out on copy (J), grouped Excel report (K).
-  - Passed, but on "Microsoft Print to PDF", which does not count: A4 invoice (A), page range and duplex (G, H).
-  - Proves nothing, the answers went into the wrong question: receipt copies and cut (B), scanner (C).
-  - Not run: cash drawer (D), labels on an A4 sheet (F).
-  - Outside the tool: the module path is done (#94, CI); Linux with no system fonts and Jasper with real programs'
-    templates are not. JasperReports 7 makes the templates matter more: 6.21.5 and 7.1.1 were compared on 83
-    generated templates and give the same paper, but none of them is a real program's.
-  - The next release must run the check: PR 117 changed the code that draws letterheads and Code 128. What it draws
-    was compared with 2.12.3 and is the same, but not on a printer. PR 123 changed text too: spaces no font knows, and
-    an emoji in Arabic text.
-- [ ] **Maven Central (#36)** — everything before the first release is done; nothing has been published —
-  `.github/workflows/central.yml`, `RELEASING.md` ("Maven Central")
-  - Done before: English Javadoc, the javadoc jar, the signing profile and the workflow (PRs 73, 75, 113).
-  - Done on 2026-12-02: the account on central.sonatype.com and its verified namespace `io.github.mohamedsalah-13`,
-    now the groupId (PR 127; JitPack still serves `com.github.MohamedSalah-13.smart-report-plugin`, checked on
-    9d8a5eb); the signing key `1F68443EC4023430`, on keyserver.ubuntu.com; the four secrets; and `CENTRAL_PUBLISH`
-    set to `true`, so every `v*` tag now uploads.
-  - Missing: the first upload, on `v3.0.0`. It is also the first use of `MAVEN_GPG_KEY`, whose content GitHub does
-    not show. Then Publish on central.sonatype.com, and the Central coordinates in both READMEs and
-    `claude-skill/pdf-print/SKILL.md` (`RELEASING.md`, step 6). #36 closes once a release can be downloaded from
-    Central.
-- [ ] **Use in a real desktop program** — begun outside this repository on 2.12.2, for part of its reports only; the
-  evidence is not in this repository. `docs/REVIEW.md` asks for it before 3.0 is planned.
-  #38 makes it matter more: an item name that printed `?` stops the document in 3.0.0
+- [ ] **Release 3.1.0** — the public group rows (PR 139) and their release notes (PR 140) are on master; the version
+  bump is PR 141, open, on `release/3.1.0`. Nothing is drawn differently, so `RELEASING.md` lets it skip the hardware
+  check. Missing: merge PR 141, the tag `v3.1.0` and the push, then the JitPack build, the GitHub release, Publish
+  on Central (the READMEs already name `3.1.0`) and the API baseline `v3.1.0` — `CHANGELOG.md`, `pom.xml:12`
+- [ ] **Manual checks on real devices (#42)** — the tool is fixed (above); no full run exists, and none of #42's 10
+  boxes is ticked — `docs/HARDWARE-CHECK.md`
+  - Three releases that change what is drawn went out without it:
+    - 3.0.0: PR 117 (letterheads, Code 128) and PR 123 (spaces no font knows, an emoji in Arabic text);
+    - 3.0.1: PR 135 (wide tables).
+    #42 records 3.0.1 as skipped; 3.0.0 has no comment there.
+  - A run on 2026-12-02, before PRs 132 and 133, could not be used. One label printer stood for both the A4 printer
+    and the receipt printer, and the scanner's answer was typed by hand.
+  - Of the run of 2026-11-28, before the input was fixed: 40 × 25 mm labels on an XP-330B (E), the watermark left out
+    on a copy (J) and the grouped Excel report (K) passed. The A4 invoice (A), the page range and duplex (G, H)
+    passed only on "Microsoft Print to PDF", which does not count. The receipts (B), the scanner (C), the drawer (D)
+    and labels on an A4 sheet (F) prove nothing or were not run.
+  - Outside the tool: Linux with no system fonts, and converting a real program's template with Jaspersoft Studio 7,
+    the one step of the Jasper 7 guide nobody has tried. 6.21.5 and 7.1.1 give the same paper on 83 generated
+    templates, but none of them is a real program's.
+- [ ] **Use in a real desktop program** — under way outside this repository, paper by paper. Two changes came from
+  it: the wide lists that broke figures (PR 135) and a paper of selected invoices with their totals (PR 139), steps
+  3 and 4 of moving its papers. Its other papers, its receipts and its labels are not moved yet. Its own evidence is
+  not in this repository.
 
 ## Remaining
 
-- [ ] An automatic check that `README.md`, `README.ar.md` and `SKILL.md` agree — source: `docs/REVIEW.md` 🟡 6
+- [ ] An automatic check that `README.md`, `README.ar.md` and `SKILL.md` agree — source: `docs/REVIEW.md` 🟡 6. It
+  matters more now: the version is in six lines, as `X.Y.Z` for Central and `vX.Y.Z` for JitPack.
 
 Ideas of `docs/REVIEW.md` that have no issue and are not counted: stock note and purchase order, an invoice in two
 languages, the code of the Egyptian e-receipt.
 
 ## Open questions
 
+- 3.0.0 and 3.0.1 changed what is drawn and went out without the hardware check. Does the next release that touches
+  printing wait for it? And should #42 record 3.0.0's skip, as it does 3.0.1's?
 - 2.12.2 changed the preview window's toolbar (PR 112). Its layout has a test, but no hardware check is recorded for
   the release. Was it run, or not needed because only the layout changed?
-- Dependabot alerts are disabled on the repository, so a known vulnerability does not show by itself. Turn them on?
+- Dependabot alerts are still disabled on the repository (checked 2026-12-03), so a known vulnerability does not show
+  by itself. Turn them on?
 - Dependabot stored `mvnw.cmd` with CRLF in PR 120, against `.gitattributes`, and may do so again with the next wrapper.
   Leave it to the review of its pull requests, or ignore the wrapper in `.github/dependabot.yml`?
 - Are the three uncounted ideas above planned? If so, each needs an issue.
-- `docs/REVIEW.md` describes 2.11.1. Five of its findings (the PDF/A-3 batch, the hardware check as a release step,
-  the repeated code, Jasper on 6.x, and `?` by default) are solved since. Update it, or leave it as a dated review?
+- `docs/REVIEW.md` describes 2.11.1. Seven of its findings are solved since: the PDF/A-3 batch, the hardware check as
+  a release step, the repeated code, Jasper on 6.x, `?` by default, `PdfDocument` holding the writing options, and
+  Maven Central. Update it, or leave it as a dated review?
 
 ## History
 
@@ -132,3 +140,6 @@ languages, the code of the Egyptian e-receipt.
 - 2026-12-02 (bd970b3): Maven Central set up up to the first release (#36): account, namespace, groupId (PR 127),
   signing key, secrets and `CENTRAL_PUBLISH`, which answers the open question whether Central is still wanted. "What's
   New" of 3.0.0 written (PR 126). Nothing moved on #42, and nothing was released.
+- 2026-12-03 (c5db4fe): 3.0.0 and 3.0.1 released and published on Maven Central (#36 closed, PRs 130-138); the
+  hardware check tool fixed and its report in Arabic (PRs 132, 133); the group rows public and 3.1.0 under way (PRs
+  139-141). Neither release ran the hardware check; nothing is ticked on #42.
