@@ -182,6 +182,37 @@ class PageFurnitureTest {
         assertTrue(compared > 0, "ولا حالة اتنقل فيها الملخص لوحده");
     }
 
+    /**
+     * العنوان اللي فوق النص اللي قبل الخانات (شروط عرض السعر فوق «التوقيع والختم») بيتنقل معاهم: ما بيفضلش لوحده في
+     * آخر الصفحة والنص اللي تحته في الصفحة اللي بعدها - أيًا كان مكانهم، بالجملة الختامية ومن غيرها، وفي الاتجاهين.
+     */
+    @Test
+    void aHeadingOverTheTextBeforeTheBoxesMovesWithThem() throws Exception {
+        int moved = 0;
+        for (boolean rtl : new boolean[] {false, true}) {
+            for (boolean footer : new boolean[] {false, true}) {
+                for (int rows = 20; rows <= 44; rows++) {
+                    PdfDocument document = (rtl ? PdfDocument.rtl(Paper.A5) : PdfDocument.ltr(Paper.A5))
+                            .table(days(rows)).summary("Due", "100").summaryTotal("Remaining", "90")
+                            .text("Ninety only").heading("Terms").text("Delivery within a week\nPrices hold a week")
+                            .signatures("AAA").options(o -> o.withPageNumbers(PageNumbers.NONE));
+                    if (footer) {
+                        document.footer("Printed on Monday");
+                    }
+                    Glyphs glyphs = Glyphs.of(document.toBytes());
+                    String what = (rtl ? "rtl, " : "ltr, ") + (footer ? "footer, " : "") + rows + " صف";
+                    int page = glyphs.pages();
+                    assertTrue(glyphs.drawn("Terms", page), "العنوان مع النص والخانات: " + what);
+                    assertTrue(glyphs.drawn("Delivery", page) && glyphs.drawn("AAA", page), what);
+                    if (!glyphs.drawn("Remaining", page)) {
+                        moved++;
+                    }
+                }
+            }
+        }
+        assertTrue(moved > 0, "ولا حالة اتنقل فيها العنوان من غير الملخص");
+    }
+
     /** من غير ملخص: النص اللي قبل الخانات على طول («استلمت ...») بيتنقل معاها. */
     @Test
     void signatureBoxesTakeTheTextJustBeforeThemAlong() throws Exception {
