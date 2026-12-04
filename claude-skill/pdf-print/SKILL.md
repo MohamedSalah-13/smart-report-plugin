@@ -86,13 +86,13 @@ From `v3.0.0` the library is on Maven Central, which needs no `<repositories>`: 
 <dependency>
     <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>3.2.0</version>
+    <version>3.2.1</version>
 </dependency>
 <!-- Only for a JavaFX program that wants the preview window. JavaFX itself is the program's own. -->
 <dependency>
     <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-fx</artifactId>
-    <version>3.2.0</version>
+    <version>3.2.1</version>
 </dependency>
 ```
 

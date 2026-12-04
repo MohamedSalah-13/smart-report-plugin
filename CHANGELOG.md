@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.1] - 2026-12-04
+
+### Fixed
+- A heading over the text before the signature boxes moves to a new page with them. The boxes took that text
+  along rather than stand alone, and left the heading behind: a price quotation ended a page on its "Terms"
+  heading alone, its terms and "signature and stamp" on the next. A heading over a table is unchanged. (#152)
+
 ## [3.2.0] - 2026-12-03
 
 ### Added
