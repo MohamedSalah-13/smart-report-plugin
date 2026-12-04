@@ -6,6 +6,10 @@
 - A heading over the text before the signature boxes moves to a new page with them. The boxes took that text
   along rather than stand alone, and left the heading behind: a price quotation ended a page on its "Terms"
   heading alone, its terms and "signature and stamp" on the next. A heading over a table is unchanged. (#152)
+- The text right under a summary - the amount in words - stays on the summary's page. It opened the next page
+  alone, the figures it states on the page before, when a heading followed it or when it ended the document with
+  the closing sentence: the summary now keeps room for its first line, and moves with it where there is none.
+  (#154)
 
 ## [3.2.0] - 2026-12-03
 

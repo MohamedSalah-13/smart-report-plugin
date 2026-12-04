@@ -18,6 +18,7 @@ A Java library for reports and printing, added to any project as a dependency:
 ### 3.2.1
 
 - **Fixed:** a heading over the text before the signature boxes no longer stays alone at the foot of a page while the text and the boxes move to the next.
+- **Fixed:** the amount in words under a summary no longer opens the next page alone, away from the figures it states.
 
 ### 3.2.0
 
