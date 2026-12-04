@@ -198,7 +198,7 @@ final class PageWriter {
                 if (last != null) {
                     keepTogether(parts.subList(i, last + 1), i <= lastDrawn && lastDrawn <= last ? tail : 0);
                 }
-                float reserve = paper.roll() ? 0 : anchorBelow(parts, i);
+                float reserve = paper.roll() ? 0 : anchorBelow(parts, i) + textUnder(parts, i, lastDrawn, tail);
                 place(parts.get(i), i == lastDrawn ? reserve + tail : reserve);
                 groupMoved = false;
             }
@@ -379,6 +379,41 @@ final class PageWriter {
             next++;
         }
         return next < parts.size() && parts.get(next).join() == Join.ANCHOR ? space + span(parts.get(next)) : 0;
+    }
+
+    /**
+     * لو الجزء {@code i} بيمسك النص اللي تحته ({@link Part#keepsTheTextUnder()}، الملخص) وبعده على طول (أو بعد
+     * مسافات بس) نص ({@link Join#THROUGH}): طول المسافات وأول سطر في النص، فالملخص بيحجزه تحته ويتنقل معاه لو
+     * ما كفّاهمش الباقي. والنص اللي سطر واحد وهو آخر حاجة في المستند بيحجز معاه الجملة الختامية ({@code tail})،
+     * لأنه بياخدها معاه ({@link #footerTail}). التفقيط كان بيبدأ الصفحة اللي بعدها لوحده لما الملخص يخلص على آخر
+     * الصفحة: وبعده عنوان (العنوان بيبدأ مجموعة خانات التوقيع، فالتفقيط ما بقاش منها)، أو الجملة الختامية بس.
+     * غير كده صفر.
+     */
+    private static float textUnder(List<Part> parts, int i, int lastDrawn, float tail)
+            throws IOException, ReportException {
+        if (!parts.get(i).keepsTheTextUnder()) {
+            return 0;
+        }
+        float space = 0;
+        int next = i + 1;
+        while (next < parts.size() && parts.get(next).join() == Join.GAP) {
+            space += span(parts.get(next));
+            next++;
+        }
+        if (next >= parts.size() || parts.get(next).join() != Join.THROUGH) {
+            return 0;
+        }
+        Part text = parts.get(next);
+        Pieces pieces = text.pieces();
+        Piece first = pieces.next();
+        if (first == null) {
+            return 0;
+        }
+        int lines = first.lineCount();
+        for (Piece piece = pieces.next(); piece != null; piece = pieces.next()) {
+            lines += piece.lineCount();
+        }
+        return space + text.gapBefore() + first.slice(0, 1).height() + (next == lastDrawn && lines == 1 ? tail : 0);
     }
 
     /**
