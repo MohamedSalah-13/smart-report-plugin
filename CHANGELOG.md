@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.2.2] - 2026-12-04
+
+### Fixed
+- A column held at its narrowest keeps its widest word whole. The wrap took the padding off a width that was the word
+  plus the padding, and in float that came back a millionth of a point under the word: an invoice of eight columns on
+  A5 printed "20.0" with "0" under it at text scale 1.1, and a thirteen-digit barcode broke the same way at scale 1.
+  (#156)
+
 ## [3.2.1] - 2026-12-04
 
 ### Fixed

@@ -15,6 +15,10 @@ A Java library for reports and printing, added to any project as a dependency:
 
 ## What's New
 
+### 3.2.2
+
+- **Fixed:** a figure or a code in a table column held at its narrowest width no longer breaks in the middle ("20.0" with "0" under it).
+
 ### 3.2.1
 
 - **Fixed:** a heading over the text before the signature boxes no longer stays alone at the foot of a page while the text and the boxes move to the next.
@@ -66,7 +70,7 @@ which Maven uses with no setup:
 <dependency>
     <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>3.2.1</version>
+    <version>3.2.2</version>
 </dependency>
 ```
 
@@ -84,7 +88,7 @@ before 3.0.0, which are on JitPack only. There the group id carries the reposito
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v3.2.1</version>
+    <version>v3.2.2</version>
 </dependency>
 ```
 
