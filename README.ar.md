@@ -17,6 +17,10 @@
 
 ## ما الجديد
 
+### 3.2.2
+
+- **إصلاح:** الرقم أو الكود في عمود جدول محجوز على أضيق عرض له لم يعد ينكسر في منتصفه («20.0» وتحته «0»).
+
 ### 3.2.1
 
 - **إصلاح:** العنوان فوق النص الذي قبل خانات التوقيع لم يعد يبقى وحده في آخر الصفحة بينما ينتقل النص والخانات إلى الصفحة التالية.
@@ -70,7 +74,7 @@
 <dependency>
     <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>3.2.1</version>
+    <version>3.2.2</version>
 </dependency>
 ```
 
@@ -92,7 +96,7 @@
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v3.2.1</version>
+    <version>v3.2.2</version>
 </dependency>
 ```
 
