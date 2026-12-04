@@ -17,6 +17,11 @@
 
 ## ما الجديد
 
+### 3.2.1
+
+- **إصلاح:** العنوان فوق النص الذي قبل خانات التوقيع لم يعد يبقى وحده في آخر الصفحة بينما ينتقل النص والخانات إلى الصفحة التالية.
+- **إصلاح:** المبلغ بالحروف تحت الملخص لم يعد يبدأ الصفحة التالية وحده بعيدًا عن الأرقام التي يقولها.
+
 ### 3.2.0
 
 - **إضافة:** أجزاء كشف الحساب - رأس فيه الطرف تحت العنوان والفترة قصاده (`head`)، وأرقام مهمة في صناديق (`figure` و`figureTotal`) تحتها سطر صغير (`note`)، ورصيد مرحّل وختامي ممتدان على الأعمدة قبل الرصيد (`rowSpanning` و`totalsSpanning`)، وأصناف كل فاتورة تحت صفها (`detailColumn` و`details`). التفاصيل في [كشف حساب](#كشف-حساب-الرأس-والصناديق-والصفوف-الممتدة-والسطور-head-وfigure-وrowspanning-وdetails).
@@ -65,7 +70,7 @@
 <dependency>
     <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>3.2.0</version>
+    <version>3.2.1</version>
 </dependency>
 ```
 
@@ -87,7 +92,7 @@
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v3.2.0</version>
+    <version>v3.2.1</version>
 </dependency>
 ```
 

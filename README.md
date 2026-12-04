@@ -15,6 +15,11 @@ A Java library for reports and printing, added to any project as a dependency:
 
 ## What's New
 
+### 3.2.1
+
+- **Fixed:** a heading over the text before the signature boxes no longer stays alone at the foot of a page while the text and the boxes move to the next.
+- **Fixed:** the amount in words under a summary no longer opens the next page alone, away from the figures it states.
+
 ### 3.2.0
 
 - **Added:** the parts of an account statement - a head with the party under the title and the period opposite (`head`), key figures in boxes (`figure`, `figureTotal`) with a small note under them (`note`), a balance brought forward and a closing balance across the columns before the balance (`rowSpanning`, `totalsSpanning`), and each invoice's items under its row (`detailColumn`, `details`). See [An account statement](#an-account-statement-head-figures-spanning-rows-and-lines-head-figure-rowspanning-details).
@@ -61,7 +66,7 @@ which Maven uses with no setup:
 <dependency>
     <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>3.2.0</version>
+    <version>3.2.1</version>
 </dependency>
 ```
 
@@ -79,7 +84,7 @@ before 3.0.0, which are on JitPack only. There the group id carries the reposito
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v3.2.0</version>
+    <version>v3.2.1</version>
 </dependency>
 ```
 
