@@ -245,6 +245,11 @@ final class TablePart implements Part {
             public Join join() {
                 return Join.LEAD;
             }
+
+            @Override
+            public boolean keepsTheTextUnder() {
+                return true;
+            }
         };
     }
 

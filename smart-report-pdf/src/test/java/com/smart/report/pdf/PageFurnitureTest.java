@@ -183,6 +183,42 @@ class PageFurnitureTest {
     }
 
     /**
+     * التفقيط تحت الملخص ما بيبدأش الصفحة اللي بعدها لوحده: لو ما كفّاش الباقي أول سطر فيه، الملخص بيتنقل معاه - وبعده
+     * عنوان يبدأ مجموعة الخانات، أو آخر المستند بالجملة الختامية، وفي الاتجاهين.
+     */
+    @Test
+    void theWordsUnderTheSummaryStayWithIt() throws Exception {
+        int split = 0;
+        for (boolean rtl : new boolean[] {false, true}) {
+            for (boolean terms : new boolean[] {false, true}) {
+                for (int rows = 20; rows <= 44; rows++) {
+                    PdfDocument document = (rtl ? PdfDocument.rtl(Paper.A5) : PdfDocument.ltr(Paper.A5))
+                            .table(days(rows)).summary("Due", "100").summaryTotal("Remaining", "90")
+                            .space(4).text("Ninety only");
+                    if (terms) {
+                        document.heading("Terms").text("Delivery within a week").signatures("AAA");
+                    } else {
+                        document.footer("Printed on Monday");
+                    }
+                    Glyphs glyphs = Glyphs.of(document.options(o -> o.withPageNumbers(PageNumbers.NONE)).toBytes());
+                    String what = (rtl ? "rtl, " : "ltr, ") + (terms ? "terms, " : "") + rows + " صف";
+                    int words = 0;
+                    int box = 0;
+                    for (int page = 1; page <= glyphs.pages(); page++) {
+                        words = glyphs.drawn("Ninety", page) ? page : words;
+                        box = glyphs.drawn("Remaining", page) ? page : box;
+                    }
+                    assertEquals(box, words, "التفقيط في صفحة الملخص: " + what);
+                    if (box > 1 && glyphs.drawn("row" + rows, box - 1)) {
+                        split++;
+                    }
+                }
+            }
+        }
+        assertTrue(split > 0, "ولا حالة اتنقل فيها الملخص مع التفقيط من غير الجدول");
+    }
+
+    /**
      * العنوان اللي فوق النص اللي قبل الخانات (شروط عرض السعر فوق «التوقيع والختم») بيتنقل معاهم: ما بيفضلش لوحده في
      * آخر الصفحة والنص اللي تحته في الصفحة اللي بعدها - أيًا كان مكانهم، بالجملة الختامية ومن غيرها، وفي الاتجاهين.
      */
