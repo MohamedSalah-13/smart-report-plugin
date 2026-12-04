@@ -53,9 +53,11 @@ final class Parts {
                     lines(frame, heading.text(), true, style.headingSize(), style.textColor(),
                             frame.side(Align.START)))
                     .withGaps(BLOCK_GAP, 2)
-                    // عنوان القسم ما يفضلش لوحده في آخر صفحة: بيتأكد إن بعده مكان لرأس جدول وصف.
+                    // عنوان القسم ما يفضلش لوحده في آخر صفحة: بيتأكد إن بعده مكان لرأس جدول وصف، وبيتنقل مع
+                    // النص اللي تحته لو اتنقل مع خانات التوقيع.
                     .withKeep(Keep.room(style.headingSize() * LEADING
-                            + 3 * TablePart.rowHeight(frame, style.bodySize()))));
+                            + 3 * TablePart.rowHeight(frame, style.bodySize())))
+                    .withJoin(Join.LEAD));
             case PdfDocument.TextBlock text -> List.of(Flow.of(
                     lines(frame, text.text(), false, style.bodySize(), style.textColor(), frame.side(text.align())))
                     .withJoin(Join.THROUGH));
