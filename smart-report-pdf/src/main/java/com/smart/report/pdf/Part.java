@@ -43,4 +43,12 @@ interface Part {
     default boolean startsPage() {
         return false;
     }
+
+    /**
+     * النص اللي تحت الجزء على طول (أو بعد مسافات بس) بيقول اللي فيه، زي التفقيط تحت الملخص: الجزء بيحجز تحته
+     * أول سطر فيه، فما ينزلش النص لوحده في أول الصفحة اللي بعدها والأرقام اللي بيقولها في اللي قبلها.
+     */
+    default boolean keepsTheTextUnder() {
+        return false;
+    }
 }
