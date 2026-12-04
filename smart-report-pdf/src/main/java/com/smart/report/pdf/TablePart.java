@@ -29,6 +29,11 @@ final class TablePart implements Part {
     private static final float SLACK = 1f;
     /** الهامش الزيادة لعمود في جدول صغر خطه ({@link #narrowest}). */
     static final float SHRUNK_ROOM = 0.5f;
+    /**
+     * جزء من النقطة لكل عمود محجوز على أضيق عرض له: العرض بيتطرح منه الحشوة والاحتياط قبل الكسر، والطرح بأرقام
+     * float ممكن يرجّع أقل من عرض الكلمة بجزء من مليون من النقطة، فيتكسر الرقم («20.0» وتحته «0»).
+     */
+    static final float ROUNDING_ROOM = 0.01f;
     private static final float GRID_WIDTH = 0.5f;
     /** خطّي الإجمالي الكلي تحت إجماليات فرعية: سُمك كل خط والمسافة بينهم. */
     private static final float GRAND_RULE = 0.6f;
@@ -155,7 +160,7 @@ final class TablePart implements Part {
             for (int i = 0; i < detailWords.length; i++) {
                 weights[i] = detail.get(i).weight();
                 if (detailWords[i] > 0) {
-                    narrowest[i] = Math.min(detailWords[i] + 2 * DETAIL_PAD_X + SLACK, room / 2);
+                    narrowest[i] = Math.min(detailWords[i] + 2 * DETAIL_PAD_X + SLACK + ROUNDING_ROOM, room / 2);
                 }
             }
             this.detailWidths = ColumnFit.fit(weights, narrowest, room);
@@ -454,7 +459,7 @@ final class TablePart implements Part {
     static float[] narrowest(float[] words, float scale, float width) {
         // الكلمة اللي اتقاست بالحجم الكامل ومضروبة في النسبة ممكن تطلع أضيق بكسر من نقطة من نفس الكلمة متقاسة بالحجم
         // الصغير، فتتلف على سطرين؛ نص نقطة زيادة بتكفي، وللجدول اللي ما صغرش ولا حاجة.
-        float room = scale < 1f ? SHRUNK_ROOM : 0f;
+        float room = (scale < 1f ? SHRUNK_ROOM : 0f) + ROUNDING_ROOM;
         float[] narrowest = new float[words.length];
         for (int i = 0; i < words.length; i++) {
             if (words[i] > 0) {

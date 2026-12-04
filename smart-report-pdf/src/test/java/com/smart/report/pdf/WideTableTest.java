@@ -140,6 +140,38 @@ class WideTableTest {
                 "never smaller than the smallest type allows: then the widths are shared as before");
     }
 
+    /** جدول فاتورة على A5، ثمانية أعمدة، بخط الوثيقة مكبّر بالنسبة دي. */
+    private static byte[] invoiceAt(Paper paper, float textScale) throws Exception {
+        PdfTable table = PdfTable.create();
+        table.column("#", 0.5f, Align.END).column("Item", 3.2f).column("Barcode", 1.7f).column("Unit", 1f)
+                .column("Quantity", 1f, Align.END).column("Price", 1.2f, Align.END)
+                .column("Discount", 1f, Align.END).column("Total", 1.4f, Align.END);
+        table.row("1", "Cola 1 litre", "6223000000010", "Pack", "24", "20.00", "5.00", "475.00");
+        table.row("2", "Mineral water 1.5 litres", "-", "Pack", "40", "6.00", "0.00", "240.00");
+        table.row("3", "Fine white sugar 1 kg by the Delta Sugar Company", "6223000000012", "Pack", "25", "8.00",
+                "0.00", "200.00");
+        table.totals("", "Total - Line Count: 3", "", "", "", "", "5.00", "915.00");
+        return PdfDocument.ltr(paper).table(table).options(o -> o.withTextScale(textScale)).toBytes();
+    }
+
+    /**
+     * عمود محجوز على أضيق عرض له في جدول ما صغرش خطه بياخد أطول كلمة فيه كاملة، أيًا كانت النسبة. اتلاقت في فاتورة
+     * البرنامج على A5 بالإنجليزي: بنسبة 1.1 كان السعر «20.0» وتحته «0» والإجمالي «915.0» وتحته «0»، لأن طرح الحشوة
+     * بأرقام float رجّع عرضًا أقل من الكلمة بجزء من مليون من النقطة.
+     */
+    @Test
+    void aColumnHeldAtItsNarrowestKeepsItsFigureWholeAtEveryScale() throws Exception {
+        for (Paper paper : new Paper[]{Paper.A5, Paper.A4}) {
+            for (int step = 0; step <= 16; step++) {
+                float scale = 1f + step * 0.025f;
+                Glyphs glyphs = Glyphs.of(invoiceAt(paper, scale));
+                for (String figure : new String[]{"20.00", "475.00", "240.00", "200.00", "915.00", "6223000000010"}) {
+                    assertTrue(glyphs.drawn(figure, 1), figure + " whole on " + paper + " at " + scale);
+                }
+            }
+        }
+    }
+
     private static long amount(int row, int month) {
         return 120_050 + row * 41_000 + month * 3_700;
     }
