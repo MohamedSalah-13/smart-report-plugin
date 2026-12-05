@@ -17,6 +17,10 @@
 
 ## ما الجديد
 
+### 3.2.3
+
+- **إصلاح:** في الجدول العريض تقريبًا بعرض صفحته، عمود الكلام (اسم الصنف) يأخذ ما يكفي نصه على سطرين، ويصغر خط الجدول قليلًا إن لزم.
+
 ### 3.2.2
 
 - **إصلاح:** الرقم أو الكود في عمود جدول محجوز على أضيق عرض له لم يعد ينكسر في منتصفه («20.0» وتحته «0»).
@@ -74,7 +78,7 @@
 <dependency>
     <groupId>io.github.mohamedsalah-13</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>3.2.2</version>
+    <version>3.2.3</version>
 </dependency>
 ```
 
@@ -96,7 +100,7 @@
 <dependency>
     <groupId>com.github.MohamedSalah-13.smart-report-plugin</groupId>
     <artifactId>smart-report-pdf</artifactId>
-    <version>v3.2.2</version>
+    <version>v3.2.3</version>
 </dependency>
 ```
 
