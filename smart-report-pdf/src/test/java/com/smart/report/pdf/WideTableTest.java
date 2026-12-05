@@ -103,6 +103,38 @@ class WideTableTest {
         }
     }
 
+    /**
+     * جرد بستاشر عمود على A4 بالعرض: اسم الصنف، والباركود، وأربعتاشر عمود أرقام. بأطول كلمة في كل عمود الجدول كان
+     * بيتسع على الصفحة بالكاد، والاسم ياخد أطول كلمة فيه بس، فيتلف على أربع سطور وأكتر. اتلاقت في جرد البرنامج في
+     * 5.11.0: الورقة طالت من تلات صفحات لأربع. عمود الكلام دلوقتي بياخد عرض سطرين، والخط بيصغر شوية لو لازم.
+     */
+    @Test
+    void aColumnOfWordsKeepsRoomForTwoLinesInATableAlmostTooWide() throws Exception {
+        String name = "Juhayna full cream milk one litre carton";
+        PdfTable table = PdfTable.create().column("Name", 180).column("Barcode", 120);
+        for (int column = 0; column < 14; column++) {
+            table.column("In", 95, Align.END);
+        }
+        String[] cells = new String[16];
+        cells[0] = name;
+        cells[1] = "6223007700146";
+        for (int column = 0; column < 14; column++) {
+            cells[2 + column] = "120.000";
+        }
+        table.row(cells);
+        Paper paper = Paper.A4.landscape();
+        PdfDocument document = PdfDocument.ltr(paper).title("Inventory").table(table);
+        Glyphs glyphs = Glyphs.of(ReportLook.DEFAULT.withTextScale(11f / PdfStyle.forPaper(paper).bodySize())
+                .applyToReport(document, null).toBytes());
+
+        java.util.Set<Integer> lines = new java.util.TreeSet<>();
+        for (String word : name.split(" ")) {
+            lines.add(Math.round(glyphs.first(word).y()));
+        }
+        assertTrue(lines.size() <= 2, "the name on " + lines.size() + " lines");
+        assertTrue(glyphs.drawn("120.000", 1), "and the figures whole");
+    }
+
     private static long figure(int row, int pair) {
         return 512_345 + row * 10_000 + pair * 101;
     }

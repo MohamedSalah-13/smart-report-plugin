@@ -70,6 +70,11 @@ final class TablePart implements Part {
     private record DetailLine(List<List<Typesetter.Line>> cells, float height) {
     }
 
+    /** أصغر نسبة يصغر لها خط الجدول عشان عمود الكلام ياخد عرض سطرين ({@link #twoLineWidths}). */
+    static final float COMFORT_FLOOR = 0.8f;
+    /** أكبر جزء من عرض الصفحة يطلبه عمود كلام عشان نصه يتسع على سطرين. */
+    static final float COMFORT_SHARE = 0.2f;
+
     /** الصفوف المضغوطة ({@link PdfOptions#withCompactRows}): سطر أقصر وحشوة نص الحشوة العادية. */
     static final float COMPACT_LEADING = 1.3f;
     static final float COMPACT_PAD_Y = 1.5f;
@@ -115,7 +120,18 @@ final class TablePart implements Part {
             smallest = Math.min(smallest, frame.style().headerSize());
         }
         float floor = PdfStyle.MIN_FONT_SIZE / smallest;
-        float scale = fittingScale(words, frame.width(), floor);
+        // عمود الكلام بياخد على الأقل عرض يكفي أطول نص فيه على سطرين، ولو الصفحة ما تكفيش الخط بيصغر لحد
+        // COMFORT_FLOOR. من غيرها جدول جرد بسبعتاشر عمود كان بيدي اسم الصنف أطول كلمة فيه بس، فالاسم يتلف على تلات
+        // وأربع سطور والورقة تطول صفحة.
+        float[] twoLines = twoLineWidths(table, frame, words);
+        float comfortable = fittingScale(twoLines, frame.width(), Math.max(floor, COMFORT_FLOOR));
+        float scale;
+        if (total(narrowest(twoLines, comfortable, frame.width())) <= frame.width()) {
+            scale = comfortable;
+            words = twoLines;
+        } else {
+            scale = fittingScale(words, frame.width(), floor);
+        }
         if (total(narrowest(words, scale, frame.width())) > frame.width()) {
             // حتى بأصغر خط ما اتسعش بكلمات العناوين كاملة: العنوان يتكسر قبل الرقم. كلمة عنوان مكسورة شكلها وحش، ورقم
             // مكسور بيتقري غلط.
@@ -450,6 +466,41 @@ final class TablePart implements Part {
             }
         }
         return words;
+    }
+
+    /**
+     * العرض اللي يكفي أطول نص في كل عمود كلام على سطرين، من غير الحشوة، ومش أقل من أطول كلمة فيه ({@code words}).
+     * عمود الأرقام ({@link Align#END}) بياخد أطول كلمة بس: الرقم ما بيتلفش.
+     *
+     * <p>السطرين بيتحسبوا من غير تجربة كل مكان كسر: السطر اللي فيه نص النص بيتكسر قبل الكلمة اللي في النص أو بعدها،
+     * فأطول السطرين مش أكتر من نص عرض النص زائد نص أطول كلمة. والعرض ده مش أكتر من {@link #COMFORT_SHARE} من الصفحة:
+     * عمود ملاحظات طويلة ما يكلش الجدول.</p>
+     */
+    private static float[] twoLineWidths(PdfTable table, Frame frame, float[] words)
+            throws IOException, ReportException {
+        float[] wanted = words.clone();
+        List<PdfTable.Column> columns = table.columns();
+        float bodySize = frame.style().bodySize();
+        float cap = frame.width() * COMFORT_SHARE;
+        for (PdfTable.Row row : table.rows()) {
+            if (row.across() || row.total()) {
+                continue;
+            }
+            String[] cells = row.cells();
+            boolean[] bold = bolds(table, row);
+            for (int i = row.span() > 1 ? 1 : 0; i < Math.min(cells.length, wanted.length); i++) {
+                if (columns.get(i).align() == Align.END || cells[i] == null || cells[i].isBlank()) {
+                    continue;
+                }
+                float whole = 0;
+                for (String hard : cells[i].split("\n")) {
+                    whole = Math.max(whole, frame.text().measure(hard, cells[i], bold[i], bodySize));
+                }
+                float twoLines = Math.min((whole + words[i]) / 2, cap);
+                wanted[i] = Math.max(wanted[i], twoLines);
+            }
+        }
+        return wanted;
     }
 
     /**
