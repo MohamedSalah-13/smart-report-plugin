@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.2.3] - 2026-12-05
+
+### Fixed
+- A column of words keeps room for its longest text in two lines. A table that fitted its page with only the longest
+  word of each column gave a column of words nothing more: an inventory sheet of seventeen columns on A4 on its side
+  printed an item's name on four lines and grew a page. Such a column now asks for half its text and half its longest
+  word, no more than a fifth of the page, and the table's type is made smaller, to 80% at most, where the page has not
+  that room; past that the widths are shared as before. (#159)
+
 ## [3.2.2] - 2026-12-04
 
 ### Fixed
