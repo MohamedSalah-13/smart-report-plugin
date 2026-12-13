@@ -22,6 +22,11 @@ updates:
       # jasperreports-pdf is written for OpenPDF 1.3; 2 and 3 have other packages and behaviour.
       - dependency-name: com.github.librepdf:openpdf
         update-types: [version-update:semver-major, version-update:semver-minor]
+      # The Maven wrapper is updated by hand: Dependabot rewrites mvnw.cmd with CRLF, against .gitattributes, and every
+      # checkout then shows it as modified (#120, #162). For a newer Maven, change distributionUrl in
+      # .mvn/wrapper/maven-wrapper.properties and the version named in both READMEs and RELEASING.md.
+      - dependency-name: org.apache.maven:apache-maven
+      - dependency-name: org.apache.maven.wrapper:maven-wrapper
 
   - package-ecosystem: github-actions
     directory: /
