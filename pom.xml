@@ -55,8 +55,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <pdfbox.version>3.0.8</pdfbox.version>
-        <zxing.version>3.5.4</zxing.version>
-        <poi.version>6.0.0</poi.version>
+        <zxing.version>3.6.0</zxing.version>
+        <poi.version>6.0.1</poi.version>
         <jasperreports.version>7.1.1</jasperreports.version>
         <slf4j.version>2.0.20</slf4j.version>
         <junit.version>6.1.3</junit.version>
@@ -170,7 +170,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>
-                <version>3.4.0</version>
+                <version>3.5.0</version>
                 <executions>
                     <execution>
                         <id>attach-sources</id>
