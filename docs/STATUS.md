@@ -1,16 +1,17 @@
 # Project Status
 
 - **Last reviewed:** 2026-12-25
-- **Commit:** 7cfb54f (master)
-- **Summary:** 40 done · 2 in progress · 0 remaining
+- **Commit:** eea5e0e (master)
+- **Summary:** 41 done · 2 in progress · 0 remaining
 
-CI passed on 7cfb54f, the merge of PR 168: Ubuntu and Windows, Java 21 and 25. `./mvnw verify` was run on 2026-12-25
+CI passed on eea5e0e, the merge of PR 169: Ubuntu and Windows, Java 21 and 25. `./mvnw verify` was run on 2026-12-25
 on the content of 9b98224, for PR 167: 1097 tests, none failed or skipped, and japicmp found no change from v3.2.3;
-7cfb54f adds `docs/REVIEW.md` only. It was not run again for this review. Of the 34 GitHub issues, 33 are closed (all
-as completed) and 1 is open, #42. No pull request is open, and `master` is the only branch on GitHub. Nothing is
-released after 3.2.3: the 15 commits on `master` since the tag change no source file, only the build, Dependabot's
-settings and the documentation. The code has no TODO, FIXME, disabled test or unimplemented method. The ten
-`UnsupportedOperationException`s are `catch` clauses: tests with no display, and a font that cannot be read.
+the two merges after it change `docs/REVIEW.md` and this file only. It was not run again for this review. Of the 34
+GitHub issues, 33 are closed (all as completed) and 1 is open, #42. No pull request is open, and `master` is the only
+branch on GitHub. Nothing is released after 3.2.3: the 17 commits on `master` since the tag change no source file,
+only the build, Dependabot's settings and the documentation. The code has no TODO, FIXME, disabled test or
+unimplemented method. The ten `UnsupportedOperationException`s are `catch` clauses: tests with no display, and a font
+that cannot be read.
 
 ## Done
 
@@ -119,6 +120,12 @@ Quality and process
 - [x] `docs/REVIEW.md` is a review of 3.2.3, written on 2026-12-25: no critical finding, one important one (the
   hardware check, #42 below) and seven improvements. The numbers this file and `DocumentationAgreesTest` cite are
   those of the 2.11.1 review, kept in a table at the end of the new one — `docs/REVIEW.md`, PR 168
+- [x] The repository's settings (🟡 3 of `docs/REVIEW.md`), set on 2026-12-25. Dependabot alerts and its security
+  updates are on, so a known vulnerability in a library shows by itself and Dependabot opens a pull request for its
+  fix; no alert is open (checked the same day). The ruleset `master: CI before merge` asks for the four "Build and
+  test" jobs before a merge and refuses a direct push of a commit that has not passed them, the maintainer's too.
+  The release steps follow it: the release commits go through a pull request and only the tag is pushed — GitHub's
+  settings (ruleset 30501928), `RELEASING.md` ("Before the tag", steps 1 and 7 to 9)
 
 ## In progress
 
@@ -156,9 +163,8 @@ Nothing declared is left: no TODO, no open pull request, and the one open issue,
 Findings and ideas of `docs/REVIEW.md` (2026-12-25) that have no issue and are not counted:
 
 - Process and build: one release for a batch of fixes instead of one for each; a randomized test of the column widths,
-  and their rules moved out of `TablePart`; Dependabot alerts and a rule that asks for CI on `master`; a coverage
-  report and a timing step in CI; the README's examples compiled by a test, a table of contents and a link to the
-  javadoc.
+  and their rules moved out of `TablePart`; a coverage report and a timing step in CI; the README's examples compiled
+  by a test, a table of contents and a link to the javadoc.
 - Product: buttons a program adds to the preview window; column headers on two levels, with a trial balance; the
   account statement and the financial statement as an Excel sheet; a printer report from the printers screen; the
   amount in words in French. And, from the 2.11.1 review: stock note and purchase order, an invoice in two languages,
@@ -174,8 +180,9 @@ Findings and ideas of `docs/REVIEW.md` (2026-12-25) that have no issue and are n
   the release. Was it run, or not needed because only the layout changed?
 - The library updates on `master` are not released, and `CHANGELOG.md` has no entry for them; it named PDFBox 3.0.8
   and slf4j 2.0.20 when they came (`CHANGELOG.md:361`). Do they wait for the next change, or go out as 3.2.4?
-- Dependabot alerts are still disabled on the repository (checked 2026-12-25), and so are its security updates, so a
-  known vulnerability does not show by itself. `master` has no rule that asks for CI before a merge. Turn them on?
+- The `maven-release-tag` skill merges into `master` locally and pushes `master` itself, which the new ruleset
+  refuses. Is the skill changed to go through a pull request, or is a release made by hand along `RELEASING.md`
+  (steps 4 to 9 before the tag), as 3.2.0 to 3.2.3 were?
 - Which of the uncounted findings and ideas above are planned? Each one that is needs an issue.
 - `DocumentationAgreesTest` compares the two READMEs fully but `SKILL.md` only by its version lines, since the skill is
   shorter and ordered differently. Is a feature missing from the skill caught well enough by review?
@@ -205,3 +212,7 @@ Findings and ideas of `docs/REVIEW.md` (2026-12-25) that have no issue and are n
 - 2026-12-25 (7cfb54f): Dependabot's library updates merged (PRs 162, 165 and 167) and its wrapper updates turned off
   (PR 164); `docs/REVIEW.md` rewritten for 3.2.3 (PR 168); the merged branches removed from GitHub. No source file
   changed and nothing was released. Nothing is ticked on #42.
+- 2026-12-25 (eea5e0e): Dependabot alerts and security updates turned on, and a ruleset put on `master` that asks
+  for CI before a merge; `RELEASING.md` follows it, with the release commits on a branch and only the tag pushed.
+  Since 7cfb54f only this file changed (PR 169). No source file changed and nothing was released. Nothing is ticked
+  on #42.

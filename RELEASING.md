@@ -6,9 +6,10 @@ it built. From 3.0.0 the tag also goes to [Maven Central](#maven-central)
 (`io.github.mohamedsalah-13:<module>:X.Y.Z`), once someone presses Publish there. A release is therefore a tag that
 JitPack has built and Central has published.
 
-With Claude Code, the `release-notes` skill writes the changelog entry and the GitHub release, and `maven-release-tag`
-does the merge, the version bump, the build, the tag and the push. Neither does the hardware check or the steps after
-the tag.
+With Claude Code, the `release-notes` skill writes the changelog entry and the GitHub release. `maven-release-tag`
+merges the branch into `master` locally and pushes `master` with the tag; since 2026-12-25 GitHub refuses that push
+(step 1 before the tag), so a release goes by steps 4 to 9 below. Neither skill does the hardware check or the steps
+after the tag.
 
 ## Adding to the public API
 
@@ -25,7 +26,11 @@ The Javadoc of the public API is in English (2.11.0), so the javadoc jar and an 
 
 ## Before the tag
 
-1. **Merge** the work into `master` through pull requests, with CI green.
+1. **Merge** the work into `master` through pull requests, with CI green. Since 2026-12-25 GitHub holds `master` to
+   it, with the ruleset `master: CI before merge` (Settings, Rules, Rulesets): a pull request is merged only once the
+   four "Build and test" jobs have passed on it, and a commit they have not passed is refused when it is pushed to
+   `master` directly, the maintainer's too. The ruleset names the four jobs, so it changes with the matrix of
+   [ci.yml](.github/workflows/ci.yml): a pull request waits for ever for a job that no longer runs.
 2. **Hardware check**, for a release that touches printing: anything in how a page, a receipt, a label or a barcode is
    drawn, in how a job goes to a printer, in the cash drawer, or in printing from the preview window. The tests print
    to a fake printer, so only a real one shows whether a receipt is cut, a drawer opens or a barcode scans. 2.11.0 went
@@ -45,7 +50,7 @@ The Javadoc of the public API is in English (2.11.0), so the javadoc jar and an 
 3. **Pick the version**, `vMAJOR.MINOR.PATCH`: a new feature is a minor version, a fix a patch. A binary-incompatible
    change to the public API needs a major version: the API check (japicmp, step 6) fails the build otherwise. It does
    not see a new component in a public record ([Adding to the public API](#adding-to-the-public-api)).
-4. **Release notes**, one commit (`docs: release notes for X.Y.Z`):
+4. **Release notes**, one commit (`docs: release notes for X.Y.Z`) on a branch `release/X.Y.Z`:
    - `CHANGELOG.md`: a `## [X.Y.Z] - YYYY-MM-DD` entry with Added / Changed / Fixed.
    - The "What's New" section of `README.md` and "ما الجديد" of `README.ar.md`: a `### X.Y.Z` section on top.
    - The version lines, in the Installation section of both READMEs and in the dependency snippets of
@@ -57,13 +62,16 @@ The Javadoc of the public API is in English (2.11.0), so the javadoc jar and an 
    version. The "What's New" headings of both READMEs must match. The two READMEs must have the same sections and
    examples in the same order, and every example must be the same code in both, comments and the text inside strings
    left out. So a section or an example goes into both READMEs in the same change.
-5. **Bump the poms**, one commit (`chore: bump version to X.Y.Z`): the `<version>` of the parent `pom.xml` and the
-   `<parent>` version of the five module poms. `git grep -n "<version>X.Y.Z</version>" -- '*pom.xml'` lists six lines.
+5. **Bump the poms**, one commit on the same branch (`chore: bump version to X.Y.Z`): the `<version>` of the parent
+   `pom.xml` and the `<parent>` version of the five module poms.
+   `git grep -n "<version>X.Y.Z</version>" -- '*pom.xml'` lists six lines.
 6. **Build**: `./mvnw verify`. Every test, and the API check of each module against `api.baseline.version`, the last
    release. `./mvnw` is Maven 3.10.3, the Maven JitPack uses too (it runs `./mvnw install -DskipTests` when the
    repository has the wrapper).
-7. **Tag**, annotated: `git tag -a vX.Y.Z -m "Release vX.Y.Z"`.
-8. **Push** both: `git push origin master vX.Y.Z`.
+7. **Merge the release branch** through a pull request, once CI is green on it, and bring the local `master` up to
+   it: `git pull --ff-only origin master`. The two commits cannot be pushed to `master` directly (step 1).
+8. **Tag** the merge commit, annotated: `git tag -a vX.Y.Z -m "Release vX.Y.Z"`. 3.2.0 to 3.2.3 were tagged so.
+9. **Push** the tag: `git push origin vX.Y.Z`.
 
 ## After the tag
 
@@ -75,7 +83,7 @@ The Javadoc of the public API is in English (2.11.0), so the javadoc jar and an 
    repository root. CI runs on the tag as well.
 2. **GitHub release**, once JitPack has built the tag, so that no release page points at a version that cannot be
    downloaded: `gh release create vX.Y.Z --title vX.Y.Z --notes-file <notes>`, with the changelog entry as notes.
-3. **Move the API baseline**: set `api.baseline.version` in the parent `pom.xml` to `vX.Y.Z` on `master`
+3. **Move the API baseline**: set `api.baseline.version` in the parent `pom.xml` to `vX.Y.Z`, through a pull request
    (`build: compare the API with vX.Y.Z`), and check it with `./mvnw verify`. Only once JitPack has built the tag:
    the API check downloads the baseline's jars from JitPack, so a baseline JitPack cannot serve fails every build.
    The JitPack run's summary names the line to change. It does not open the pull request itself: this repository
