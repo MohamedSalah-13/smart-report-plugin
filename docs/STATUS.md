@@ -1,13 +1,15 @@
 # Project Status
 
-- **Last reviewed:** 2026-12-13
-- **Commit:** 0c5936c (master)
-- **Summary:** 38 done · 3 in progress · 0 remaining
+- **Last reviewed:** 2026-12-25
+- **Commit:** 7cfb54f (master)
+- **Summary:** 40 done · 2 in progress · 0 remaining
 
-CI passed on 0c5936c, the merge of PR 161: Ubuntu and Windows, Java 21 and 25. The build was not run for this review.
-Of the 34 GitHub issues, 33 are closed (all as completed) and 1 is open, #42. One pull request is open, 162 from
-Dependabot. Three merged branches are still on GitHub: `fix/word-column-two-lines`, `release/3.2.3` and
-`build/api-baseline-3.2.3`. The code has no TODO, FIXME, disabled test or unimplemented method. The ten
+CI passed on 7cfb54f, the merge of PR 168: Ubuntu and Windows, Java 21 and 25. `./mvnw verify` was run on 2026-12-25
+on the content of 9b98224, for PR 167: 1097 tests, none failed or skipped, and japicmp found no change from v3.2.3;
+7cfb54f adds `docs/REVIEW.md` only. It was not run again for this review. Of the 34 GitHub issues, 33 are closed (all
+as completed) and 1 is open, #42. No pull request is open, and `master` is the only branch on GitHub. Nothing is
+released after 3.2.3: the 15 commits on `master` since the tag change no source file, only the build, Dependabot's
+settings and the documentation. The code has no TODO, FIXME, disabled test or unimplemented method. The ten
 `UnsupportedOperationException`s are `catch` clauses: tests with no display, and a font that cannot be read.
 
 ## Done
@@ -79,25 +81,28 @@ Quality and process
 - [x] Library versions and known vulnerabilities checked (OSV, 76 packages), and the fixes released in 2.12.3: Jackson
   2.18.11, japicmp 0.28.0, and the note to load only trusted templates — `smart-report-jasper/pom.xml`, `pom.xml`,
   `JasperReportProvider.java`, PR 115
-- [x] The letterhead rules and the Code 128 bars in one place each (`docs/REVIEW.md` 🟡 3), released in 3.0.0 —
+- [x] The letterhead rules and the Code 128 bars in one place each (🟡 3 of the 2.11.1 review), released in 3.0.0 —
   `LetterheadText.java`, `SymbolParts.java` (`drawCode128`), `LetterheadTextTest.java`, PR 117
 - [x] `smart-report-jasper` on JasperReports 7.1.1 (#37), released in 3.0.0: no known vulnerability (OSV, 93 packages),
   a clear message for a template of version 6, and a migration guide — `pom.xml:60`, `JasperReportProvider.java`,
   `README.md:1287`, PR 119
-- [x] Maven wrapper 3.10.2; JitPack builds with it — `.mvn/wrapper/maven-wrapper.properties`, PR 121
+- [x] Maven wrapper 3.10.3 (3.10.2 in PR 121); JitPack builds with it. Dependabot moved it in PR 162 and stored
+  `mvnw.cmd` with CRLF, as it had in PR 120, against `.gitattributes`: the file was put back, both READMEs and
+  `RELEASING.md` name the new Maven, and Dependabot now leaves the wrapper alone, so Maven is moved by hand —
+  `.mvn/wrapper/maven-wrapper.properties`, `.github/dependabot.yml:28`, PRs 121, 162 and 164
 - [x] A character that is in no font stops the document instead of printing `?` (#38), released in 3.0.0: every
   document, the generic report and the labels, with the character and its text in the error and in the preview, and
   `withFailOnMissingGlyphs(false)` to print `?` as before — `MissingGlyphException.java`, `PdfOptions.java`,
   `PdfLabels.java:134`, `PreviewWindow.java:566`, `README.md:1012`, PR 123
 - [x] Hardware check written into the release steps — `RELEASING.md` ("Before the tag", step 2), PR 111
-- [x] The writing options of `PdfDocument` are a separate immutable `PdfOptions` (#129, `docs/REVIEW.md` 🟡 4),
+- [x] The writing options of `PdfDocument` are a separate immutable `PdfOptions` (#129, 🟡 4 of the 2.11.1 review),
   released in 3.0.0: 19 setters removed, `options(...)` in their place, and an upgrade table in both READMEs;
   `PdfDocument` went from 946 lines to 759 (849 now) — `PdfOptions.java`, `PdfDocument.java`, `README.md:696`, PR 130
 - [x] The hardware check tool asks what it needs and reports in Arabic too. The office printer must list A4, the
   receipt printer must not be the office one, and the scanner is asked about before anything prints. The drawer
   passes on the first pin that opens it. `hardware-check-report.ar.md` is written next to the English report —
   `HardwareCheck.java`, `HardwareCheckTest.java` (8 tests), `docs/HARDWARE-CHECK.md`, PRs 132 and 133
-- [x] The build checks that the documentation agrees (`docs/REVIEW.md` 🟡 6): every version line of both READMEs and
+- [x] The build checks that the documentation agrees (🟡 6 of the 2.11.1 review): every version line of both READMEs and
   of `SKILL.md` names the newest release of `CHANGELOG.md`, the "What's New" headings match, and the two READMEs have
   the same sections and examples in the same order, each example the same code. It found two examples where the
   Arabic README had drifted, fixed in the same change. `SKILL.md` is checked for its version lines only —
@@ -106,14 +111,21 @@ Quality and process
   releases — `docs/screenshots/en`, `docs/screenshots/ar`, `README.md:3`, PR 143
 - [x] The license is the Apache License 2.0, released from 3.2.0 on; 3.1.0 and earlier stay under MIT, as `NOTICE`
   says — `LICENSE`, `NOTICE`, `pom.xml:21`, `CHANGELOG.md` (3.2.0), PR 144
+- [x] Library updates of Dependabot, on `master` and not released: OpenPDF 1.3.43 to 1.3.45 (`smart-report-jasper`),
+  ZXing core 3.5.4 to 3.6.0, POI 6.0.0 to 6.0.1, maven-surefire-plugin 3.6.1 to 3.7.0 and maven-source-plugin 3.4.0
+  to 3.5.0. For PR 167 the dependency tree changes in the named versions only, and ZXing 3.6.0 draws 29 sample
+  symbols (QR, Code 128, EAN-13) exactly as 3.5.4 did. Dependabot closed its PR 166 itself, as no longer needed —
+  `pom.xml:58`, `smart-report-jasper/pom.xml:27`, PRs 162, 165 and 167
+- [x] `docs/REVIEW.md` is a review of 3.2.3, written on 2026-12-25: no critical finding, one important one (the
+  hardware check, #42 below) and seven improvements. The numbers this file and `DocumentationAgreesTest` cite are
+  those of the 2.11.1 review, kept in a table at the end of the new one — `docs/REVIEW.md`, PR 168
 
 ## In progress
 
-- [ ] **Library updates of Dependabot (PR 162)** — OpenPDF 1.3.43 to 1.3.44 (`smart-report-jasper`) and Maven 3.10.2 to
-  3.10.3 (the wrapper). CI is green, but it should not be merged as it is: it stores `mvnw.cmd` with CRLF again, as PR
-  120 did, against `.gitattributes`. Both READMEs ("Maven 3.10.2") and `RELEASING.md` (step 6) name the old Maven.
 - [ ] **Manual checks on real devices (#42)** — the tool is fixed (above); no full run exists, and none of #42's 10
-  boxes is ticked — `docs/HARDWARE-CHECK.md`
+  boxes is ticked (checked on 2026-12-25; the issue was last touched on 2026-12-03) — `docs/HARDWARE-CHECK.md`
+  - Since 3.2.3 no source file has changed, so no new change waits for the check. ZXing 3.6.0 (PR 167) is the one
+    update that could have changed a symbol, and the 29 samples compared came out the same.
   - Six releases that change what is drawn went out without it:
     - 3.0.0: PR 117 (letterheads, Code 128) and PR 123 (spaces no font knows, an emoji in Arabic text);
     - 3.0.1: PR 135 (wide tables);
@@ -135,33 +147,38 @@ Quality and process
   in the code since 3.0.0 came from it: the wide lists that broke figures (PR 135), a paper of selected invoices with their totals (PR 139),
   the account statement (PR 148), the price quotation (PRs 152 and 154), the invoice on A5 (PR 156) and the inventory
   sheet (PR 159). Which of its papers are fully moved, and its receipts and labels, cannot be seen from here: its own
-  evidence is not in this repository.
+  evidence is not in this repository. No change has come from it since 3.2.3, of 2026-12-05.
 
 ## Remaining
 
-Nothing declared is left: no TODO, and the one open issue, #42, and the one open pull request, 162, are in progress
-above.
+Nothing declared is left: no TODO, no open pull request, and the one open issue, #42, is in progress above.
 
-Ideas of `docs/REVIEW.md` that have no issue and are not counted: stock note and purchase order, an invoice in two
-languages, the code of the Egyptian e-receipt.
+Findings and ideas of `docs/REVIEW.md` (2026-12-25) that have no issue and are not counted:
+
+- Process and build: one release for a batch of fixes instead of one for each; a randomized test of the column widths,
+  and their rules moved out of `TablePart`; Dependabot alerts and a rule that asks for CI on `master`; a coverage
+  report and a timing step in CI; the README's examples compiled by a test, a table of contents and a link to the
+  javadoc.
+- Product: buttons a program adds to the preview window; column headers on two levels, with a trial balance; the
+  account statement and the financial statement as an Excel sheet; a printer report from the printers screen; the
+  amount in words in French. And, from the 2.11.1 review: stock note and purchase order, an invoice in two languages,
+  the code of the Egyptian e-receipt.
 
 ## Open questions
 
 - Six releases changed what is drawn and went out without the hardware check, though `RELEASING.md` asks for it. Does
-  the next one wait for it, or does the rule change to say when it may be skipped? And should #42 record the skips of
-  3.0.0 and 3.2.0 to 3.2.3, as it does 3.0.1's?
+  the next one wait for it, or does the rule change to say when it may be skipped? `docs/REVIEW.md` (🟠 1) suggests
+  one full run, then two rules: a change of layout is covered by the snapshots and the preview, a change in how a job
+  reaches a printer needs a device. And should #42 record the skips of 3.0.0 and 3.2.0 to 3.2.3, as it does 3.0.1's?
 - 2.12.2 changed the preview window's toolbar (PR 112). Its layout has a test, but no hardware check is recorded for
   the release. Was it run, or not needed because only the layout changed?
-- Dependabot alerts are still disabled on the repository (checked 2026-12-13), so a known vulnerability does not show
-  by itself. Turn them on?
-- Dependabot stored `mvnw.cmd` with CRLF in PR 120 and again in PR 162, against `.gitattributes`. Ignore the wrapper in
-  `.github/dependabot.yml` and update Maven by hand, or fix each of its pull requests?
-- Are the three uncounted ideas above planned? If so, each needs an issue.
+- The library updates on `master` are not released, and `CHANGELOG.md` has no entry for them; it named PDFBox 3.0.8
+  and slf4j 2.0.20 when they came (`CHANGELOG.md:361`). Do they wait for the next change, or go out as 3.2.4?
+- Dependabot alerts are still disabled on the repository (checked 2026-12-25), and so are its security updates, so a
+  known vulnerability does not show by itself. `master` has no rule that asks for CI before a merge. Turn them on?
+- Which of the uncounted findings and ideas above are planned? Each one that is needs an issue.
 - `DocumentationAgreesTest` compares the two READMEs fully but `SKILL.md` only by its version lines, since the skill is
   shorter and ordered differently. Is a feature missing from the skill caught well enough by review?
-- `docs/REVIEW.md` describes 2.11.1. Eight of its findings are solved since: the PDF/A-3 batch, the hardware check as
-  a release step, the repeated code, Jasper on 6.x, `?` by default, `PdfDocument` holding the writing options, Maven
-  Central, and the READMEs drifting apart. Update it, or leave it as a dated review?
 
 ## History
 
@@ -185,3 +202,6 @@ languages, the code of the Egyptian e-receipt.
 - 2026-12-13 (0c5936c): 3.2.0, 3.2.1 and 3.2.2 released everywhere, the first under Apache 2.0 (PRs 148-158); 3.2.3
   on JitPack and Central on 2026-12-05, its GitHub release added during this review (PRs 159-161).
   Dependabot's PR 162 is open. Nothing is ticked on #42.
+- 2026-12-25 (7cfb54f): Dependabot's library updates merged (PRs 162, 165 and 167) and its wrapper updates turned off
+  (PR 164); `docs/REVIEW.md` rewritten for 3.2.3 (PR 168); the merged branches removed from GitHub. No source file
+  changed and nothing was released. Nothing is ticked on #42.
