@@ -1,17 +1,17 @@
 # Project Status
 
-- **Last reviewed:** 2026-12-25
-- **Commit:** eea5e0e (master)
-- **Summary:** 41 done · 2 in progress · 0 remaining
+- **Last reviewed:** 2026-12-26
+- **Commit:** bb281c3 (master)
+- **Summary:** 43 done · 2 in progress · 0 remaining
 
-CI passed on eea5e0e, the merge of PR 169: Ubuntu and Windows, Java 21 and 25. `./mvnw verify` was run on 2026-12-25
-on the content of 9b98224, for PR 167: 1097 tests, none failed or skipped, and japicmp found no change from v3.2.3;
-the two merges after it change `docs/REVIEW.md` and this file only. It was not run again for this review. Of the 34
-GitHub issues, 33 are closed (all as completed) and 1 is open, #42. No pull request is open, and `master` is the only
-branch on GitHub. Nothing is released after 3.2.3: the 17 commits on `master` since the tag change no source file,
-only the build, Dependabot's settings and the documentation. The code has no TODO, FIXME, disabled test or
-unimplemented method. The ten `UnsupportedOperationException`s are `catch` clauses: tests with no display, and a font
-that cannot be read.
+CI passed on bb281c3, the merge of PR 172: Ubuntu and Windows, Java 21 and 25. `./mvnw verify` was run on 2026-12-25 for
+that pull request: 1106 tests, none failed or skipped, and japicmp found no change of the API from v3.2.3; three long
+lines of a test were wrapped after it and the width tests run again. It was not run again for this review. Of the 34
+GitHub issues, 33 are closed (all as completed) and 1 is open, #42. No pull request is open; beside `master` GitHub has
+only the merged branch of PR 171. Nothing is released after 3.2.3: of the 23 commits on `master` since the tag, one
+changes the library's code, the fix of PR 172 in `TablePart.java`; the others are merges, or change the build,
+Dependabot's settings, a test and the documentation. The code has no TODO, FIXME, disabled test or unimplemented method.
+The ten `UnsupportedOperationException`s are `catch` clauses: tests with no display, and a font that cannot be read.
 
 ## Done
 
@@ -50,7 +50,7 @@ Documents and look
 - [x] Cell formatting, image in the body, Arabic-Indic digits, group headers (#34, #35, #39, #40) — `CellStyle.java`, `ImageParts.java`, `Typesetter.java`, `ReportRequest.java`
 - [x] PDF/A-3 with an attached file, for one document (#52) and for a batch (2.11.2) — `PdfArchive.java`, `PdfBatch.java:128`, `PdfA3Test.java:178`
 - [x] A table wider than its page is set in smaller type, down to 6 points, so no figure breaks in two; past that a
-  heading's word breaks first (3.0.1) — `TablePart.java:531` (`fittingScale`), `WideTableTest.java`, PR 135
+  heading's word breaks first (3.0.1) — `TablePart.java:577` (`fittingScale`), `WideTableTest.java`, PR 135
 - [x] A report of groups in one table: `rowAcross`, `subtotal` and `grandTotal` are public, released in 3.1.0; nothing
   is drawn differently — `PdfTable.java:262`, `GroupRowsTest.java`, PR 139
 - [x] The parts of an account statement, released in 3.2.0: `head`, `figure`, `figureTotal` and `note` on the
@@ -60,8 +60,12 @@ Documents and look
   the amount in words under a summary (3.2.1) — `PageWriter.java:392` (`textUnder`), `PageFurnitureTest.java`, PRs
   148, 152 and 154
 - [x] A column at its narrowest keeps its figure whole (3.2.2), and a column of words has room for its longest text in
-  two lines (3.2.3) — `TablePart.java:36` (`ROUNDING_ROOM`), `TablePart.java:479` (`twoLineWidths`),
+  two lines (3.2.3) — `TablePart.java:36` (`ROUNDING_ROOM`), `TablePart.java:488` (`twoLineWidths`),
   `WideTableTest.java`, PRs 156 and 159
+- [x] A column left empty to write in, a signature or a note, keeps a width for its heading on a page too narrow for
+  every heading; on `master` and not released. It was left no width, and its heading was drawn over the column next to
+  it. The heading stays whole while the page holds it with the figures; past that it is cut in its column, and never at
+  the cost of a figure that is whole without it — `TablePart.java:543` (`cellsFirst`), `WideTableTest.java`, PR 172
 
 Barcodes and printing
 
@@ -122,17 +126,23 @@ Quality and process
   those of the 2.11.1 review, kept in a table at the end of the new one — `docs/REVIEW.md`, PR 168
 - [x] The repository's settings (🟡 3 of `docs/REVIEW.md`), set on 2026-12-25. Dependabot alerts and its security
   updates are on, so a known vulnerability in a library shows by itself and Dependabot opens a pull request for its
-  fix; no alert is open (checked the same day). The ruleset `master: CI before merge` asks for the four "Build and
+  fix; no alert is open (checked on 2026-12-26). The ruleset `master: CI before merge` asks for the four "Build and
   test" jobs before a merge and refuses a direct push of a commit that has not passed them, the maintainer's too.
   The release steps follow it: the release commits go through a pull request and only the tag is pushed — GitHub's
-  settings (ruleset 30501928), `RELEASING.md` ("Before the tag", steps 1 and 7 to 9)
+  settings (ruleset 30501928), `RELEASING.md` ("Before the tag", steps 1 and 7 to 9), PR 170
+- [x] The widths of a table's columns are tested on random sheets (part of 🟡 2 of `docs/REVIEW.md`): 300 in each build,
+  from a fixed seed, held to what the code promises of every table. It found the fault of the empty column (above) and
+  covers such columns since its fix. A failure prints the sheet as code and the seed that draws it again —
+  `ColumnWidthPropertyTest.java` (6 tests), PRs 171 and 172
 
 ## In progress
 
 - [ ] **Manual checks on real devices (#42)** — the tool is fixed (above); no full run exists, and none of #42's 10
-  boxes is ticked (checked on 2026-12-25; the issue was last touched on 2026-12-03) — `docs/HARDWARE-CHECK.md`
-  - Since 3.2.3 no source file has changed, so no new change waits for the check. ZXing 3.6.0 (PR 167) is the one
-    update that could have changed a symbol, and the 29 samples compared came out the same.
+  boxes is ticked (checked on 2026-12-26; the issue was last touched on 2026-12-03) — `docs/HARDWARE-CHECK.md`
+  - One change to what is drawn is on `master` and waits for the check before its release: PR 172 (the width of a
+    column left empty in a table too wide for its headings, and a heading in a column narrower than its padding).
+    ZXing 3.6.0 (PR 167) is the one library update that could have changed a symbol, and the 29 samples compared came
+    out the same.
   - Six releases that change what is drawn went out without it:
     - 3.0.0: PR 117 (letterheads, Code 128) and PR 123 (spaces no font knows, an emoji in Arabic text);
     - 3.0.1: PR 135 (wide tables);
@@ -151,10 +161,11 @@ Quality and process
     the one step of the Jasper 7 guide nobody has tried. 6.21.5 and 7.1.1 give the same paper on 83 generated
     templates, but none of them is a real program's.
 - [ ] **Use in a real desktop program** — under way outside this repository, paper by paper. Every change
-  in the code since 3.0.0 came from it: the wide lists that broke figures (PR 135), a paper of selected invoices with their totals (PR 139),
+  in the code from 3.0.1 to 3.2.3 came from it: the wide lists that broke figures (PR 135), a paper of selected invoices with their totals (PR 139),
   the account statement (PR 148), the price quotation (PRs 152 and 154), the invoice on A5 (PR 156) and the inventory
   sheet (PR 159). Which of its papers are fully moved, and its receipts and labels, cannot be seen from here: its own
-  evidence is not in this repository. No change has come from it since 3.2.3, of 2026-12-05.
+  evidence is not in this repository. No change has come from it since 3.2.3, of 2026-12-05: PR 172 came from
+  the random sheets.
 
 ## Remaining
 
@@ -162,9 +173,9 @@ Nothing declared is left: no TODO, no open pull request, and the one open issue,
 
 Findings and ideas of `docs/REVIEW.md` (2026-12-25) that have no issue and are not counted:
 
-- Process and build: one release for a batch of fixes instead of one for each; a randomized test of the column widths,
-  and their rules moved out of `TablePart`; a coverage report and a timing step in CI; the README's examples compiled
-  by a test, a table of contents and a link to the javadoc.
+- Process and build: one release for a batch of fixes instead of one for each; the rules of the column widths moved
+  out of `TablePart`, which PR 172 made longer; a coverage report and a timing step in CI; the README's examples
+  compiled by a test, a table of contents and a link to the javadoc.
 - Product: buttons a program adds to the preview window; column headers on two levels, with a trial balance; the
   account statement and the financial statement as an Excel sheet; a printer report from the printers screen; the
   amount in words in French. And, from the 2.11.1 review: stock note and purchase order, an invoice in two languages,
@@ -173,13 +184,15 @@ Findings and ideas of `docs/REVIEW.md` (2026-12-25) that have no issue and are n
 ## Open questions
 
 - Six releases changed what is drawn and went out without the hardware check, though `RELEASING.md` asks for it. Does
-  the next one wait for it, or does the rule change to say when it may be skipped? `docs/REVIEW.md` (🟠 1) suggests
-  one full run, then two rules: a change of layout is covered by the snapshots and the preview, a change in how a job
-  reaches a printer needs a device. And should #42 record the skips of 3.0.0 and 3.2.0 to 3.2.3, as it does 3.0.1's?
+  the next one, which carries PR 172, wait for it, or does the rule change to say when it may be skipped?
+  `docs/REVIEW.md` (🟠 1) suggests one full run, then two rules: a change of layout is covered by the snapshots and the
+  preview, a change in how a job reaches a printer needs a device. And should #42 record the skips of 3.0.0 and 3.2.0
+  to 3.2.3, as it does 3.0.1's?
 - 2.12.2 changed the preview window's toolbar (PR 112). Its layout has a test, but no hardware check is recorded for
   the release. Was it run, or not needed because only the layout changed?
-- The library updates on `master` are not released, and `CHANGELOG.md` has no entry for them; it named PDFBox 3.0.8
-  and slf4j 2.0.20 when they came (`CHANGELOG.md:361`). Do they wait for the next change, or go out as 3.2.4?
+- The fix of PR 172 and the library updates are on `master` and not released, and `CHANGELOG.md` has no entry for
+  either; it named PDFBox 3.0.8 and slf4j 2.0.20 when they came (`CHANGELOG.md:361`). Do they go out as 3.2.4 now, or
+  wait for more fixes?
 - The `maven-release-tag` skill merges into `master` locally and pushes `master` itself, which the new ruleset
   refuses. Is the skill changed to go through a pull request, or is a release made by hand along `RELEASING.md`
   (steps 4 to 9 before the tag), as 3.2.0 to 3.2.3 were?
@@ -216,3 +229,6 @@ Findings and ideas of `docs/REVIEW.md` (2026-12-25) that have no issue and are n
   for CI before a merge; `RELEASING.md` follows it, with the release commits on a branch and only the tag pushed.
   Since 7cfb54f only this file changed (PR 169). No source file changed and nothing was released. Nothing is ticked
   on #42.
+- 2026-12-26 (bb281c3): the release steps follow the ruleset (PR 170); the column widths tested on random sheets (PR
+  171), which found that a column left empty could be left no width, and its fix (PR 172), the first change to the
+  library's code since 3.2.3. Nothing was released. Nothing is ticked on #42.
