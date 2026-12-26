@@ -132,14 +132,23 @@ final class TablePart implements Part {
         } else {
             scale = fittingScale(words, frame.width(), floor);
         }
-        if (total(narrowest(words, scale, frame.width())) > frame.width()) {
+        float[] least = narrowest(words, scale, frame.width());
+        if (total(least) > frame.width()) {
             // حتى بأصغر خط ما اتسعش بكلمات العناوين كاملة: العنوان يتكسر قبل الرقم. كلمة عنوان مكسورة شكلها وحش، ورقم
-            // مكسور بيتقري غلط.
-            scale = fittingScale(cells, frame.width(), floor);
-            words = cells;
+            // مكسور بيتقري غلط. إلا عمود خلاياه كلها فاضية (توقيع، ملاحظات بالقلم): عنوانه هو كل كلامه، ومن غيره كان
+            // بياخد صفر وعنوانه يترسم فوق العمود اللي جنبه.
+            float[] kept = cells.clone();
+            for (int i = 0; i < kept.length; i++) {
+                kept[i] = cells[i] > 0 ? cells[i] : words[i];
+            }
+            scale = fittingScale(kept, frame.width(), floor);
+            least = narrowest(kept, scale, frame.width());
+            if (total(least) > frame.width()) {
+                least = cellsFirst(cells, words, frame.style().headerSize(), scale, frame.width());
+            }
         }
         this.scale = scale;
-        this.widths = ColumnFit.fit(weights(table), narrowest(words, scale, frame.width()), frame.width());
+        this.widths = ColumnFit.fit(weights(table), least, frame.width());
         int count = widths.length;
         this.x = new float[count];
         float cursor = frame.rtl() ? frame.right() : frame.left();
@@ -521,6 +530,43 @@ final class TablePart implements Part {
     }
 
     /**
+     * أضيق عرض لكل عمود لما الصفحة ما تكفيش كلام الخلايا ومعاه عنوان العمود الفاضي كامل: العمود الفاضي بيطلب مكان حرف
+     * من عنوانه، والعنوان بيتكسر في عموده. واللي يفضل من السطر بيتقسم بالأوزان ({@link ColumnFit})، فبياخد أكتر من حرف
+     * لو فيه مكان.
+     *
+     * <p>والرقم ما بيتكسرش عشان عنوان: طول ما كلام الخلايا كامل من غير الأعمدة الفاضية، مالهاش غير اللي يفضل بعده، ولو
+     * أقل من حرف. الخلايا اللي ما بتتسعش أصلًا بتتقسم عليها الصفحة هي والأعمدة الفاضية.</p>
+     *
+     * @param words  أطول كلمة في كل عمود بالعناوين
+     * @param letter مكان حرف واحد من العنوان: حجم خطه
+     */
+    static float[] cellsFirst(float[] cells, float[] words, float letter, float scale, float width) {
+        float[] letters = new float[cells.length];
+        for (int i = 0; i < letters.length; i++) {
+            letters[i] = cells[i] > 0 ? 0 : Math.min(words[i], letter);
+        }
+        float[] headings = narrowest(letters, scale, width);
+        float asked = total(headings);
+        float[] narrowest = narrowest(cells, scale, width);
+        float needed = total(narrowest);
+        float left = width - needed;
+        if (asked <= 0) {
+            return narrowest;
+        }
+        float widest = 0;
+        for (float column : narrowest) {
+            widest = Math.max(widest, column);
+        }
+        // الناقص على أعرض عمود جوه الهامش الزيادة بتاعه ({@link #SHRUNK_ROOM}): كلامه لسه كامل.
+        boolean whole = left >= 0 || scale < 1f && widest * -left / needed <= SHRUNK_ROOM;
+        float share = whole ? Math.min(1f, Math.max(left, ROUNDING_ROOM) / asked) : 1f;
+        for (int i = 0; i < narrowest.length; i++) {
+            narrowest[i] += headings[i] * share;
+        }
+        return narrowest;
+    }
+
+    /**
      * النسبة اللي خط الجدول بيصغر لها عشان أطول كلمة في كل عمود تتسع على الصفحة: 1 لو واسعة من غير تصغير، وإلا أكبر
      * نسبة بتكفي، مش أقل من {@code smallest} (عشان ما ينزلش خط عن {@link PdfStyle#MIN_FONT_SIZE}).
      *
@@ -610,7 +656,13 @@ final class TablePart implements Part {
             CellStyle style = source == null ? CellStyle.PLAIN : table.styleOf(source, i);
             colors[i] = style.colorOr(-1);
             float room = across && i == 0 ? whole : i == 0 ? spanned : widths[i];
-            List<Typesetter.Line> cell = frame.text().wrap(cells[i], style.boldOr(bold), size, room - 2 * PAD_X - SLACK);
+            float text = room - 2 * PAD_X - SLACK;
+            if (source == null && text <= 0) {
+                // عمود أضيق من حشوته: صفر معناه «من غير كسر» ({@link Typesetter#wrap})، فالعنوان كان بيترسم كله فوق
+                // الأعمدة اللي جنبه.
+                text = room;
+            }
+            List<Typesetter.Line> cell = frame.text().wrap(cells[i], style.boldOr(bold), size, text);
             tallest = Math.max(tallest, cell.size());
             lines.add(cell);
         }
