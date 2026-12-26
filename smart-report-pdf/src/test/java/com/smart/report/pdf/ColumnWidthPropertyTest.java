@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *     <li>the same sheet is laid out the same every time;</li>
  *     <li>no word is cut while the page is wide enough for the widest word of every column, at the smallest type
  *         the table may be set in; and when it is too narrow for that with the headings, a heading is cut before a
- *         figure;</li>
+ *         figure, the heading of a column left empty last of them;</li>
  *     <li>the type is never set below {@link PdfStyle#MIN_FONT_SIZE}, and below {@link TablePart#COMFORT_FLOOR}
  *         of its size only when the words themselves need it;</li>
  *     <li>a row across the table, a caption over several columns and the scale of the weights widen nothing.</li>
@@ -156,21 +156,20 @@ class ColumnWidthPropertyTest {
     // ===================== whole tables =====================
 
     /**
-     * {@link ColumnFit} shares out the whole line, whatever the rule that chose the narrowest widths. A column is
-     * given a width for the words its narrowest width was worked out from: every word it holds while the page is
-     * wide enough for the headings, and the words of its cells when it is not ({@link TablePart}, where a heading
-     * is cut before a figure).
+     * {@link ColumnFit} shares out the whole line, whatever the rule that chose the narrowest widths, and a column
+     * with a word is given a width for it: the heading's too, where the cells under it are left empty to write in.
+     * Such a column was once left no width on a page too narrow for the headings, and its heading was drawn over the
+     * column next to it: a name, seven columns of "1,234,567.00" and an empty "Signature" on A5 was such a sheet.
      *
-     * <p>So a column with a heading and no word in its cells is not looked at on a page too narrow for the
-     * headings. There it is left no width at all today, and its heading is drawn over the column next to it: a
-     * name, six columns of "123,456,789.00" and an empty "Signature" on A5 is such a sheet.</p>
+     * <p>While the page holds the cells and the headings of the empty columns, those headings are whole
+     * ({@link Promise#holdsTheHeadingsOfEmptyColumns}).</p>
      */
     @Test
     void theColumnsFillTheLineAndAColumnIsGivenAWidthForItsWords() {
+        int[] empty = new int[2];
         onEverySheet(seen -> {
             float[] widths = seen.laid().widths();
             Promise promise = seen.promise();
-            float[] counted = promise.holdsEveryWord() ? promise.words() : promise.cellWords();
 
             assertEquals(seen.frame().width(), total(widths), DRAWN,
                     () -> "the columns add up to the line between the margins: " + Arrays.toString(widths));
@@ -178,10 +177,31 @@ class ColumnWidthPropertyTest {
                 int column = i + 1;
                 assertTrue(widths[i] >= 0 && Float.isFinite(widths[i]),
                         () -> "column " + column + " has no width a cell can have: " + Arrays.toString(widths));
-                assertTrue(widths[i] > 0 || counted[i] == 0,
+                assertTrue(widths[i] > 0 || promise.words()[i] == 0,
                         () -> "column " + column + " holds a word and has no width: " + Arrays.toString(widths));
             }
+            if (promise.holdsEveryWord() || !promise.hasAnEmptyColumn()) {
+                return;
+            }
+            if (!promise.holdsTheHeadingsOfEmptyColumns()) {
+                empty[1]++;
+                return;
+            }
+            empty[0]++;
+            for (int i = 0; i < widths.length; i++) {
+                float word = promise.words()[i];
+                if (promise.cellWords()[i] == 0 && word > 0 && promise.keeps(word)) {
+                    int column = i + 1;
+                    float needed = word * seen.laid().least() + 2 * TablePart.PAD_X;
+                    assertTrue(widths[i] >= needed, () -> "the heading of column " + column + ", left empty, needs "
+                            + needed + " points to be whole: " + Arrays.toString(widths));
+                }
+            }
         });
+        if (SHEETS >= ENOUGH_TO_REACH_EVERY_RULE) {
+            assertTrue(empty[0] > 0 && empty[1] > 0, "the sheets drawn no longer have a column left empty on a page"
+                    + " too narrow for the headings, with room for its own and without: " + Arrays.toString(empty));
+        }
     }
 
     /**
@@ -581,6 +601,24 @@ class ColumnWidthPropertyTest {
             return holds(cellWords, 1f) || holds(cellWords, Math.min(1f, floor));
         }
 
+        /** The cells and, whole, the heading of every column left empty: nothing but its heading is in it. */
+        boolean holdsTheHeadingsOfEmptyColumns() {
+            float[] kept = cellWords.clone();
+            for (int i = 0; i < kept.length; i++) {
+                kept[i] = cellWords[i] > 0 ? cellWords[i] : words[i];
+            }
+            return holds(kept, 1f) || holds(kept, Math.min(1f, floor));
+        }
+
+        boolean hasAnEmptyColumn() {
+            for (int i = 0; i < words.length; i++) {
+                if (words[i] > 0 && cellWords[i] == 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         boolean holdsEveryWordAtFullSize() {
             return holds(words, 1f);
         }
@@ -864,6 +902,9 @@ class ColumnWidthPropertyTest {
             }
             int boldColumn = chance(10) ? random.nextInt(columns) : -1;
             bold(table, boldColumn);
+            // A column left empty to write in: a signature, a note. Drawn apart, so the other sheets stay as they were.
+            Random pen = new Random(~seed);
+            int toWriteIn = pen.nextInt(100) < 20 ? pen.nextInt(columns) : -1;
             int rows = between(1, 7);
             for (int row = 0; row < rows; row++) {
                 if (chance(8)) {
@@ -876,6 +917,7 @@ class ColumnWidthPropertyTest {
                     for (int i = 1; i < cells.length; i++) {
                         cells[i] = cell(kinds[span - 1 + i], sizes[span - 1 + i]);
                     }
+                    leaveEmpty(cells, toWriteIn < span ? -1 : toWriteIn - span + 1); // The caption is no cell of it.
                     if (chance(30)) {
                         table.totalsSpanning(span, cells);
                     } else {
@@ -890,6 +932,7 @@ class ColumnWidthPropertyTest {
                     // A word no column can hold: wider than half of most tables.
                     cells[random.nextInt(columns)] = letters(LATIN_LETTERS, between(40, 90));
                 }
+                leaveEmpty(cells, toWriteIn);
                 table.row(cells);
             }
             if (chance(45)) {
@@ -899,9 +942,17 @@ class ColumnWidthPropertyTest {
                             ? chance(85) ? amount(Math.min(sizes[i] + 1, 10)) : ""
                             : i == 0 ? arabic ? "الإجمالي" : "Total - Line Count: " + rows : "";
                 }
+                leaveEmpty(cells, toWriteIn);
                 table.totals(cells);
             }
             return new Sheet(seed, paper, rtl, textScale, totalsSize, boldColumn, table);
+        }
+
+        /** @param column the cell to empty, or -1 for none */
+        private static void leaveEmpty(String[] cells, int column) {
+            if (column >= 0) {
+                cells[column] = "";
+            }
         }
 
         private String heading(Kind kind, int longHeadings) {

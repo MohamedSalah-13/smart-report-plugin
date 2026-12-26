@@ -104,6 +104,91 @@ class WideTableTest {
     }
 
     /**
+     * كشف للتوقيع على A5: {@code name}، و{@code figures} عمود أرقام بعنوان {@code over}، وعمود {@code heading} خلاياه
+     * فاضية: مكان يتكتب فيه بالقلم.
+     */
+    private static Glyphs sheetToSign(boolean arabic, String name, int figures, String over, String figure,
+                                      String heading) throws Exception {
+        PdfTable table = PdfTable.create().column(arabic ? "الاسم" : "Name", 1);
+        String[] cells = new String[figures + 2];
+        cells[0] = name;
+        for (int column = 1; column <= figures; column++) {
+            table.column(over, 1, Align.END);
+            cells[column] = figure + column;
+        }
+        table.column(heading, 1).row(cells);
+        return Glyphs.of((arabic ? PdfDocument.rtl(Paper.A5) : PdfDocument.ltr(Paper.A5)).table(table).toBytes());
+    }
+
+    /** كل رقم في الكشف كامل على سطر واحد. */
+    private static void everyFigureIsWhole(Glyphs glyphs, int figures, String figure) {
+        float line = glyphs.first(figure + 1).y();
+        for (int column = 2; column <= figures; column++) {
+            assertEquals(line, glyphs.first(figure + column).y(), 0.01f, "every figure whole on one line");
+        }
+    }
+
+    /** {@code part} من عنوان العمود الفاضي في عموده: بعد آخر رقم في الصف، وجوه الورقة. */
+    private static void besideTheFigures(Glyphs glyphs, boolean arabic, String part, String lastFigure) {
+        float left = glyphs.first(part).x();
+        float right = glyphs.last(part).right();
+        float margin = PdfStyle.forPaper(Paper.A5).margin();
+        String where = "\"" + part + "\" from " + left + " to " + right + (arabic ? " rtl" : " ltr");
+        if (arabic) {
+            assertTrue(right < glyphs.first(lastFigure).x(), "drawn over the figures beside it: " + where);
+            assertTrue(left >= margin, "drawn outside the table: " + where);
+        } else {
+            assertTrue(left > glyphs.last(lastFigure).right(), "drawn over the figures beside it: " + where);
+            assertTrue(right <= Paper.A5.width() - margin, "drawn outside the table: " + where);
+        }
+    }
+
+    /**
+     * عمود فاضي للتوقيع في جدول الصفحة ما بتكفيش كلمات عناوينه: العروض بتتحسب بكلام الخلايا عشان الرقم ما يتكسرش،
+     * والعمود الفاضي ما كانش بيطلب حاجة فياخد صفر، وعنوانه يترسم كله فوق عمود الرقم اللي جنبه وبرّه الجدول. اتلاقت في
+     * {@link ColumnWidthPropertyTest}. مفيش في العمود رقم يتحمي، فكلمة عنوانه بتفضل كاملة والعناوين التانية بتتكسر.
+     */
+    @Test
+    void aColumnLeftEmptyToWriteInKeepsItsHeadingWhereTheOthersAreCut() throws Exception {
+        for (boolean arabic : new boolean[]{false, true}) {
+            Glyphs glyphs = sheetToSign(arabic, arabic ? "محمد" : "Adam", 6, "AdjustmentsAndCorrections",
+                    "1,234,567.0", "Signature");
+            everyFigureIsWhole(glyphs, 6, "1,234,567.0");
+            besideTheFigures(glyphs, arabic, "Signature", "1,234,567.06");
+            assertTrue(!glyphs.drawn("AdjustmentsAndCorrections", 1), "a page with room for every heading");
+        }
+    }
+
+    /** والصفحة اللي ما بتكفيش حتى عنوان العمود الفاضي مع الأرقام: العنوان بيتكسر في عموده، والرقم يفضل كامل. */
+    @Test
+    void theHeadingOfAnEmptyColumnIsCutInItsColumnBeforeAFigure() throws Exception {
+        for (boolean arabic : new boolean[]{false, true}) {
+            Glyphs glyphs = sheetToSign(arabic, arabic ? "محمد" : "Adam", 7, "In", "1,234,567.0", "ReceivedAndSigned");
+            everyFigureIsWhole(glyphs, 7, "1,234,567.0");
+            besideTheFigures(glyphs, arabic, "Rec", "1,234,567.07");
+            assertTrue(!glyphs.drawn("ReceivedAndSigned", 1), "a page with room for the whole heading");
+        }
+    }
+
+    /**
+     * والأرقام اللي بتسيب من السطر أقل من حرف، أو بتاخده كله ({@code Mahmoud}): العمود الفاضي أضيق من حشوته، وعنوانه
+     * برضه بيتكسر على حروفه في مكانه. كان بيترسم كله من غير كسر، والأرقام ما بتتكسرش عشانه.
+     */
+    @Test
+    void aHeadingWithLessRoomThanItsPaddingIsStillCutInItsColumn() throws Exception {
+        for (String name : new String[]{"Hassan", "Mahmoud", "المنصورة"}) {
+            boolean arabic = name.charAt(0) > 'z';
+            Glyphs glyphs = sheetToSign(arabic, name, 7, "In", "12,345,678.0", "Signature");
+            everyFigureIsWhole(glyphs, 7, "12,345,678.0");
+            assertTrue(!glyphs.drawn("Sig", 1), "the heading is not cut to its column: " + name);
+            Glyphs.Glyph letter = glyphs.first("S");
+            Glyphs.Glyph figure = arabic ? glyphs.first("12,345,678.07") : glyphs.last("12,345,678.07");
+            assertTrue(arabic ? letter.right() < figure.x() : letter.x() > figure.right(),
+                    "a letter over the figures beside it: " + letter + ", " + figure);
+        }
+    }
+
+    /**
      * جرد بستاشر عمود على A4 بالعرض: اسم الصنف، والباركود، وأربعتاشر عمود أرقام. بأطول كلمة في كل عمود الجدول كان
      * بيتسع على الصفحة بالكاد، والاسم ياخد أطول كلمة فيه بس، فيتلف على أربع سطور وأكتر. اتلاقت في جرد البرنامج في
      * 5.11.0: الورقة طالت من تلات صفحات لأربع. عمود الكلام دلوقتي بياخد عرض سطرين، والخط بيصغر شوية لو لازم.
